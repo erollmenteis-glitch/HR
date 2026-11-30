@@ -186,3 +186,9 @@ a.stat:hover { border-color: var(--primary); }
   .readonly-text { background: none; border: 1px solid #ccc; }
   a { color: inherit; text-decoration: none; }
 }
+
+/* Excel import */
+.preview-table { max-height: 45vh; overflow: auto; border: 1px solid var(--border); border-radius: 8px; margin-top: 8px; }
+.row-err td { background: var(--red-l); }
+.err-text { color: var(--red); }
+.err-note { background: var(--red-l); border-left-color: var(--red); color: var(--red); }

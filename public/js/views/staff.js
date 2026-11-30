@@ -2,6 +2,7 @@
 import { db, auth, createLoginForStaff, sendPasswordResetEmail, doc, getDocs, setDoc, updateDoc, collection, serverTimestamp } from '../firebase.js';
 import { state, ROLES, STAFF_TYPES, isAdmin } from '../state.js';
 import { $, $$, esc, toast, openModal, options, fmtDate, errMsg } from '../ui.js';
+import { downloadTemplate, importDialog, exportStaff } from './staff-import.js';
 
 export async function loadUsers() {
   const s = await getDocs(collection(db, 'users'));
@@ -16,7 +17,10 @@ export async function render(el) {
       <h1>Staff</h1>
       <div class="btn-row">
         <input type="search" id="q" placeholder="Search name, department, position…">
-        ${admin ? '<button class="btn btn-primary" id="add">+ Add staff</button>' : ''}
+        ${admin ? `<button class="btn" id="xl-tpl" title="Download the Excel template">⬇ Excel template</button>
+          <button class="btn" id="xl-import">⬆ Import Excel</button>
+          <button class="btn" id="xl-export">Export Excel</button>
+          <button class="btn btn-primary" id="add">+ Add staff</button>` : ''}
       </div>
     </div>
     <div class="card table-wrap">
@@ -45,6 +49,9 @@ export async function render(el) {
   };
   if (!admin) return;
   $('#add').onclick = () => editStaff(null, users, () => render(el));
+  $('#xl-tpl').onclick = () => downloadTemplate().catch(e => toast(e.message, 'err'));
+  $('#xl-import').onclick = () => importDialog(users, () => render(el));
+  $('#xl-export').onclick = () => exportStaff(users).catch(e => toast(e.message, 'err'));
   $$('[data-edit]', el).forEach(b => b.onclick = () => editStaff(users.find(u => u.id === b.dataset.edit), users, () => render(el)));
   $$('[data-reset]', el).forEach(b => b.onclick = async () => {
     try { await sendPasswordResetEmail(auth, b.dataset.reset); toast('Password reset email sent to ' + b.dataset.reset); }
