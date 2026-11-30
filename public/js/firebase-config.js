@@ -12,6 +12,6 @@ export const firebaseConfig = {
 
 // ===== 2) Your school's details (shown in the header and on printed forms) =====
 export const SCHOOL = {
-  name: "My Private School",
+  name: "Elegant International School",
   subtitle: "Human Resources System"
 };
