@@ -1,6 +1,6 @@
 // KPI & yearly evaluation list: my form, forms to review, and (admin) all forms + generation.
 import { db, doc, getDoc, getDocs, setDoc, collection, query, where, serverTimestamp } from '../firebase.js';
-import { state, STATUS, isAdmin } from '../state.js';
+import { state, STATUS, can } from '../state.js';
 import { $, $$, esc, toast, confirmBox, fmtDate } from '../ui.js';
 import { loadCycle, loadTemplates } from './setup.js';
 import { loadUsers } from './staff.js';
@@ -46,9 +46,9 @@ function rows(list, { showEvaluator = true } = {}) {
 
 export async function render(el) {
   const year = state.year;
-  const admin = isAdmin();
+  const admin = can('manageEvaluations'), seeAll = admin || can('viewReports');
   const [mine, toReview, all, cycle] = await Promise.all([
-    loadMine(year), loadToReview(year), admin ? loadAllEvaluations(year) : [], loadCycle(year)
+    loadMine(year), loadToReview(year), seeAll ? loadAllEvaluations(year) : [], loadCycle(year)
   ]);
   const pending = toReview.filter(e => e.status === 'self_submitted');
 
@@ -76,25 +76,26 @@ export async function render(el) {
       <div class="table-wrap">${rows(toReview, { showEvaluator: false })}</div>
     </div>` : ''}
 
-    ${admin ? `<div class="card">
+    ${seeAll ? `<div class="card">
       <div class="card-head"><h2>All evaluation forms (${all.length})</h2>
         <div class="btn-row">
           <input type="search" id="q" placeholder="Search…">
           <select id="st"><option value="">All statuses</option>
             ${Object.entries(STATUS).map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`).join('')}</select>
-          <button class="btn btn-primary" id="gen">Generate forms for staff</button>
+          ${admin ? '<button class="btn btn-primary" id="gen">Generate forms for staff</button>' : ''}
         </div></div>
-      ${cycle ? '' : `<p class="note">Set up the ${esc(year)} cycle in <a href="#/setup">Evaluation Setup</a> before generating forms.</p>`}
+      ${cycle || !admin ? '' : `<p class="note">Set up the ${esc(year)} cycle in <a href="#/setup">Evaluation Setup</a> before generating forms.</p>`}
       <div class="table-wrap">${rows(all)}</div>
     </div>` : ''}`;
 
-  if (!admin) return;
+  if (!seeAll) return;
   const filter = () => {
     const q = $('#q').value.toLowerCase(), st = $('#st').value;
     $$('#eval-tbl tbody tr', el.lastElementChild).forEach(tr =>
       tr.hidden = !tr.dataset.search.includes(q) || (st && tr.dataset.status !== st));
   };
   $('#q').oninput = filter; $('#st').oninput = filter;
+  if (!admin) return;
   $('#gen').onclick = async () => {
     if (!cycle) return toast('Create the evaluation cycle first.', 'err');
     const created = await generateForms(year, cycle, all);

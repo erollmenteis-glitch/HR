@@ -9,13 +9,17 @@ No build step: plain HTML/CSS/JavaScript in `public/`.
 - Firebase project: `school-hr-eis2026` (Firestore in `asia-southeast1`, free Spark plan)
 - Redeploy after changes: `firebase deploy --only hosting` (website) or `firebase deploy --only firestore` (rules)
 
+## Language
+
+Every screen has a **ខ្មែរ / EN** button (top bar and sign-in page). Translations live in `public/js/i18n-km.js` – edit the Khmer text there to improve wording. Data people type (names, comments) is not translated.
+
 ## Features
 
 | Module | What it does |
 |---|---|
 | **Staff** | HR adds staff and creates their logins, sets nationality, position (pick list or free text), department, staff type (teacher / support / management), system role and who evaluates them. **Bulk import from Excel**: download the template, fill it in, upload – preview with error checks, then new logins are created (with a downloadable login list) and existing staff (same email) are updated. Export the staff list to Excel. |
 | **Departments** | HR keeps the department list (name, code, head of department, staff count). The staff form uses it as a drop-down; Excel import adds new department names automatically; renaming a department updates all its staff. |
-| **System Roles** | Shows what HR Admin / Evaluator / Staff can do, how many people have each role, and lets HR change a person's role. |
+| **System Roles** | Tick what each role can do (10 permissions, enforced by the security rules) and create your own roles, e.g. Principal, HR Officer, Accountant. HR Admin always has every permission. Change a person's role from the same page. |
 | **HR Documents** | Upload contracts, teaching licenses, certificates, ID, medical checks, etc. per staff member, plus school‑wide documents (handbook, policies, HR forms). Expiry dates with "expiring soon" warnings. Files up to 10 MB are stored inside Firestore, so it works on the **free Spark plan**. |
 | **Evaluation Setup** | Per academic year: KPI vs competency weighting (default 60/40), deadlines, competency criteria, and KPI templates per staff type (weights, targets, units, "higher/lower is better"). Sensible school defaults are created automatically. |
 | **KPI & Yearly Evaluation** | HR generates a form for every staff member. Workflow: **Self‑assessment → Evaluator review → Employee acknowledgement**. KPI scores are suggested from actual vs target. Live score and grade (A–E). Printable / Save as PDF with signature lines. |
@@ -84,6 +88,7 @@ public/js/defaults.js          default competencies, KPI templates, document cat
 ```
 
 ## Data model (Firestore)
+- `roles/{id}` – name, description, permissions {viewStaff, manageStaff, manageDepartments, manageRoles, reviewAssigned, evaluationSetup, manageEvaluations, viewReports, viewAllDocuments, manageDocuments}
 - `departments/{id}` – name, code, headUid, description
 - `users/{uid}` – name, email, role, staffType, position, department, employeeId, evaluatorUid, startDate, active
 - `cycles/{year}` – kpiWeight, competencyWeight, competencies[], deadlines

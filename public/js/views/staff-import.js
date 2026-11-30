@@ -1,6 +1,6 @@
 // Excel template download, bulk import and export of staff (HR admin only).
 import { db, createLoginForStaff, doc, setDoc, updateDoc, serverTimestamp } from '../firebase.js';
-import { ROLES, STAFF_TYPES, state } from '../state.js';
+import { STAFF_TYPES, state, can, isAdmin, roleName, roleCan, rolesMap } from '../state.js';
 import { $, esc, toast, openModal, errMsg } from '../ui.js';
 import { POSITIONS, NATIONALITIES } from '../defaults.js';
 import { ensureDepartments } from './departments.js';
@@ -44,7 +44,7 @@ const matchOption = (val, map, fallback) => {
   if (!v) return fallback;
   for (const [k, label] of Object.entries(map)) if (norm(k) === v || norm(label) === v) return k;
   if (map === STAFF_TYPES && v.startsWith('support')) return 'support';
-  if (map === ROLES && (v === 'admin' || v === 'hr')) return 'admin';
+  if (v === 'admin' || v === 'hr' || v === 'hradmin') return map.admin ? 'admin' : undefined;
   return undefined;
 };
 
@@ -109,7 +109,7 @@ export async function downloadTemplate(depts = []) {
   autoWidth(hs, [22, 10, 100]);
   XLSX.utils.book_append_sheet(wb, hs, 'Instructions');
 
-  const types = Object.values(STAFF_TYPES), roles = Object.values(ROLES);
+  const types = Object.values(STAFF_TYPES), roles = Object.values(rolesMap());
   const deps = depts.map(d => d.name);
   const n = Math.max(POSITIONS.length, NATIONALITIES.length, deps.length);
   const lists = [['Department', 'Position', 'Nationality', 'Staff type', 'System role']];
@@ -124,7 +124,7 @@ export async function exportStaff(users) {
   const XLSX = await loadXLSX();
   const byId = Object.fromEntries(users.map(u => [u.id, u]));
   const rows = [COLS.map(c => c.head), ...users.map(u => [
-    u.name, u.email, '', u.employeeId, u.nationality || '', u.position, u.department, STAFF_TYPES[u.staffType] || '', ROLES[u.role] || '',
+    u.name, u.email, '', u.employeeId, u.nationality || '', u.position, u.department, STAFF_TYPES[u.staffType] || '', roleName(u.role) || '',
     byId[u.evaluatorUid]?.email || '', u.startDate || '', u.phone || '', u.active ? 'Yes' : 'No'
   ])];
   const ws = XLSX.utils.aoa_to_sheet(rows);
@@ -167,7 +167,7 @@ async function parseFile(file, users, depts) {
       errors: [], warnings: []
     };
     row.staffType = matchOption(o.staffType, STAFF_TYPES, 'teacher');
-    row.role = matchOption(o.role, ROLES, 'staff');
+    row.role = matchOption(o.role, rolesMap(), 'staff');
     const act = norm(o.active);
     row.active = !['no', 'n', 'false', '0', 'inactive'].includes(act);
     row.startDate = toISODate(o.startDate);
@@ -178,6 +178,13 @@ async function parseFile(file, users, depts) {
     seen.add(row.email);
     if (row.staffType === undefined) row.errors.push(`Unknown staff type "${o.staffType}"`);
     if (row.role === undefined) row.errors.push(`Unknown system role "${o.role}"`);
+    const wanted = row.role, current = existing[row.email]?.role;
+    if (row.role !== undefined && !can('manageRoles')) {
+      // Without "manage roles" permission the role column is ignored (existing keep theirs, new ones become Staff).
+      row.role = current || 'staff';
+      if (String(o.role ?? '').trim() && wanted !== row.role) row.warnings.push('Role not changed (you cannot assign roles)');
+    } else if (row.role === 'admin' && current !== 'admin' && !isAdmin()) row.errors.push('Only an HR Admin can give the HR Admin role');
+    if (current === 'admin' && !isAdmin()) row.errors.push('Only an HR Admin can change an HR Admin');
     if (row.startDate === null) row.errors.push(`Start date "${o.startDate}" not understood`);
     if (row.department) {
       const key = row.department.toLowerCase();
@@ -189,8 +196,8 @@ async function parseFile(file, users, depts) {
     row.existing = existing[row.email] || null;
     if (row.existing) {
       row.action = 'update';
-      if (row.existing.id === state.profile.id && (row.role !== 'admin' || !row.active))
-        row.errors.push('You cannot remove your own admin access');
+      if (row.existing.id === state.profile.id && (row.role !== row.existing.role || !row.active))
+        row.errors.push('You cannot change your own role or deactivate yourself');
     } else {
       row.action = 'create';
       if (row.password && row.password.length < 6) row.errors.push('Password must be at least 6 characters');
@@ -205,7 +212,7 @@ async function parseFile(file, users, depts) {
     if (r.evaluatorEmail && r.evaluatorEmail === r.email) r.errors.push('A person cannot evaluate themselves');
     if (r.evaluatorEmail) {
       const ev = rows.find(x => x.email === r.evaluatorEmail) || existing[r.evaluatorEmail];
-      if (ev && !['admin', 'evaluator'].includes(ev.role)) r.warnings.push('Evaluator does not have the Evaluator/HR Admin role');
+      if (ev && !roleCan(ev.role, 'reviewAssigned')) r.warnings.push('Evaluator\'s role does not allow being an evaluator');
     }
   }
   return rows;
@@ -264,7 +271,7 @@ function renderPreview(rows, el) {
       <tbody>${rows.map(r => `<tr class="${r.errors.length ? 'row-err' : ''}">
         <td>${r.line}</td><td>${esc(r.name)}</td><td>${esc(r.email)}</td><td>${esc(r.nationality || '-')}</td>
         <td>${esc(r.position)}<div class="muted small">${esc(r.department)}</div></td>
-        <td>${esc(STAFF_TYPES[r.staffType] || '?')}</td><td>${esc(ROLES[r.role] || '?')}</td>
+        <td>${esc(STAFF_TYPES[r.staffType] || '?')}</td><td>${esc(r.role ? roleName(r.role) : '?')}</td>
         <td class="small">${esc(r.evaluatorEmail || '-')}</td>
         <td class="small">${r.errors.length ? `<span class="err-text">${r.errors.map(esc).join('<br>')}</span>`
           : `<span class="badge ${r.action === 'create' ? 'b-green' : 'b-blue'}">${r.action === 'create' ? 'New' : 'Update'}</span>

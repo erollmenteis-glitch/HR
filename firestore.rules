@@ -1,17 +1,27 @@
 rules_version = '2';
 
 // Security rules for the School HR system.
-// Roles (users/{uid}.role): 'admin' (HR / school management), 'evaluator' (principal, head of department), 'staff'.
+// users/{uid}.role is a role id. 'admin' (HR Admin) has every permission. Other roles are documents in
+// roles/{id} with permissions: { viewStaff, manageStaff, manageDepartments, manageRoles, reviewAssigned,
+// evaluationSetup, manageEvaluations, viewReports, viewAllDocuments, manageDocuments } (see public/js/state.js).
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function signedIn() { return request.auth != null; }
     function userPath(uid) { return /databases/$(database)/documents/users/$(uid); }
+    function rolePath(r) { return /databases/$(database)/documents/roles/$(r); }
     function bootstrapPath() { return /databases/$(database)/documents/meta/bootstrap; }
     function me() { return get(userPath(request.auth.uid)).data; }
     function isActive() { return signedIn() && exists(userPath(request.auth.uid)) && me().active == true; }
     function isAdmin() { return isActive() && me().role == 'admin'; }
-    function isEvaluator() { return isActive() && me().role in ['admin', 'evaluator']; }
+    function can(p) {
+      return isActive() && (me().role == 'admin'
+        || (exists(rolePath(me().role)) && get(rolePath(me().role)).data.permissions.get(p, false) == true));
+    }
+    // Who may give role r to someone: role managers, and only an HR Admin can make someone HR Admin.
+    function canAssign(r) {
+      return can('manageRoles') && (r == 'admin' ? isAdmin() : (r == 'staff' || exists(rolePath(r))));
+    }
 
     // One-time setup marker: the very first account created becomes the HR admin.
     match /meta/bootstrap {
@@ -24,35 +34,50 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // Roles and their permissions. 'admin' is fixed; built-in 'evaluator' and 'staff' cannot be deleted.
+    match /roles/{id} {
+      allow read: if isActive();
+      allow create, update: if can('manageRoles') && id != 'admin';
+      allow delete: if can('manageRoles') && !(id in ['admin', 'evaluator', 'staff']);
+    }
+
     // Staff profiles
     match /users/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || isEvaluator());
-      allow create: if isAdmin()
+      function newRole() { return request.resource.data.role; }
+      function roleOk() {
+        return newRole() == resource.data.role
+          || (canAssign(newRole()) && (resource.data.role != 'admin' || isAdmin()));
+      }
+      function notAdminTarget() { return resource.data.role != 'admin' || isAdmin(); }
+
+      allow read: if signedIn() && (request.auth.uid == uid || can('viewStaff'));
+      allow create: if (can('manageStaff') && (newRole() == 'staff' || canAssign(newRole())))
         || (signedIn() && request.auth.uid == uid
             && !exists(bootstrapPath()) && existsAfter(bootstrapPath())
-            && request.resource.data.role == 'admin' && request.resource.data.active == true);
-      allow update: if isAdmin()
+            && newRole() == 'admin' && request.resource.data.active == true);
+      allow update: if (can('manageStaff') && notAdminTarget() && roleOk())
+        || (can('manageRoles') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'updatedAt']) && roleOk())
         || (isActive() && request.auth.uid == uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phone', 'updatedAt']));
-      allow delete: if isAdmin();
+      allow delete: if can('manageStaff') && notAdminTarget();
     }
 
     // Yearly evaluation cycle settings (weights, competency list, deadlines)
     match /cycles/{year} {
       allow read: if isActive();
-      allow write: if isAdmin();
+      allow write: if can('evaluationSetup');
     }
 
     // Department list (name, code, head of department)
     match /departments/{id} {
       allow read: if isActive();
-      allow write: if isAdmin();
+      allow write: if can('manageDepartments');
     }
 
     // KPI templates per year and staff type
     match /kpiTemplates/{id} {
       allow read: if isActive();
-      allow write: if isAdmin();
+      allow write: if can('evaluationSetup');
     }
 
     // Yearly evaluation forms. Workflow: draft -> self_submitted -> evaluated -> acknowledged
@@ -61,9 +86,10 @@ service cloud.firestore {
       function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
 
       allow read: if isActive()
-        && (ev().uid == request.auth.uid || ev().evaluatorUid == request.auth.uid || isAdmin());
-      allow create, delete: if isAdmin();
-      allow update: if isAdmin()
+        && (ev().uid == request.auth.uid || ev().evaluatorUid == request.auth.uid
+            || can('manageEvaluations') || can('viewReports'));
+      allow create, delete: if can('manageEvaluations');
+      allow update: if can('manageEvaluations')
         // Staff fills in the self-assessment while in draft
         || (isActive() && ev().uid == request.auth.uid && ev().status == 'draft'
             && changed().hasOnly(['self', 'status', 'updatedAt', 'submittedAt'])
@@ -82,14 +108,15 @@ service cloud.firestore {
     // ownerUid == 'school' means a school-wide document (policy, handbook, forms) visible to all staff.
     match /documents/{docId} {
       function canRead(d) {
-        return isActive() && (d.ownerUid == request.auth.uid || d.ownerUid == 'school' || isAdmin());
+        return isActive() && (d.ownerUid == request.auth.uid || d.ownerUid == 'school'
+          || can('viewAllDocuments') || can('manageDocuments'));
       }
       allow read: if canRead(resource.data);
       allow create: if isActive()
         && request.resource.data.uploadedBy == request.auth.uid
-        && (isAdmin() || request.resource.data.ownerUid == request.auth.uid);
-      allow update: if isAdmin();
-      allow delete: if isAdmin()
+        && (can('manageDocuments') || request.resource.data.ownerUid == request.auth.uid);
+      allow update: if can('manageDocuments');
+      allow delete: if can('manageDocuments')
         || (isActive() && resource.data.uploadedBy == request.auth.uid
             && resource.data.ownerUid == request.auth.uid);
 
@@ -97,7 +124,7 @@ service cloud.firestore {
         function parent() { return get(/databases/$(database)/documents/documents/$(docId)).data; }
         allow read: if canRead(parent());
         allow create: if isActive() && parent().uploadedBy == request.auth.uid;
-        allow delete: if isAdmin() || (isActive() && parent().uploadedBy == request.auth.uid);
+        allow delete: if can('manageDocuments') || (isActive() && parent().uploadedBy == request.auth.uid);
         allow update: if false;
       }
     }

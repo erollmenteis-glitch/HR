@@ -1,6 +1,6 @@
 // HR documents. Files are stored in Firestore in 900KB chunks, so the system works on the free Spark plan.
 import { db, doc, getDocs, setDoc, deleteDoc, collection, query, where, serverTimestamp, Bytes } from '../firebase.js';
-import { state, isAdmin } from '../state.js';
+import { state, can } from '../state.js';
 import { $, $$, esc, toast, openModal, confirmBox, options, fmtDate, fmtSize } from '../ui.js';
 import { DOC_CATEGORIES } from '../defaults.js';
 import { loadUsers } from './staff.js';
@@ -11,7 +11,7 @@ const MAX_SIZE = 10 * 1024 * 1024;
 async function loadDocuments() {
   const col = collection(db, 'documents');
   let snaps;
-  if (isAdmin()) snaps = [await getDocs(col)];
+  if (can('viewAllDocuments') || can('manageDocuments')) snaps = [await getDocs(col)];
   else snaps = await Promise.all([
     getDocs(query(col, where('ownerUid', '==', state.profile.id))),
     getDocs(query(col, where('ownerUid', '==', 'school')))
@@ -29,8 +29,8 @@ function expiryBadge(d) {
 }
 
 export async function render(el) {
-  const admin = isAdmin();
-  const [docs, users] = await Promise.all([loadDocuments(), admin ? loadUsers() : Promise.resolve([])]);
+  const admin = can('manageDocuments'), seeAll = can('viewAllDocuments') || admin;
+  const [docs, users] = await Promise.all([loadDocuments(), can('viewStaff') ? loadUsers() : Promise.resolve([])]);
   const userName = uid => uid === 'school' ? 'School-wide' : uid === state.profile.id ? state.profile.name : users.find(u => u.id === uid)?.name || 'Unknown';
 
   el.innerHTML = `
@@ -39,7 +39,7 @@ export async function render(el) {
       <div class="btn-row">
         <input type="search" id="q" placeholder="Search…">
         <select id="cat"><option value="">All categories</option>${options(DOC_CATEGORIES)}</select>
-        ${admin ? `<select id="owner"><option value="">All owners</option><option value="school">School-wide</option>
+        ${seeAll ? `<select id="owner"><option value="">All owners</option><option value="school">School-wide</option>
           ${users.map(u => `<option value="${u.id}">${esc(u.name)}</option>`).join('')}</select>` : ''}
         <button class="btn btn-primary" id="upload">+ Upload document</button>
       </div>
@@ -81,7 +81,7 @@ export async function render(el) {
 }
 
 function uploadDialog(users, done) {
-  const admin = isAdmin();
+  const admin = can('manageDocuments');
   openModal('Upload document', `
     ${admin ? `<label>Belongs to<select name="ownerUid" required>
       <option value="school">School-wide (visible to all staff)</option>

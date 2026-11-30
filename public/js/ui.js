@@ -1,3 +1,7 @@
+import { lang } from './i18n.js';
+
+const KM_MONTHS = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'];
+
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
@@ -16,7 +20,12 @@ export function toast(msg, type = 'ok') {
 export function fmtDate(v) {
   if (!v) return '-';
   const d = v.toDate ? v.toDate() : new Date(v);
-  return isNaN(d) ? '-' : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  if (isNaN(d)) return '-';
+  if (lang() === 'km') { // e.g. ៣០ វិច្ឆិកា ២០២៦ (formatted here because not every browser has Khmer date data)
+    const kd = n => String(n).replace(/[0-9]/g, x => '០១២៣៤៥៦៧៨៩'[x]);
+    return `${kd(d.getDate())} ${KM_MONTHS[d.getMonth()]} ${kd(d.getFullYear())}`;
+  }
+  return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
 export function fmtSize(n) {

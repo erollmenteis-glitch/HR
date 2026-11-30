@@ -1,7 +1,7 @@
 // Yearly evaluation form: KPI results + competency ratings, self-assessment, evaluator review, acknowledgement.
 import { db, doc, getDoc, updateDoc, deleteDoc, serverTimestamp } from '../firebase.js';
 import { SCHOOL } from '../firebase-config.js';
-import { state, isAdmin, STAFF_TYPES } from '../state.js';
+import { state, can, roleCan, STAFF_TYPES } from '../state.js';
 import { $, $$, esc, toast, confirmBox, openModal, fmtDate } from '../ui.js';
 import { SCALE, GRADES, computeScores, suggestKpiScore } from '../scoring.js';
 import { statusBadge } from './evaluations.js';
@@ -47,12 +47,12 @@ export async function render(el, id) {
   if (!snap.exists()) { el.innerHTML = '<div class="card empty">Evaluation form not found.</div>'; return; }
   const ev = { id: snap.id, ...snap.data() };
   const me = state.profile.id;
-  const admin = isAdmin();
+  const admin = can('manageEvaluations');
 
   const canSelf = ev.uid === me && ev.status === 'draft';
   const canReview = ev.status === 'self_submitted' && ev.uid !== me && (ev.evaluatorUid === me || admin);
   const canAck = ev.uid === me && ev.status === 'evaluated';
-  const showReview = ['evaluated', 'acknowledged'].includes(ev.status) || canReview || admin || ev.evaluatorUid === me;
+  const showReview = ['evaluated', 'acknowledged'].includes(ev.status) || canReview || admin || can('viewReports') || ev.evaluatorUid === me;
   const self = ev.self || {}, review = ev.review || {};
 
   const sections = [];
@@ -160,9 +160,9 @@ export async function render(el, id) {
         <div><div class="sig-line"></div>Principal / School Director<br>Date:</div>
       </div>
       <p class="muted small timeline">
-        ${ev.submittedAt ? `Self-assessment submitted ${fmtDate(ev.submittedAt)}. ` : ''}
-        ${ev.evaluatedAt ? `Evaluated ${fmtDate(ev.evaluatedAt)}. ` : ''}
-        ${ev.acknowledgedAt ? `Acknowledged ${fmtDate(ev.acknowledgedAt)}.` : ''}</p>
+        ${ev.submittedAt ? `<span>Self-assessment submitted:</span> ${fmtDate(ev.submittedAt)}. ` : ''}
+        ${ev.evaluatedAt ? `<span>Evaluated:</span> ${fmtDate(ev.evaluatedAt)}. ` : ''}
+        ${ev.acknowledgedAt ? `<span>Acknowledged:</span> ${fmtDate(ev.acknowledgedAt)}.` : ''}</p>
     </article>
 
     <div class="action-bar no-print">
@@ -236,7 +236,7 @@ export async function render(el, id) {
   });
 
   $('#admin-actions')?.addEventListener('click', async () => {
-    const users = (await loadUsers()).filter(u => ['admin', 'evaluator'].includes(u.role) && u.active && u.id !== ev.uid);
+    const users = (await loadUsers()).filter(u => roleCan(u.role, 'reviewAssigned') && u.active && u.id !== ev.uid);
     openModal('Admin actions', `
       <label>Evaluator<select name="evaluatorUid"><option value="">— HR admin reviews —</option>
         ${users.map(u => `<option value="${u.id}" ${u.id === ev.evaluatorUid ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select></label>

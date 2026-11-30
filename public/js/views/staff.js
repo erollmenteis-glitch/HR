@@ -1,6 +1,6 @@
 // Staff directory. Admin can add/edit staff and create their logins; evaluators can view.
 import { db, auth, createLoginForStaff, sendPasswordResetEmail, doc, getDocs, setDoc, updateDoc, collection, serverTimestamp } from '../firebase.js';
-import { state, ROLES, STAFF_TYPES, isAdmin } from '../state.js';
+import { state, STAFF_TYPES, can, isAdmin, roleName, roleCan, rolesMap } from '../state.js';
 import { $, $$, esc, toast, openModal, options, fmtDate, errMsg } from '../ui.js';
 import { downloadTemplate, importDialog, exportStaff } from './staff-import.js';
 import { POSITIONS, NATIONALITIES } from '../defaults.js';
@@ -13,7 +13,7 @@ export async function loadUsers() {
 
 export async function render(el) {
   const [users, depts] = await Promise.all([loadUsers(), loadDepartments()]);
-  const admin = isAdmin();
+  const admin = can('manageStaff');
   const deptNames = [...new Set([...depts.map(d => d.name), ...users.map(u => u.department).filter(Boolean)])].sort();
   el.innerHTML = `
     <div class="page-head">
@@ -40,11 +40,11 @@ export async function render(el) {
             <td>${esc(u.position || '-')}</td>
             <td>${esc(u.department || '-')}</td>
             <td>${esc(STAFF_TYPES[u.staffType] || '-')}</td>
-            <td>${esc(ROLES[u.role] || u.role)}</td>
+            <td>${esc(roleName(u.role))}</td>
             <td>${esc(users.find(x => x.id === u.evaluatorUid)?.name || '-')}</td>
             <td>${fmtDate(u.startDate)}</td>
             <td>${u.active ? '<span class="badge b-green">Active</span>' : '<span class="badge b-gray">Inactive</span>'}</td>
-            ${admin ? `<td class="nowrap"><button class="btn btn-sm" data-edit="${u.id}">Edit</button>
+            ${admin ? `<td class="nowrap">${u.role === 'admin' && !isAdmin() ? '' : `<button class="btn btn-sm" data-edit="${u.id}">Edit</button>`}
               <button class="btn btn-sm btn-ghost" data-reset="${esc(u.email)}" title="Send password reset email">Reset pw</button></td>` : ''}
           </tr>`).join('')}</tbody>
       </table>
@@ -72,7 +72,12 @@ export async function render(el) {
 function editStaff(u, users, depts, done) {
   const names = depts.map(d => d.name);
   if (u?.department && !names.includes(u.department)) names.push(u.department);
-  const evaluators = users.filter(x => ['admin', 'evaluator'].includes(x.role) && x.active && x.id !== u?.id);
+  const evaluators = users.filter(x => roleCan(x.role, 'reviewAssigned') && x.active && x.id !== u?.id);
+  // Roles this person may give: role managers (HR Admin role only by an HR Admin). Nobody changes their own role.
+  const curRole = u?.role || 'staff';
+  const assignable = can('manageRoles') && u?.id !== state.profile.id
+    ? Object.fromEntries(Object.entries(rolesMap()).filter(([k]) => k !== 'admin' || isAdmin()))
+    : { [curRole]: roleName(curRole) };
   openModal(u ? 'Edit staff' : 'Add staff', `
     <div class="row">
       <label>Full name<input name="name" value="${esc(u?.name)}" required></label>
@@ -97,11 +102,11 @@ function editStaff(u, users, depts, done) {
     <datalist id="dl-nationalities">${NATIONALITIES.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
     <div class="row">
       <label>Staff type<select name="staffType">${options(STAFF_TYPES, u?.staffType || 'teacher')}</select></label>
-      <label>System role<select name="role">${options(ROLES, u?.role || 'staff')}</select></label>
+      <label>System role<select name="role" ${Object.keys(assignable).length < 2 ? 'disabled' : ''}>${options(assignable, curRole)}</select></label>
     </div>
     <div class="row">
       <label>Evaluator (principal / head)<select name="evaluatorUid"><option value="">— HR admin reviews —</option>
-        ${evaluators.map(x => `<option value="${x.id}" ${x.id === u?.evaluatorUid ? 'selected' : ''}>${esc(x.name)} (${esc(x.position || ROLES[x.role])})</option>`).join('')}</select></label>
+        ${evaluators.map(x => `<option value="${x.id}" ${x.id === u?.evaluatorUid ? 'selected' : ''}>${esc(x.name)} (${esc(x.position || roleName(x.role))})</option>`).join('')}</select></label>
       <label>Start date<input name="startDate" type="date" value="${esc(u?.startDate)}"></label>
     </div>
     <label class="check"><input type="checkbox" name="active" ${u?.active === false ? '' : 'checked'}> Active (can sign in)</label>`, {
@@ -109,12 +114,12 @@ function editStaff(u, users, depts, done) {
       const data = {
         name: f.get('name').trim(), employeeId: f.get('employeeId').trim(), phone: (f.get('phone') || '').trim(),
         position: f.get('position').trim(), nationality: f.get('nationality').trim(), department: f.get('department').trim(), staffType: f.get('staffType'),
-        role: f.get('role'), evaluatorUid: f.get('evaluatorUid'), startDate: f.get('startDate'),
+        role: f.get('role') || curRole, evaluatorUid: f.get('evaluatorUid'), startDate: f.get('startDate'),
         active: f.get('active') === 'on', updatedAt: serverTimestamp()
       };
       if (u) {
-        if (u.id === state.profile.id && (data.role !== 'admin' || !data.active)) {
-          toast('You cannot remove your own admin access.', 'err'); return false;
+        if (u.id === state.profile.id && (data.role !== u.role || !data.active)) {
+          toast('You cannot change your own role or deactivate yourself.', 'err'); return false;
         }
         await updateDoc(doc(db, 'users', u.id), data);
       } else {

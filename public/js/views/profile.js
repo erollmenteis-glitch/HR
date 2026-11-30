@@ -1,5 +1,5 @@
 import { auth, db, doc, updateDoc, updatePassword, serverTimestamp } from '../firebase.js';
-import { state, ROLES, STAFF_TYPES } from '../state.js';
+import { state, roleName, STAFF_TYPES } from '../state.js';
 import { $, esc, toast, fmtDate, errMsg } from '../ui.js';
 
 export async function render(el) {
@@ -15,7 +15,7 @@ export async function render(el) {
         <div><dt>Position</dt><dd>${esc(p.position || '-')}</dd></div>
         <div><dt>Department</dt><dd>${esc(p.department || '-')}</dd></div>
         <div><dt>Staff type</dt><dd>${esc(STAFF_TYPES[p.staffType] || '-')}</dd></div>
-        <div><dt>System role</dt><dd>${esc(ROLES[p.role])}</dd></div>
+        <div><dt>System role</dt><dd>${esc(roleName(p.role))}</dd></div>
         <div><dt>Start date</dt><dd>${fmtDate(p.startDate)}</dd></div>
       </dl><p class="muted small">To change other details, please contact HR.</p></div>
       <div class="stack">

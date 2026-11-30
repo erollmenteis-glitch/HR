@@ -70,7 +70,7 @@ export const DOC_CATEGORIES = {
 export const POSITIONS = [
   'School Director', 'Principal', 'Vice Principal', 'Head of Primary', 'Head of Secondary', 'Head of Early Years',
   'Head of Department', 'Curriculum Coordinator', 'IB Coordinator', 'Homeroom Teacher', 'Subject Teacher',
-  'English Teacher', 'Mathematics Teacher', 'Science Teacher', 'Thai Language Teacher', 'Chinese Teacher',
+  'English Teacher', 'Mathematics Teacher', 'Science Teacher', 'Khmer Language Teacher', 'Thai Language Teacher', 'Chinese Teacher',
   'Social Studies Teacher', 'Art Teacher', 'Music Teacher', 'Physical Education Teacher', 'ICT Teacher',
   'Early Years Teacher', 'Teaching Assistant', 'Special Educational Needs (SEN) Teacher', 'School Counselor',
   'Librarian', 'School Nurse', 'Admissions Officer', 'HR Officer', 'Accountant', 'Finance Officer',
@@ -79,7 +79,7 @@ export const POSITIONS = [
 ];
 
 export const NATIONALITIES = [
-  'Thai', 'American', 'British', 'Australian', 'Canadian', 'New Zealander', 'Irish', 'South African', 'Filipino',
+  'Cambodian', 'Thai', 'American', 'British', 'Australian', 'Canadian', 'New Zealander', 'Irish', 'South African', 'Filipino',
   'Indian', 'Chinese', 'Japanese', 'Korean', 'Singaporean', 'Malaysian', 'Burmese', 'Cambodian', 'Lao', 'Vietnamese',
   'Indonesian', 'French', 'German', 'Dutch', 'Spanish', 'Italian', 'Russian', 'Other'
 ];

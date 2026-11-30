@@ -1,9 +1,10 @@
 import {
   auth, db, useEmulators, onAuthStateChanged, signInWithEmailAndPassword, signOut,
-  createUserWithEmailAndPassword, sendPasswordResetEmail, doc, getDoc, writeBatch, serverTimestamp
+  createUserWithEmailAndPassword, sendPasswordResetEmail, doc, getDoc, getDocs, setDoc, collection, writeBatch, serverTimestamp
 } from './firebase.js';
 import { SCHOOL } from './firebase-config.js';
-import { state, ROLES, isAdmin, isEvaluator, yearOptions } from './state.js';
+import { state, can, roleName, yearOptions, BUILTIN_ROLES } from './state.js';
+import { lang, toggleLang, startTranslator } from './i18n.js';
 import { $, esc, toast, errMsg } from './ui.js';
 import { seedDefaults } from './views/setup.js';
 
@@ -26,14 +27,34 @@ function navItems() {
     ['evaluations', '📝', 'KPI & Evaluations'],
     ['documents', '📁', 'HR Documents'],
   ];
-  if (isEvaluator()) items.push(['staff', '👥', 'Staff']);
-  if (isAdmin()) items.push(['departments', '🏢', 'Departments'], ['roles', '🔐', 'System Roles'],
-    ['setup', '⚙️', 'Evaluation Setup'], ['reports', '📈', 'Reports']);
+  if (can('viewStaff')) items.push(['staff', '👥', 'Staff']);
+  if (can('manageDepartments')) items.push(['departments', '🏢', 'Departments']);
+  if (can('manageRoles')) items.push(['roles', '🔐', 'System Roles']);
+  if (can('evaluationSetup')) items.push(['setup', '⚙️', 'Evaluation Setup']);
+  if (can('viewReports')) items.push(['reports', '📈', 'Reports']);
   items.push(['profile', '👤', 'My Profile']);
   return items;
 }
 
 state.year = localStorage.getItem('hr.year') || String(new Date().getFullYear());
+startTranslator();
+
+const langButton = () => `<button class="btn btn-ghost btn-sm lang-btn" id="lang" type="button" data-no-i18n
+  title="${lang() === 'km' ? 'Switch to English' : 'ប្តូរទៅភាសាខ្មែរ'}">${lang() === 'km' ? 'EN' : 'ខ្មែរ'}</button>`;
+document.addEventListener('click', e => { if (e.target.closest('#lang')) toggleLang(); });
+
+// Loads the role list; HR Admins / role managers also create the built-in roles if they are missing.
+async function loadRoles() {
+  const snap = await getDocs(collection(db, 'roles'));
+  state.roles = Object.fromEntries(snap.docs.map(d => [d.id, d.data()]));
+  if (!can('manageRoles')) return;
+  for (const id of ['evaluator', 'staff']) {
+    if (state.roles[id]) continue;
+    const { name, description, permissions } = BUILTIN_ROLES[id];
+    const data = { name, description, permissions, builtin: true, updatedAt: serverTimestamp() };
+    try { await setDoc(doc(db, 'roles', id), data); state.roles[id] = data; } catch (e) { console.warn(e); }
+  }
+}
 
 let settingUp = false; // first-time setup reloads the page itself when done
 onAuthStateChanged(auth, async user => {
@@ -48,6 +69,7 @@ onAuthStateChanged(auth, async user => {
         'Your login has no staff profile yet. Please contact HR.');
     }
     state.profile = { id: snap.id, ...snap.data() };
+    await loadRoles();
     renderShell();
   } catch (e) {
     console.error(e);
@@ -61,6 +83,7 @@ async function renderLogin() {
   $('#app').innerHTML = `
     <div class="auth-page">
       <div class="auth-card">
+        <div class="auth-lang">${langButton()}</div>
         <div class="brand-lg">🏫<div><h1>${esc(SCHOOL.name)}</h1><p>${esc(SCHOOL.subtitle)}</p></div></div>
         ${useEmulators ? '<p class="note">Test mode – connected to local Firebase emulators.</p>' : ''}
         ${needsSetup ? `
@@ -136,7 +159,8 @@ function renderShell() {
         <label class="year-pick">Academic year
           <select id="year">${yearOptions().map(y => `<option ${y === state.year ? 'selected' : ''}>${y}</option>`).join('')}</select>
         </label>
-        <span class="who">${esc(p.name)} <small>${esc(ROLES[p.role] || p.role)}</small></span>
+        ${langButton()}
+        <span class="who">${esc(p.name)} <small>${esc(roleName(p.role))}</small></span>
         <button class="btn btn-ghost btn-sm" id="logout">Sign out</button>
       </div>
     </header>
@@ -156,7 +180,8 @@ let routeToken = 0;
 async function route() {
   if (!state.profile) return;
   let [name, ...args] = (location.hash.replace(/^#\/?/, '') || 'dashboard').split('/');
-  const allowed = { staff: isEvaluator(), setup: isAdmin(), reports: isAdmin(), departments: isAdmin(), roles: isAdmin() };
+  const allowed = { staff: can('viewStaff'), setup: can('evaluationSetup'), reports: can('viewReports'),
+    departments: can('manageDepartments'), roles: can('manageRoles') };
   if (allowed[name] === false) { name = 'dashboard'; args = []; history.replaceState(null, '', '#/dashboard'); }
   const loader = routes[name] || routes.dashboard;
   document.querySelectorAll('.sidebar a').forEach(a =>

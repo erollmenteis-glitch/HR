@@ -32,7 +32,7 @@ export async function render(el) {
       <h1>Departments</h1>
       <div class="btn-row"><button class="btn btn-primary" id="add">+ Add department</button></div>
     </div>
-    ${missing.length ? `<div class="note">Staff use ${missing.length} department name(s) that are not in this list: <b>${missing.map(esc).join(', ')}</b>.
+    ${missing.length ? `<div class="note"><span>Department names used by staff but not in this list:</span> <b>${missing.map(esc).join(', ')}</b>.
       <button class="btn btn-sm" id="add-missing">Add them to the list</button></div><br>` : ''}
     <div class="card table-wrap">
       ${depts.length ? `<table class="table" id="tbl">
