@@ -11,6 +11,7 @@ export async function render(el) {
         <div><dt>Name</dt><dd>${esc(p.name)}</dd></div>
         <div><dt>Email</dt><dd>${esc(p.email)}</dd></div>
         <div><dt>Employee ID</dt><dd>${esc(p.employeeId || '-')}</dd></div>
+        <div><dt>Nationality</dt><dd>${esc(p.nationality || '-')}</dd></div>
         <div><dt>Position</dt><dd>${esc(p.position || '-')}</dd></div>
         <div><dt>Department</dt><dd>${esc(p.department || '-')}</dd></div>
         <div><dt>Staff type</dt><dd>${esc(STAFF_TYPES[p.staffType] || '-')}</dd></div>

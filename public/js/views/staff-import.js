@@ -2,6 +2,7 @@
 import { db, createLoginForStaff, doc, setDoc, updateDoc, serverTimestamp } from '../firebase.js';
 import { ROLES, STAFF_TYPES, state } from '../state.js';
 import { $, esc, toast, openModal, errMsg } from '../ui.js';
+import { POSITIONS, NATIONALITIES } from '../defaults.js';
 
 let xlsxPromise;
 function loadXLSX() {
@@ -21,7 +22,8 @@ const COLS = [
   { key: 'email', head: 'Email *', width: 30 },
   { key: 'password', head: 'Temporary password', width: 20 },
   { key: 'employeeId', head: 'Employee ID', width: 14 },
-  { key: 'position', head: 'Position', width: 24 },
+  { key: 'nationality', head: 'Nationality', width: 16 },
+  { key: 'position', head: 'Position', width: 28 },
   { key: 'department', head: 'Department', width: 20 },
   { key: 'staffType', head: 'Staff type', width: 16 },
   { key: 'role', head: 'System role', width: 14 },
@@ -75,8 +77,8 @@ export async function downloadTemplate() {
   const wb = XLSX.utils.book_new();
   const rows = [
     COLS.map(c => c.head),
-    ['Somsri Jaidee', 'somsri@school.ac.th', 'Welcome123', 'T001', 'Mathematics Teacher', 'Mathematics', 'Teacher', 'Staff', 'principal@school.ac.th', '2024-05-16', '081-234-5678', 'Yes'],
-    ['Anan Principal', 'principal@school.ac.th', 'Welcome123', 'M001', 'Principal', 'Administration', 'Management', 'Evaluator', '', '2018-04-01', '', 'Yes']
+    ['Somsri Jaidee', 'somsri@school.ac.th', 'Welcome123', 'T001', 'Thai', 'Mathematics Teacher', 'Mathematics', 'Teacher', 'Staff', 'principal@school.ac.th', '2024-05-16', '081-234-5678', 'Yes'],
+    ['John Smith', 'principal@school.ac.th', 'Welcome123', 'M001', 'British', 'Principal', 'Administration', 'Management', 'Evaluator', '', '2018-04-01', '', 'Yes']
   ];
   const ws = XLSX.utils.aoa_to_sheet(rows);
   autoWidth(ws, COLS.map(c => c.width));
@@ -90,7 +92,8 @@ export async function downloadTemplate() {
     ['Email', 'Yes', 'Used to sign in. Must be unique. If the email already exists in the system, that staff member is UPDATED.'],
     ['Temporary password', 'No', 'At least 6 characters. Leave blank to auto-generate (a login list is offered after import). Ignored for existing staff.'],
     ['Employee ID', 'No', ''],
-    ['Position', 'No', 'e.g. English Teacher, Accountant'],
+    ['Nationality', 'No', 'e.g. Thai, British, American, Filipino – see the "Lists" sheet (other values allowed)'],
+    ['Position', 'No', 'e.g. English Teacher, Principal, Accountant – see the "Lists" sheet (other values allowed)'],
     ['Department', 'No', 'e.g. Science, Administration'],
     ['Staff type', 'No', 'Teacher | Support staff | Management   (default: Teacher) – decides which KPI template is used'],
     ['System role', 'No', 'Staff | Evaluator | HR Admin   (default: Staff)'],
@@ -104,6 +107,14 @@ export async function downloadTemplate() {
   const hs = XLSX.utils.aoa_to_sheet(help);
   autoWidth(hs, [22, 10, 100]);
   XLSX.utils.book_append_sheet(wb, hs, 'Instructions');
+
+  const types = Object.values(STAFF_TYPES), roles = Object.values(ROLES);
+  const n = Math.max(POSITIONS.length, NATIONALITIES.length);
+  const lists = [['Position', 'Nationality', 'Staff type', 'System role']];
+  for (let i = 0; i < n; i++) lists.push([POSITIONS[i] || '', NATIONALITIES[i] || '', types[i] || '', roles[i] || '']);
+  const ls = XLSX.utils.aoa_to_sheet(lists);
+  autoWidth(ls, [36, 18, 16, 14]);
+  XLSX.utils.book_append_sheet(wb, ls, 'Lists');
   XLSX.writeFile(wb, 'staff-import-template.xlsx');
 }
 
@@ -111,7 +122,7 @@ export async function exportStaff(users) {
   const XLSX = await loadXLSX();
   const byId = Object.fromEntries(users.map(u => [u.id, u]));
   const rows = [COLS.map(c => c.head), ...users.map(u => [
-    u.name, u.email, '', u.employeeId, u.position, u.department, STAFF_TYPES[u.staffType] || '', ROLES[u.role] || '',
+    u.name, u.email, '', u.employeeId, u.nationality || '', u.position, u.department, STAFF_TYPES[u.staffType] || '', ROLES[u.role] || '',
     byId[u.evaluatorUid]?.email || '', u.startDate || '', u.phone || '', u.active ? 'Yes' : 'No'
   ])];
   const ws = XLSX.utils.aoa_to_sheet(rows);
@@ -146,6 +157,7 @@ async function parseFile(file, users) {
       password: String(o.password ?? '').trim(),
       employeeId: String(o.employeeId ?? '').trim(),
       position: String(o.position ?? '').trim(),
+      nationality: String(o.nationality ?? '').trim(),
       department: String(o.department ?? '').trim(),
       phone: String(o.phone ?? '').trim(),
       evaluatorEmail: String(o.evaluatorEmail ?? '').trim().toLowerCase(),
@@ -238,9 +250,9 @@ function renderPreview(rows, el) {
       ${bad ? `<span class="badge b-red">${bad} with errors – will be skipped</span>` : ''}
     </div>
     <div class="table-wrap preview-table"><table class="table table-compact">
-      <thead><tr><th>Row</th><th>Name</th><th>Email</th><th>Position / Dept</th><th>Type</th><th>Role</th><th>Evaluator</th><th>Result</th></tr></thead>
+      <thead><tr><th>Row</th><th>Name</th><th>Email</th><th>Nationality</th><th>Position / Dept</th><th>Type</th><th>Role</th><th>Evaluator</th><th>Result</th></tr></thead>
       <tbody>${rows.map(r => `<tr class="${r.errors.length ? 'row-err' : ''}">
-        <td>${r.line}</td><td>${esc(r.name)}</td><td>${esc(r.email)}</td>
+        <td>${r.line}</td><td>${esc(r.name)}</td><td>${esc(r.email)}</td><td>${esc(r.nationality || '-')}</td>
         <td>${esc(r.position)}<div class="muted small">${esc(r.department)}</div></td>
         <td>${esc(STAFF_TYPES[r.staffType] || '?')}</td><td>${esc(ROLES[r.role] || '?')}</td>
         <td class="small">${esc(r.evaluatorEmail || '-')}</td>
@@ -264,7 +276,7 @@ async function runImport(rows, users, form) {
   // Pass 1: create logins / profiles and update existing staff.
   for (const r of rows) {
     const data = {
-      name: r.name, employeeId: r.employeeId, position: r.position, department: r.department,
+      name: r.name, employeeId: r.employeeId, position: r.position, nationality: r.nationality, department: r.department,
       staffType: r.staffType, role: r.role, startDate: r.startDate, phone: r.phone, active: r.active,
       updatedAt: serverTimestamp()
     };

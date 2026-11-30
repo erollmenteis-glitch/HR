@@ -32,7 +32,9 @@ function navItems() {
 
 state.year = localStorage.getItem('hr.year') || String(new Date().getFullYear());
 
+let settingUp = false; // first-time setup reloads the page itself when done
 onAuthStateChanged(auth, async user => {
+  if (settingUp) return;
   state.user = user;
   state.profile = null;
   if (!user) return renderLogin();
@@ -93,6 +95,7 @@ async function renderLogin() {
     e.preventDefault();
     const f = new FormData(e.target);
     const btn = e.target.querySelector('button'); btn.disabled = true;
+    settingUp = true;
     try {
       const cred = await createUserWithEmailAndPassword(auth, f.get('email').trim(), f.get('password'));
       const batch = writeBatch(db);
@@ -106,7 +109,11 @@ async function renderLogin() {
       state.profile = { role: 'admin' };
       await seedDefaults(state.year);
       location.reload();
-    } catch (err) { console.error(err); toast(errMsg(err), 'err'); btn.disabled = false; }
+    } catch (err) {
+      console.error(err); toast(errMsg(err), 'err'); btn.disabled = false;
+      settingUp = false;
+      if (auth.currentUser) await signOut(auth); // e.g. email taken: start over cleanly
+    }
   });
 }
 
@@ -145,7 +152,9 @@ function renderShell() {
 let routeToken = 0;
 async function route() {
   if (!state.profile) return;
-  const [name, ...args] = (location.hash.replace(/^#\/?/, '') || 'dashboard').split('/');
+  let [name, ...args] = (location.hash.replace(/^#\/?/, '') || 'dashboard').split('/');
+  const allowed = { staff: isEvaluator(), setup: isAdmin(), reports: isAdmin() };
+  if (allowed[name] === false) { name = 'dashboard'; args = []; history.replaceState(null, '', '#/dashboard'); }
   const loader = routes[name] || routes.dashboard;
   document.querySelectorAll('.sidebar a').forEach(a =>
     a.classList.toggle('active', a.dataset.route === (name === 'evaluation' ? 'evaluations' : name)));
