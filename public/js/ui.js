@@ -77,7 +77,9 @@ export function confirmBox(message) {
   return new Promise(resolve => {
     openModal('Please confirm', `<p>${esc(message)}</p>`, {
       submitLabel: 'Confirm', onSubmit: () => resolve(true)
-    }).el.addEventListener('click', e => { if (e.target.closest('[data-close]')) resolve(false); });
+    }).el.addEventListener('click', e => {
+      if (e.target === e.currentTarget || e.target.closest('[data-close]')) resolve(false); // Cancel, ✕ or click outside
+    });
   });
 }
 

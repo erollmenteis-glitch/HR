@@ -14,6 +14,8 @@ const routes = {
   evaluations: () => import('./views/evaluations.js'),
   evaluation: () => import('./views/evaluation-form.js'),
   setup: () => import('./views/setup.js'),
+  departments: () => import('./views/departments.js'),
+  roles: () => import('./views/roles.js'),
   reports: () => import('./views/reports.js'),
   profile: () => import('./views/profile.js')
 };
@@ -25,7 +27,8 @@ function navItems() {
     ['documents', '📁', 'HR Documents'],
   ];
   if (isEvaluator()) items.push(['staff', '👥', 'Staff']);
-  if (isAdmin()) items.push(['setup', '⚙️', 'Evaluation Setup'], ['reports', '📈', 'Reports']);
+  if (isAdmin()) items.push(['departments', '🏢', 'Departments'], ['roles', '🔐', 'System Roles'],
+    ['setup', '⚙️', 'Evaluation Setup'], ['reports', '📈', 'Reports']);
   items.push(['profile', '👤', 'My Profile']);
   return items;
 }
@@ -153,7 +156,7 @@ let routeToken = 0;
 async function route() {
   if (!state.profile) return;
   let [name, ...args] = (location.hash.replace(/^#\/?/, '') || 'dashboard').split('/');
-  const allowed = { staff: isEvaluator(), setup: isAdmin(), reports: isAdmin() };
+  const allowed = { staff: isEvaluator(), setup: isAdmin(), reports: isAdmin(), departments: isAdmin(), roles: isAdmin() };
   if (allowed[name] === false) { name = 'dashboard'; args = []; history.replaceState(null, '', '#/dashboard'); }
   const loader = routes[name] || routes.dashboard;
   document.querySelectorAll('.sidebar a').forEach(a =>

@@ -3,6 +3,7 @@ import { db, createLoginForStaff, doc, setDoc, updateDoc, serverTimestamp } from
 import { ROLES, STAFF_TYPES, state } from '../state.js';
 import { $, esc, toast, openModal, errMsg } from '../ui.js';
 import { POSITIONS, NATIONALITIES } from '../defaults.js';
+import { ensureDepartments } from './departments.js';
 
 let xlsxPromise;
 function loadXLSX() {
@@ -72,7 +73,7 @@ const randomPassword = () => {
 
 function autoWidth(ws, widths) { ws['!cols'] = widths.map(w => ({ wch: w })); }
 
-export async function downloadTemplate() {
+export async function downloadTemplate(depts = []) {
   const XLSX = await loadXLSX();
   const wb = XLSX.utils.book_new();
   const rows = [
@@ -94,7 +95,7 @@ export async function downloadTemplate() {
     ['Employee ID', 'No', ''],
     ['Nationality', 'No', 'e.g. Thai, British, American, Filipino – see the "Lists" sheet (other values allowed)'],
     ['Position', 'No', 'e.g. English Teacher, Principal, Accountant – see the "Lists" sheet (other values allowed)'],
-    ['Department', 'No', 'e.g. Science, Administration'],
+    ['Department', 'No', 'See the "Lists" sheet. A department that is not in the list yet is added to the list automatically.'],
     ['Staff type', 'No', 'Teacher | Support staff | Management   (default: Teacher) – decides which KPI template is used'],
     ['System role', 'No', 'Staff | Evaluator | HR Admin   (default: Staff)'],
     ['Evaluator email', 'No', 'Email of the principal / head who evaluates this person. Can be someone in this same file. Blank = keep current evaluator.'],
@@ -109,11 +110,12 @@ export async function downloadTemplate() {
   XLSX.utils.book_append_sheet(wb, hs, 'Instructions');
 
   const types = Object.values(STAFF_TYPES), roles = Object.values(ROLES);
-  const n = Math.max(POSITIONS.length, NATIONALITIES.length);
-  const lists = [['Position', 'Nationality', 'Staff type', 'System role']];
-  for (let i = 0; i < n; i++) lists.push([POSITIONS[i] || '', NATIONALITIES[i] || '', types[i] || '', roles[i] || '']);
+  const deps = depts.map(d => d.name);
+  const n = Math.max(POSITIONS.length, NATIONALITIES.length, deps.length);
+  const lists = [['Department', 'Position', 'Nationality', 'Staff type', 'System role']];
+  for (let i = 0; i < n; i++) lists.push([deps[i] || '', POSITIONS[i] || '', NATIONALITIES[i] || '', types[i] || '', roles[i] || '']);
   const ls = XLSX.utils.aoa_to_sheet(lists);
-  autoWidth(ls, [36, 18, 16, 14]);
+  autoWidth(ls, [24, 36, 18, 16, 14]);
   XLSX.utils.book_append_sheet(wb, ls, 'Lists');
   XLSX.writeFile(wb, 'staff-import-template.xlsx');
 }
@@ -133,7 +135,7 @@ export async function exportStaff(users) {
 }
 
 // Reads the workbook and validates each row against existing users.
-async function parseFile(file, users) {
+async function parseFile(file, users, depts) {
   const XLSX = await loadXLSX();
   const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
   const sheet = wb.Sheets['Staff'] || wb.Sheets[wb.SheetNames[0]];
@@ -145,6 +147,7 @@ async function parseFile(file, users) {
 
   const existing = Object.fromEntries(users.map(u => [u.email?.toLowerCase(), u]));
   const seen = new Set();
+  const newDepts = {};
   const rows = [];
   raw.slice(headerIdx + 1).forEach((r, i) => {
     const o = {};
@@ -176,6 +179,13 @@ async function parseFile(file, users) {
     if (row.staffType === undefined) row.errors.push(`Unknown staff type "${o.staffType}"`);
     if (row.role === undefined) row.errors.push(`Unknown system role "${o.role}"`);
     if (row.startDate === null) row.errors.push(`Start date "${o.startDate}" not understood`);
+    if (row.department) {
+      const key = row.department.toLowerCase();
+      const known = depts.find(d => d.name.toLowerCase() === key);
+      if (known) row.department = known.name; // use the list's spelling
+      else if (newDepts[key]) row.department = newDepts[key]; // same new department as an earlier row
+      else { newDepts[key] = row.department; row.warnings.push(`New department "${row.department}" will be added to the list`); }
+    }
     row.existing = existing[row.email] || null;
     if (row.existing) {
       row.action = 'update';
@@ -201,7 +211,7 @@ async function parseFile(file, users) {
   return rows;
 }
 
-export function importDialog(users, done) {
+export function importDialog(users, depts, done) {
   const m = openModal('Import staff from Excel', `
     <p class="muted small">Use the template so the columns match. Existing staff (same email) are updated; new staff get a login.</p>
     <div class="btn-row"><button type="button" class="btn btn-sm" id="tpl-dl">⬇ Download template</button></div>
@@ -213,7 +223,7 @@ export function importDialog(users, done) {
       if (!rows) { toast('Choose a file first.', 'err'); return false; }
       const ok = rows.filter(r => !r.errors.length);
       if (!ok.length) { toast('No valid rows to import.', 'err'); return false; }
-      await runImport(ok, users, form);
+      await runImport(ok, users, depts, form);
       done();
       return false;
     }
@@ -228,7 +238,7 @@ export function importDialog(users, done) {
     $('#preview', m.form).innerHTML = file ? '<p class="muted">Reading file…</p>' : '';
     if (!file) return;
     try {
-      rows = await parseFile(file, users);
+      rows = await parseFile(file, users, depts);
       renderPreview(rows, $('#preview', m.form));
       const n = rows.filter(r => !r.errors.length).length;
       submit.disabled = !n;
@@ -263,7 +273,7 @@ function renderPreview(rows, el) {
     </table></div>`;
 }
 
-async function runImport(rows, users, form) {
+async function runImport(rows, users, depts, form) {
   const bar = $('.progress', form); bar.hidden = false;
   const submit = $('[type=submit]', form); submit.disabled = true;
   $$disable(form);
@@ -272,6 +282,8 @@ async function runImport(rows, users, form) {
   const total = rows.length * 2;
   let step = 0;
   const tick = () => bar.firstElementChild.style.width = `${(++step / total) * 100}%`;
+  try { await ensureDepartments(rows.map(r => r.department), depts); }
+  catch (e) { toast('Could not add new departments to the list: ' + errMsg(e), 'err'); }
 
   // Pass 1: create logins / profiles and update existing staff.
   for (const r of rows) {

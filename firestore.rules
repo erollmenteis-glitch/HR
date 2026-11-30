@@ -43,6 +43,12 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Department list (name, code, head of department)
+    match /departments/{id} {
+      allow read: if isActive();
+      allow write: if isAdmin();
+    }
+
     // KPI templates per year and staff type
     match /kpiTemplates/{id} {
       allow read: if isActive();

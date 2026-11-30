@@ -4,6 +4,7 @@ import { state, ROLES, STAFF_TYPES, isAdmin } from '../state.js';
 import { $, $$, esc, toast, openModal, options, fmtDate, errMsg } from '../ui.js';
 import { downloadTemplate, importDialog, exportStaff } from './staff-import.js';
 import { POSITIONS, NATIONALITIES } from '../defaults.js';
+import { loadDepartments } from './departments.js';
 
 export async function loadUsers() {
   const s = await getDocs(collection(db, 'users'));
@@ -11,8 +12,9 @@ export async function loadUsers() {
 }
 
 export async function render(el) {
-  const users = await loadUsers();
+  const [users, depts] = await Promise.all([loadUsers(), loadDepartments()]);
   const admin = isAdmin();
+  const deptNames = [...new Set([...depts.map(d => d.name), ...users.map(u => u.department).filter(Boolean)])].sort();
   el.innerHTML = `
     <div class="page-head">
       <h1>Staff</h1>
@@ -20,6 +22,7 @@ export async function render(el) {
         <input type="search" id="q" placeholder="Search name, position, nationality…">
         <select id="nat"><option value="">All nationalities</option>
           ${[...new Set(users.map(u => u.nationality).filter(Boolean))].sort().map(n => `<option>${esc(n)}</option>`).join('')}</select>
+        <select id="dep"><option value="">All departments</option>${deptNames.map(n => `<option>${esc(n)}</option>`).join('')}</select>
         ${admin ? `<button class="btn" id="xl-tpl" title="Download the Excel template">⬇ Excel template</button>
           <button class="btn" id="xl-import">⬆ Import Excel</button>
           <button class="btn" id="xl-export">Export Excel</button>
@@ -30,7 +33,7 @@ export async function render(el) {
       <table class="table" id="tbl">
         <thead><tr><th>Name</th><th>Employee ID</th><th>Nationality</th><th>Position</th><th>Department</th><th>Type</th><th>Role</th><th>Evaluator</th><th>Start date</th><th>Status</th>${admin ? '<th></th>' : ''}</tr></thead>
         <tbody>${users.map(u => `
-          <tr data-nat="${esc(u.nationality || '')}" data-search="${esc([u.name, u.email, u.department, u.position, u.employeeId, u.nationality].join(' ').toLowerCase())}">
+          <tr data-nat="${esc(u.nationality || '')}" data-dep="${esc(u.department || '')}" data-search="${esc([u.name, u.email, u.department, u.position, u.employeeId, u.nationality].join(' ').toLowerCase())}">
             <td><b>${esc(u.name)}</b><div class="muted small">${esc(u.email)}</div></td>
             <td>${esc(u.employeeId || '-')}</td>
             <td>${esc(u.nationality || '-')}</td>
@@ -48,24 +51,27 @@ export async function render(el) {
     </div>`;
 
   const filter = () => {
-    const q = $('#q').value.toLowerCase(), n = $('#nat').value;
-    $$('#tbl tbody tr').forEach(tr => tr.hidden = !tr.dataset.search.includes(q) || (n && tr.dataset.nat !== n));
+    const q = $('#q').value.toLowerCase(), n = $('#nat').value, d = $('#dep').value;
+    $$('#tbl tbody tr').forEach(tr => tr.hidden = !tr.dataset.search.includes(q) || (n && tr.dataset.nat !== n) || (d && tr.dataset.dep !== d));
   };
   $('#q').oninput = filter;
   $('#nat').oninput = filter;
+  $('#dep').oninput = filter;
   if (!admin) return;
-  $('#add').onclick = () => editStaff(null, users, () => render(el));
-  $('#xl-tpl').onclick = () => downloadTemplate().catch(e => toast(e.message, 'err'));
-  $('#xl-import').onclick = () => importDialog(users, () => render(el));
+  $('#add').onclick = () => editStaff(null, users, depts, () => render(el));
+  $('#xl-tpl').onclick = () => downloadTemplate(depts).catch(e => toast(e.message, 'err'));
+  $('#xl-import').onclick = () => importDialog(users, depts, () => render(el));
   $('#xl-export').onclick = () => exportStaff(users).catch(e => toast(e.message, 'err'));
-  $$('[data-edit]', el).forEach(b => b.onclick = () => editStaff(users.find(u => u.id === b.dataset.edit), users, () => render(el)));
+  $$('[data-edit]', el).forEach(b => b.onclick = () => editStaff(users.find(u => u.id === b.dataset.edit), users, depts, () => render(el)));
   $$('[data-reset]', el).forEach(b => b.onclick = async () => {
     try { await sendPasswordResetEmail(auth, b.dataset.reset); toast('Password reset email sent to ' + b.dataset.reset); }
     catch (e) { toast(errMsg(e), 'err'); }
   });
 }
 
-function editStaff(u, users, done) {
+function editStaff(u, users, depts, done) {
+  const names = depts.map(d => d.name);
+  if (u?.department && !names.includes(u.department)) names.push(u.department);
   const evaluators = users.filter(x => ['admin', 'evaluator'].includes(x.role) && x.active && x.id !== u?.id);
   openModal(u ? 'Edit staff' : 'Add staff', `
     <div class="row">
@@ -82,7 +88,11 @@ function editStaff(u, users, done) {
       <label>Position<input name="position" list="dl-positions" value="${esc(u?.position)}" placeholder="Choose or type, e.g. Mathematics Teacher"></label>
       <label>Nationality<input name="nationality" list="dl-nationalities" value="${esc(u?.nationality)}" placeholder="Choose or type, e.g. Thai"></label>
     </div>
-    <label>Department<input name="department" value="${esc(u?.department)}" placeholder="e.g. Mathematics"></label>
+    ${names.length ? `<label>Department<select name="department"><option value="">— None —</option>
+        ${names.sort().map(n => `<option ${n === u?.department ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+        <small class="muted">Manage the list in <a href="#/departments">Departments</a>.</small></label>`
+      : `<label>Department<input name="department" value="${esc(u?.department)}" placeholder="e.g. Mathematics">
+        <small class="muted">Tip: set up a department list in <a href="#/departments">Departments</a>.</small></label>`}
     <datalist id="dl-positions">${POSITIONS.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
     <datalist id="dl-nationalities">${NATIONALITIES.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
     <div class="row">
