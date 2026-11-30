@@ -3,6 +3,12 @@
 An online HR system for a private school, built on **Firebase** (Authentication + Cloud Firestore + Hosting).
 No build step: plain HTML/CSS/JavaScript in `public/`.
 
+## Live system
+
+- Website: **https://school-hr-eis2026.web.app** (also https://school-hr-eis2026.firebaseapp.com)
+- Firebase project: `school-hr-eis2026` (Firestore in `asia-southeast1`, free Spark plan)
+- Redeploy after changes: `firebase deploy --only hosting` (website) or `firebase deploy --only firestore` (rules)
+
 ## Features
 
 | Module | What it does |
