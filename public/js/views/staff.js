@@ -1,0 +1,102 @@
+// Staff directory. Admin can add/edit staff and create their logins; evaluators can view.
+import { db, auth, createLoginForStaff, sendPasswordResetEmail, doc, getDocs, setDoc, updateDoc, collection, serverTimestamp } from '../firebase.js';
+import { state, ROLES, STAFF_TYPES, isAdmin } from '../state.js';
+import { $, $$, esc, toast, openModal, options, fmtDate, errMsg } from '../ui.js';
+
+export async function loadUsers() {
+  const s = await getDocs(collection(db, 'users'));
+  return s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+}
+
+export async function render(el) {
+  const users = await loadUsers();
+  const admin = isAdmin();
+  el.innerHTML = `
+    <div class="page-head">
+      <h1>Staff</h1>
+      <div class="btn-row">
+        <input type="search" id="q" placeholder="Search name, department, position…">
+        ${admin ? '<button class="btn btn-primary" id="add">+ Add staff</button>' : ''}
+      </div>
+    </div>
+    <div class="card table-wrap">
+      <table class="table" id="tbl">
+        <thead><tr><th>Name</th><th>Employee ID</th><th>Position</th><th>Department</th><th>Type</th><th>Role</th><th>Evaluator</th><th>Start date</th><th>Status</th>${admin ? '<th></th>' : ''}</tr></thead>
+        <tbody>${users.map(u => `
+          <tr data-search="${esc([u.name, u.email, u.department, u.position, u.employeeId].join(' ').toLowerCase())}">
+            <td><b>${esc(u.name)}</b><div class="muted small">${esc(u.email)}</div></td>
+            <td>${esc(u.employeeId || '-')}</td>
+            <td>${esc(u.position || '-')}</td>
+            <td>${esc(u.department || '-')}</td>
+            <td>${esc(STAFF_TYPES[u.staffType] || '-')}</td>
+            <td>${esc(ROLES[u.role] || u.role)}</td>
+            <td>${esc(users.find(x => x.id === u.evaluatorUid)?.name || '-')}</td>
+            <td>${fmtDate(u.startDate)}</td>
+            <td>${u.active ? '<span class="badge b-green">Active</span>' : '<span class="badge b-gray">Inactive</span>'}</td>
+            ${admin ? `<td class="nowrap"><button class="btn btn-sm" data-edit="${u.id}">Edit</button>
+              <button class="btn btn-sm btn-ghost" data-reset="${esc(u.email)}" title="Send password reset email">Reset pw</button></td>` : ''}
+          </tr>`).join('')}</tbody>
+      </table>
+    </div>`;
+
+  $('#q').oninput = e => {
+    const q = e.target.value.toLowerCase();
+    $$('#tbl tbody tr').forEach(tr => tr.hidden = !tr.dataset.search.includes(q));
+  };
+  if (!admin) return;
+  $('#add').onclick = () => editStaff(null, users, () => render(el));
+  $$('[data-edit]', el).forEach(b => b.onclick = () => editStaff(users.find(u => u.id === b.dataset.edit), users, () => render(el)));
+  $$('[data-reset]', el).forEach(b => b.onclick = async () => {
+    try { await sendPasswordResetEmail(auth, b.dataset.reset); toast('Password reset email sent to ' + b.dataset.reset); }
+    catch (e) { toast(errMsg(e), 'err'); }
+  });
+}
+
+function editStaff(u, users, done) {
+  const evaluators = users.filter(x => ['admin', 'evaluator'].includes(x.role) && x.active && x.id !== u?.id);
+  openModal(u ? 'Edit staff' : 'Add staff', `
+    <div class="row">
+      <label>Full name<input name="name" value="${esc(u?.name)}" required></label>
+      <label>Employee ID<input name="employeeId" value="${esc(u?.employeeId)}"></label>
+    </div>
+    <div class="row">
+      <label>Email (login)<input name="email" type="email" value="${esc(u?.email)}" ${u ? 'disabled' : 'required'}></label>
+      ${u ? '<label>Phone<input name="phone" value="' + esc(u?.phone) + '"></label>'
+        : '<label>Temporary password<input name="password" type="text" minlength="6" required placeholder="min. 6 characters"></label>'}
+    </div>
+    ${u ? '' : '<label>Phone<input name="phone"></label>'}
+    <div class="row">
+      <label>Position<input name="position" value="${esc(u?.position)}" placeholder="e.g. Mathematics Teacher"></label>
+      <label>Department<input name="department" value="${esc(u?.department)}" placeholder="e.g. Mathematics"></label>
+    </div>
+    <div class="row">
+      <label>Staff type<select name="staffType">${options(STAFF_TYPES, u?.staffType || 'teacher')}</select></label>
+      <label>System role<select name="role">${options(ROLES, u?.role || 'staff')}</select></label>
+    </div>
+    <div class="row">
+      <label>Evaluator (principal / head)<select name="evaluatorUid"><option value="">— HR admin reviews —</option>
+        ${evaluators.map(x => `<option value="${x.id}" ${x.id === u?.evaluatorUid ? 'selected' : ''}>${esc(x.name)} (${esc(x.position || ROLES[x.role])})</option>`).join('')}</select></label>
+      <label>Start date<input name="startDate" type="date" value="${esc(u?.startDate)}"></label>
+    </div>
+    <label class="check"><input type="checkbox" name="active" ${u?.active === false ? '' : 'checked'}> Active (can sign in)</label>`, {
+    onSubmit: async f => {
+      const data = {
+        name: f.get('name').trim(), employeeId: f.get('employeeId').trim(), phone: (f.get('phone') || '').trim(),
+        position: f.get('position').trim(), department: f.get('department').trim(), staffType: f.get('staffType'),
+        role: f.get('role'), evaluatorUid: f.get('evaluatorUid'), startDate: f.get('startDate'),
+        active: f.get('active') === 'on', updatedAt: serverTimestamp()
+      };
+      if (u) {
+        if (u.id === state.profile.id && (data.role !== 'admin' || !data.active)) {
+          toast('You cannot remove your own admin access.', 'err'); return false;
+        }
+        await updateDoc(doc(db, 'users', u.id), data);
+      } else {
+        const email = f.get('email').trim().toLowerCase();
+        const uid = await createLoginForStaff(email, f.get('password'));
+        await setDoc(doc(db, 'users', uid), { ...data, email, createdAt: serverTimestamp() });
+      }
+      toast('Staff saved.'); done();
+    }
+  });
+}

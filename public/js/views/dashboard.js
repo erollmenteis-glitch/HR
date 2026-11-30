@@ -1,0 +1,69 @@
+import { db, getDocs, collection, query, where } from '../firebase.js';
+import { state, STATUS, isAdmin, ROLES } from '../state.js';
+import { esc, fmtDate } from '../ui.js';
+import { loadMine, loadToReview, loadAllEvaluations, statusBadge } from './evaluations.js';
+import { loadCycle } from './setup.js';
+
+const stat = (label, value, sub = '', href = '') => `
+  <${href ? `a href="${href}"` : 'div'} class="stat"><div class="stat-label">${esc(label)}</div>
+  <div class="stat-value">${value}</div>${sub ? `<div class="stat-sub">${sub}</div>` : ''}</${href ? 'a' : 'div'}>`;
+
+export async function render(el) {
+  const year = state.year, p = state.profile, admin = isAdmin();
+  const [mine, toReview, cycle] = await Promise.all([loadMine(year), loadToReview(year), loadCycle(year)]);
+  let adminHtml = '';
+
+  if (admin) {
+    const [users, evals, docs] = await Promise.all([
+      getDocs(collection(db, 'users')), loadAllEvaluations(year), getDocs(collection(db, 'documents'))
+    ]);
+    const active = users.docs.filter(d => d.data().active).length;
+    const counts = Object.fromEntries(Object.keys(STATUS).map(k => [k, evals.filter(e => e.status === k).length]));
+    const done = counts.evaluated + counts.acknowledged;
+    const scored = evals.filter(e => e.scores?.total != null && ['evaluated', 'acknowledged'].includes(e.status));
+    const avg = scored.length ? (scored.reduce((s, e) => s + e.scores.total, 0) / scored.length).toFixed(1) : '–';
+    const soon = Date.now() + 60 * 86400000;
+    const expiring = docs.docs.map(d => ({ id: d.id, ...d.data() }))
+      .filter(d => d.expiryDate && new Date(d.expiryDate).getTime() <= soon)
+      .sort((a, b) => a.expiryDate.localeCompare(b.expiryDate));
+    const names = Object.fromEntries(users.docs.map(d => [d.id, d.data().name]));
+
+    adminHtml = `
+      <div class="stats">
+        ${stat('Active staff', active, `${users.size} total accounts`, '#/staff')}
+        ${stat('Evaluation forms ' + year, evals.length, evals.length < active ? `${active - evals.length} staff without a form` : 'all staff covered', '#/evaluations')}
+        ${stat('Evaluations completed', `${done}<small>/${evals.length || 0}</small>`, evals.length ? Math.round(done / evals.length * 100) + '% complete' : '', '#/evaluations')}
+        ${stat('Average final score', avg, scored.length ? `${scored.length} evaluated` : '', '#/reports')}
+      </div>
+      <div class="grid-2">
+        <div class="card"><h2>Evaluation progress ${esc(year)}</h2>
+          ${Object.entries(STATUS).map(([k, v]) => {
+            const pct = evals.length ? counts[k] / evals.length * 100 : 0;
+            return `<div class="bar-row"><span>${esc(v.label)}</span><div class="bar"><div class="${v.cls}" style="width:${pct}%"></div></div><b>${counts[k]}</b></div>`;
+          }).join('')}
+          ${cycle ? '' : `<p class="note">No ${esc(year)} cycle yet – <a href="#/setup">set it up</a>.</p>`}
+        </div>
+        <div class="card"><h2>Documents expiring within 60 days</h2>
+          ${expiring.length ? `<table class="table table-compact"><tbody>${expiring.slice(0, 10).map(d => `
+            <tr><td>${esc(d.title)}<div class="muted small">${esc(d.ownerUid === 'school' ? 'School-wide' : names[d.ownerUid] || '')}</div></td>
+            <td class="nowrap"><span class="badge ${new Date(d.expiryDate) < new Date() ? 'b-red' : 'b-amber'}">${fmtDate(d.expiryDate)}</span></td></tr>`).join('')}
+            </tbody></table>` : '<p class="empty">Nothing expiring soon. 👍</p>'}
+          <a href="#/documents" class="link">All documents →</a>
+        </div>
+      </div>`;
+  }
+
+  const pending = toReview.filter(e => e.status === 'self_submitted');
+  el.innerHTML = `
+    <h1>Welcome, ${esc(p.name)}</h1>
+    <p class="muted">${esc(p.position || ROLES[p.role])}${p.department ? ' · ' + esc(p.department) : ''} · Academic year ${esc(year)}</p>
+    <div class="stats">
+      ${stat('My evaluation', mine ? statusBadge(mine.status) : '<span class="muted small">Not issued yet</span>',
+        mine?.scores?.total != null && ['evaluated', 'acknowledged'].includes(mine.status) ? `Score ${mine.scores.total} · Grade ${mine.scores.grade}` : '',
+        mine ? `#/evaluation/${encodeURIComponent(mine.id)}` : '#/evaluations')}
+      ${toReview.length ? stat('Waiting for my review', pending.length, `${toReview.length} staff assigned to me`, '#/evaluations') : ''}
+      ${cycle?.selfDeadline ? stat('Self-assessment deadline', fmtDate(cycle.selfDeadline)) : ''}
+      ${cycle?.reviewDeadline ? stat('Review deadline', fmtDate(cycle.reviewDeadline)) : ''}
+    </div>
+    ${adminHtml}`;
+}

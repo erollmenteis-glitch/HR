@@ -1,0 +1,40 @@
+import { auth, db, doc, updateDoc, updatePassword, serverTimestamp } from '../firebase.js';
+import { state, ROLES, STAFF_TYPES } from '../state.js';
+import { $, esc, toast, fmtDate, errMsg } from '../ui.js';
+
+export async function render(el) {
+  const p = state.profile;
+  el.innerHTML = `
+    <h1>My Profile</h1>
+    <div class="grid-2">
+      <div class="card"><dl class="info-grid one-col">
+        <div><dt>Name</dt><dd>${esc(p.name)}</dd></div>
+        <div><dt>Email</dt><dd>${esc(p.email)}</dd></div>
+        <div><dt>Employee ID</dt><dd>${esc(p.employeeId || '-')}</dd></div>
+        <div><dt>Position</dt><dd>${esc(p.position || '-')}</dd></div>
+        <div><dt>Department</dt><dd>${esc(p.department || '-')}</dd></div>
+        <div><dt>Staff type</dt><dd>${esc(STAFF_TYPES[p.staffType] || '-')}</dd></div>
+        <div><dt>System role</dt><dd>${esc(ROLES[p.role])}</dd></div>
+        <div><dt>Start date</dt><dd>${fmtDate(p.startDate)}</dd></div>
+      </dl><p class="muted small">To change other details, please contact HR.</p></div>
+      <div class="stack">
+        <form class="card stack" id="phone-form"><h2>Contact</h2>
+          <label>Phone<input name="phone" value="${esc(p.phone)}"></label>
+          <button class="btn btn-primary">Save</button></form>
+        <form class="card stack" id="pw-form"><h2>Change password</h2>
+          <label>New password<input type="password" name="pw" minlength="6" required autocomplete="new-password"></label>
+          <button class="btn btn-primary">Update password</button></form>
+      </div>
+    </div>`;
+  $('#phone-form').onsubmit = async e => {
+    e.preventDefault();
+    const phone = new FormData(e.target).get('phone').trim();
+    await updateDoc(doc(db, 'users', p.id), { phone, updatedAt: serverTimestamp() });
+    p.phone = phone; toast('Saved.');
+  };
+  $('#pw-form').onsubmit = async e => {
+    e.preventDefault();
+    try { await updatePassword(auth.currentUser, new FormData(e.target).get('pw')); toast('Password updated.'); e.target.reset(); }
+    catch (err) { toast(err.code === 'auth/requires-recent-login' ? 'Please sign out and sign in again, then retry.' : errMsg(err), 'err'); }
+  };
+}

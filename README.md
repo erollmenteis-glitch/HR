@@ -1,0 +1,83 @@
+# School HR System – Documents, KPI & Yearly Evaluation
+
+An online HR system for a private school, built on **Firebase** (Authentication + Cloud Firestore + Hosting).
+No build step: plain HTML/CSS/JavaScript in `public/`.
+
+## Features
+
+| Module | What it does |
+|---|---|
+| **Staff** | HR adds staff and creates their logins, sets position, department, staff type (teacher / support / management), system role and who evaluates them. |
+| **HR Documents** | Upload contracts, teaching licenses, certificates, ID, medical checks, etc. per staff member, plus school‑wide documents (handbook, policies, HR forms). Expiry dates with "expiring soon" warnings. Files up to 10 MB are stored inside Firestore, so it works on the **free Spark plan**. |
+| **Evaluation Setup** | Per academic year: KPI vs competency weighting (default 60/40), deadlines, competency criteria, and KPI templates per staff type (weights, targets, units, "higher/lower is better"). Sensible school defaults are created automatically. |
+| **KPI & Yearly Evaluation** | HR generates a form for every staff member. Workflow: **Self‑assessment → Evaluator review → Employee acknowledgement**. KPI scores are suggested from actual vs target. Live score and grade (A–E). Printable / Save as PDF with signature lines. |
+| **Dashboard & Reports** | Progress by status, average score, grade distribution, results by department, documents expiring in 60 days, CSV export (opens in Excel). |
+
+### Roles
+- **HR Admin** – everything (staff, documents, setup, generate forms, reports, reassign/reopen forms).
+- **Evaluator** (principal, head of department) – views staff list, reviews forms assigned to them.
+- **Staff** – own profile, own documents + school documents, own evaluation.
+
+Access is enforced server‑side by `firestore.rules` (e.g. staff cannot see others' data, edit evaluator scores, or change their own role).
+
+### Scoring
+- KPI % = Σ(weight × score/5) ÷ Σ weight
+- Competency % = average rating ÷ 5
+- Total = KPI% × KPI weight + Competency% × competency weight
+- Grade: A ≥ 90 Excellent · B ≥ 80 Very good · C ≥ 70 Good · D ≥ 60 Fair · E Needs improvement
+
+## Put it online (one‑time setup)
+
+1. **Create a Firebase project** at <https://console.firebase.google.com> (the free Spark plan is enough).
+2. **Authentication** → Get started → enable **Email/Password**.
+3. **Firestore Database** → Create database (production mode, choose a region near your school, e.g. `asia-southeast1`).
+4. **Project settings → General → Your apps → Add app → Web (</>)**. Copy the `firebaseConfig` object into
+   `public/js/firebase-config.js`, and set your school name in `SCHOOL`.
+5. Install the Firebase CLI and deploy:
+   ```bash
+   npm install -g firebase-tools
+   firebase login
+   firebase use --add          # pick your project
+   firebase deploy --only firestore,hosting
+   ```
+6. Open `https://<your-project-id>.web.app`. The first screen is **First‑time setup**: create the HR admin account
+   (only possible once). Default KPI templates and competencies for the current year are created automatically.
+
+## Yearly workflow
+1. HR: **Staff** → add every staff member (with a temporary password) and assign their evaluator.
+2. HR: **Evaluation Setup** → check weights, deadlines, competencies and KPI templates for the year.
+3. HR: **KPI & Evaluations → Generate forms for staff**.
+4. Staff: sign in → fill in actual KPI results and self‑ratings → **Submit self‑assessment**.
+5. Evaluator: rate each KPI and competency, write strengths / improvements / goals → **Complete evaluation**.
+6. Staff: read the result → **Acknowledge**. Print/PDF for the personnel file.
+7. HR: **Reports** → export CSV.
+
+> Tip: assign an evaluator (e.g. the school director) to HR admins too – nobody can review their own form.
+
+## Local testing with emulators
+With `projectId` starting with `demo-` (the default in `firebase-config.js`), the app talks to local emulators:
+```bash
+firebase emulators:start --project demo-school-hr --only auth,firestore,hosting
+```
+Open <http://127.0.0.1:5000>. Emulator UI: <http://127.0.0.1:4000>.
+
+## Project structure
+```
+firebase.json            Hosting + Firestore + emulator config
+firestore.rules          Security rules (roles & workflow)
+public/index.html
+public/css/styles.css
+public/js/firebase-config.js   <- your Firebase config & school name
+public/js/app.js               login, first-time setup, layout, routing
+public/js/views/               dashboard, staff, documents, setup, evaluations, evaluation-form, reports, profile
+public/js/scoring.js           rating scale, KPI suggestion, score & grade
+public/js/defaults.js          default competencies, KPI templates, document categories
+```
+
+## Data model (Firestore)
+- `users/{uid}` – name, email, role, staffType, position, department, employeeId, evaluatorUid, startDate, active
+- `cycles/{year}` – kpiWeight, competencyWeight, competencies[], deadlines
+- `kpiTemplates/{id}` – year, name, staffType, indicators[]
+- `evaluations/{year_uid}` – copy of KPIs/competencies, `self`, `review`, `scores`, `status`, timestamps
+- `documents/{id}` + `documents/{id}/chunks/{n}` – metadata + file bytes
+- `meta/bootstrap` – marks that the first admin was created

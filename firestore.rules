@@ -1,0 +1,99 @@
+rules_version = '2';
+
+// Security rules for the School HR system.
+// Roles (users/{uid}.role): 'admin' (HR / school management), 'evaluator' (principal, head of department), 'staff'.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function userPath(uid) { return /databases/$(database)/documents/users/$(uid); }
+    function bootstrapPath() { return /databases/$(database)/documents/meta/bootstrap; }
+    function me() { return get(userPath(request.auth.uid)).data; }
+    function isActive() { return signedIn() && exists(userPath(request.auth.uid)) && me().active == true; }
+    function isAdmin() { return isActive() && me().role == 'admin'; }
+    function isEvaluator() { return isActive() && me().role in ['admin', 'evaluator']; }
+
+    // One-time setup marker: the very first account created becomes the HR admin.
+    match /meta/bootstrap {
+      allow get: if true;
+      allow create: if signedIn()
+        && !exists(bootstrapPath())
+        && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && getAfter(userPath(request.auth.uid)).data.role == 'admin';
+      allow update, delete: if false;
+    }
+
+    // Staff profiles
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isEvaluator());
+      allow create: if isAdmin()
+        || (signedIn() && request.auth.uid == uid
+            && !exists(bootstrapPath()) && existsAfter(bootstrapPath())
+            && request.resource.data.role == 'admin' && request.resource.data.active == true);
+      allow update: if isAdmin()
+        || (isActive() && request.auth.uid == uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phone', 'updatedAt']));
+      allow delete: if isAdmin();
+    }
+
+    // Yearly evaluation cycle settings (weights, competency list, deadlines)
+    match /cycles/{year} {
+      allow read: if isActive();
+      allow write: if isAdmin();
+    }
+
+    // KPI templates per year and staff type
+    match /kpiTemplates/{id} {
+      allow read: if isActive();
+      allow write: if isAdmin();
+    }
+
+    // Yearly evaluation forms. Workflow: draft -> self_submitted -> evaluated -> acknowledged
+    match /evaluations/{id} {
+      function ev() { return resource.data; }
+      function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+      allow read: if isActive()
+        && (ev().uid == request.auth.uid || ev().evaluatorUid == request.auth.uid || isAdmin());
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin()
+        // Staff fills in the self-assessment while in draft
+        || (isActive() && ev().uid == request.auth.uid && ev().status == 'draft'
+            && changed().hasOnly(['self', 'status', 'updatedAt', 'submittedAt'])
+            && request.resource.data.status in ['draft', 'self_submitted'])
+        // Staff acknowledges the final result
+        || (isActive() && ev().uid == request.auth.uid && ev().status == 'evaluated'
+            && changed().hasOnly(['status', 'acknowledgedAt', 'ackComment', 'updatedAt'])
+            && request.resource.data.status == 'acknowledged')
+        // Assigned evaluator reviews after self-assessment is submitted
+        || (isActive() && ev().evaluatorUid == request.auth.uid && ev().status == 'self_submitted'
+            && changed().hasOnly(['review', 'scores', 'status', 'updatedAt', 'evaluatedAt'])
+            && request.resource.data.status in ['self_submitted', 'evaluated']);
+    }
+
+    // HR documents (metadata) + file content split into <=900KB chunks.
+    // ownerUid == 'school' means a school-wide document (policy, handbook, forms) visible to all staff.
+    match /documents/{docId} {
+      function canRead(d) {
+        return isActive() && (d.ownerUid == request.auth.uid || d.ownerUid == 'school' || isAdmin());
+      }
+      allow read: if canRead(resource.data);
+      allow create: if isActive()
+        && request.resource.data.uploadedBy == request.auth.uid
+        && (isAdmin() || request.resource.data.ownerUid == request.auth.uid);
+      allow update: if isAdmin();
+      allow delete: if isAdmin()
+        || (isActive() && resource.data.uploadedBy == request.auth.uid
+            && resource.data.ownerUid == request.auth.uid);
+
+      match /chunks/{n} {
+        function parent() { return get(/databases/$(database)/documents/documents/$(docId)).data; }
+        allow read: if canRead(parent());
+        allow create: if isActive() && parent().uploadedBy == request.auth.uid;
+        allow delete: if isAdmin() || (isActive() && parent().uploadedBy == request.auth.uid);
+        allow update: if false;
+      }
+    }
+  }
+}

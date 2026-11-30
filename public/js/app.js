@@ -1,0 +1,166 @@
+import {
+  auth, db, useEmulators, onAuthStateChanged, signInWithEmailAndPassword, signOut,
+  createUserWithEmailAndPassword, sendPasswordResetEmail, doc, getDoc, writeBatch, serverTimestamp
+} from './firebase.js';
+import { SCHOOL } from './firebase-config.js';
+import { state, ROLES, isAdmin, isEvaluator, yearOptions } from './state.js';
+import { $, esc, toast, errMsg } from './ui.js';
+import { seedDefaults } from './views/setup.js';
+
+const routes = {
+  dashboard: () => import('./views/dashboard.js'),
+  staff: () => import('./views/staff.js'),
+  documents: () => import('./views/documents.js'),
+  evaluations: () => import('./views/evaluations.js'),
+  evaluation: () => import('./views/evaluation-form.js'),
+  setup: () => import('./views/setup.js'),
+  reports: () => import('./views/reports.js'),
+  profile: () => import('./views/profile.js')
+};
+
+function navItems() {
+  const items = [
+    ['dashboard', '📊', 'Dashboard'],
+    ['evaluations', '📝', 'KPI & Evaluations'],
+    ['documents', '📁', 'HR Documents'],
+  ];
+  if (isEvaluator()) items.push(['staff', '👥', 'Staff']);
+  if (isAdmin()) items.push(['setup', '⚙️', 'Evaluation Setup'], ['reports', '📈', 'Reports']);
+  items.push(['profile', '👤', 'My Profile']);
+  return items;
+}
+
+state.year = localStorage.getItem('hr.year') || String(new Date().getFullYear());
+
+onAuthStateChanged(auth, async user => {
+  state.user = user;
+  state.profile = null;
+  if (!user) return renderLogin();
+  try {
+    const snap = await getDoc(doc(db, 'users', user.uid));
+    if (!snap.exists() || !snap.data().active) {
+      return renderBlocked(snap.exists() ? 'Your account is inactive. Please contact HR.' :
+        'Your login has no staff profile yet. Please contact HR.');
+    }
+    state.profile = { id: snap.id, ...snap.data() };
+    renderShell();
+  } catch (e) {
+    console.error(e);
+    renderBlocked(errMsg(e));
+  }
+});
+
+async function renderLogin() {
+  let needsSetup = false;
+  try { needsSetup = !(await getDoc(doc(db, 'meta', 'bootstrap'))).exists(); } catch (e) { console.warn(e); }
+  $('#app').innerHTML = `
+    <div class="auth-page">
+      <div class="auth-card">
+        <div class="brand-lg">🏫<div><h1>${esc(SCHOOL.name)}</h1><p>${esc(SCHOOL.subtitle)}</p></div></div>
+        ${useEmulators ? '<p class="note">Test mode – connected to local Firebase emulators.</p>' : ''}
+        ${needsSetup ? `
+          <h2>First-time setup</h2>
+          <p class="muted">Create the HR administrator account. This can only be done once.</p>
+          <form id="setup-form" class="stack">
+            <label>Full name<input name="name" required></label>
+            <label>Email<input name="email" type="email" required autocomplete="username"></label>
+            <label>Password<input name="password" type="password" minlength="6" required autocomplete="new-password"></label>
+            <button class="btn btn-primary" type="submit">Create admin account</button>
+          </form>` : `
+          <h2>Sign in</h2>
+          <form id="login-form" class="stack">
+            <label>Email<input name="email" type="email" required autocomplete="username"></label>
+            <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
+            <button class="btn btn-primary" type="submit">Sign in</button>
+            <button class="link" type="button" id="forgot">Forgot password?</button>
+          </form>`}
+      </div>
+    </div>`;
+
+  $('#login-form')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    try { await signInWithEmailAndPassword(auth, f.get('email').trim(), f.get('password')); }
+    catch (err) { toast(errMsg(err), 'err'); }
+  });
+  $('#forgot')?.addEventListener('click', async () => {
+    const email = $('#login-form [name=email]').value.trim();
+    if (!email) return toast('Enter your email first.', 'err');
+    try { await sendPasswordResetEmail(auth, email); toast('Password reset email sent.'); }
+    catch (err) { toast(errMsg(err), 'err'); }
+  });
+  $('#setup-form')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const btn = e.target.querySelector('button'); btn.disabled = true;
+    try {
+      const cred = await createUserWithEmailAndPassword(auth, f.get('email').trim(), f.get('password'));
+      const batch = writeBatch(db);
+      batch.set(doc(db, 'users', cred.user.uid), {
+        name: f.get('name').trim(), email: cred.user.email, role: 'admin', active: true,
+        staffType: 'management', position: 'HR Administrator', department: 'Administration',
+        employeeId: '', phone: '', startDate: '', evaluatorUid: '', createdAt: serverTimestamp()
+      });
+      batch.set(doc(db, 'meta', 'bootstrap'), { uid: cred.user.uid, createdAt: serverTimestamp() });
+      await batch.commit();
+      state.profile = { role: 'admin' };
+      await seedDefaults(state.year);
+      location.reload();
+    } catch (err) { console.error(err); toast(errMsg(err), 'err'); btn.disabled = false; }
+  });
+}
+
+function renderBlocked(msg) {
+  $('#app').innerHTML = `<div class="auth-page"><div class="auth-card"><h2>Access not available</h2>
+    <p>${esc(msg)}</p><button class="btn" id="out">Sign out</button></div></div>`;
+  $('#out').onclick = () => signOut(auth);
+}
+
+function renderShell() {
+  const p = state.profile;
+  $('#app').innerHTML = `
+    <header class="topbar no-print">
+      <button class="icon-btn menu-btn" id="menu" aria-label="Menu">☰</button>
+      <div class="brand">🏫 <span>${esc(SCHOOL.name)}</span></div>
+      <div class="top-right">
+        <label class="year-pick">Academic year
+          <select id="year">${yearOptions().map(y => `<option ${y === state.year ? 'selected' : ''}>${y}</option>`).join('')}</select>
+        </label>
+        <span class="who">${esc(p.name)} <small>${esc(ROLES[p.role] || p.role)}</small></span>
+        <button class="btn btn-ghost btn-sm" id="logout">Sign out</button>
+      </div>
+    </header>
+    <div class="layout">
+      <nav class="sidebar no-print" id="sidebar">
+        ${navItems().map(([r, i, l]) => `<a href="#/${r}" data-route="${r}"><span>${i}</span>${l}</a>`).join('')}
+      </nav>
+      <main id="view" class="view"></main>
+    </div>`;
+  $('#logout').onclick = () => signOut(auth);
+  $('#menu').onclick = () => $('#sidebar').classList.toggle('open');
+  $('#year').onchange = e => { state.year = e.target.value; localStorage.setItem('hr.year', state.year); route(); };
+  route();
+}
+
+let routeToken = 0;
+async function route() {
+  if (!state.profile) return;
+  const [name, ...args] = (location.hash.replace(/^#\/?/, '') || 'dashboard').split('/');
+  const loader = routes[name] || routes.dashboard;
+  document.querySelectorAll('.sidebar a').forEach(a =>
+    a.classList.toggle('active', a.dataset.route === (name === 'evaluation' ? 'evaluations' : name)));
+  $('#sidebar')?.classList.remove('open');
+  const view = $('#view');
+  const token = ++routeToken;
+  view.innerHTML = '<div class="loading">Loading…</div>';
+  try {
+    const mod = await loader();
+    if (token !== routeToken) return;
+    await mod.render(view, ...args.map(decodeURIComponent));
+  } catch (e) {
+    console.error(e);
+    if (token === routeToken) view.innerHTML = `<div class="card error">Error: ${esc(errMsg(e))}</div>`;
+  }
+}
+window.addEventListener('hashchange', route);
+export const rerender = route;
