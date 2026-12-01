@@ -12,7 +12,8 @@ export const DEFAULT_COMPETENCIES = [
   ['Professionalism', 'Communication with parents'],
   ['Teamwork & School Community', 'Collaboration with colleagues'],
   ['Teamwork & School Community', 'Participation in school activities and events']
-].map(([section, title], i) => ({ id: 'c' + (i + 1), section, title }));
+].map(([section, title], i) => ({ id: 'c' + (i + 1), section, title,
+  appliesTo: ['Teaching & Learning', 'Classroom & Student Care'].includes(section) ? 'teacher' : 'all' }));
 
 export const DEFAULT_TEMPLATES = [
   {
@@ -82,4 +83,22 @@ export const NATIONALITIES = [
   'Cambodian', 'Thai', 'American', 'British', 'Australian', 'Canadian', 'New Zealander', 'Irish', 'South African', 'Filipino',
   'Indian', 'Chinese', 'Japanese', 'Korean', 'Singaporean', 'Malaysian', 'Burmese', 'Cambodian', 'Lao', 'Vietnamese',
   'Indonesian', 'French', 'German', 'Dutch', 'Spanish', 'Italian', 'Russian', 'Other'
+];
+
+// Competency criteria that apply to a staff type ("all" = everyone). Criteria saved before this
+// setting existed have no appliesTo and count for everyone.
+export function competenciesFor(list = [], staffType) {
+  return list.filter(c => !c.appliesTo || c.appliesTo === 'all' || c.appliesTo === staffType)
+    .map(({ id, section, title, description }) => ({ id, section, title, ...(description ? { description } : {}) }));
+}
+
+// Suggested extra criteria for support staff and management (Evaluation Setup → "Add suggested criteria").
+export const EXTRA_COMPETENCIES = [
+  ['Work Performance', 'Quality and accuracy of work', 'support'],
+  ['Work Performance', 'Job knowledge and skills', 'support'],
+  ['Work Performance', 'Service to students, parents and colleagues', 'support'],
+  ['Work Performance', 'Initiative and problem solving', 'support'],
+  ['Leadership', 'Planning, organising and decision making', 'management'],
+  ['Leadership', 'Leading, coaching and developing the team', 'management'],
+  ['Leadership', 'Communication with staff, parents and the community', 'management']
 ];

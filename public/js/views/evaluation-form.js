@@ -1,12 +1,13 @@
 // Yearly evaluation form: KPI results + competency ratings, self-assessment, evaluator review, acknowledgement.
 import { db, doc, getDoc, updateDoc, deleteDoc, serverTimestamp } from '../firebase.js';
-import { SCHOOL } from '../firebase-config.js';
+import { printHeader, printFooter, signatureBlock } from './settings.js';
 import { state, can, roleCan, STAFF_TYPES } from '../state.js';
 import { $, $$, esc, toast, confirmBox, openModal, fmtDate } from '../ui.js';
 import { SCALE, GRADES, computeScores, suggestKpiScore, aggregateMonthly, AGG } from '../scoring.js';
 import { loadMonthsFor } from './monthly.js';
 import { statusBadge } from './evaluations.js';
 import { loadUsers } from './staff.js';
+import { openIndicatorEditor } from './setup.js';
 
 const scoreSelect = (part, group, key, value, enabled) => `
   <select class="score" data-part="${part}" data-group="${group}" data-key="${esc(key)}" ${enabled ? '' : 'disabled'}>
@@ -71,17 +72,17 @@ export async function render(el, id) {
     <div class="page-head no-print">
       <a href="#/evaluations" class="link">← Back to evaluations</a>
       <div class="btn-row">
+        ${(admin || headOfThis) && ev.status === 'draft' ? '<button class="btn btn-ghost" id="edit-kpis">✏️ Edit KPIs for this staff member</button>' : ''}
         ${admin ? '<button class="btn btn-ghost" id="admin-actions">Admin actions</button>' : headOfThis ? '<button class="btn btn-ghost" id="admin-actions">Change evaluator</button>' : ''}
         <button class="btn" onclick="window.print()">🖨 Print / PDF</button>
       </div>
     </div>
 
     <article class="card form-doc" id="form">
-      <header class="form-header">
-        <div><div class="school">${esc(SCHOOL.name)}</div>
-          <h1>Yearly Performance Evaluation – ${esc(ev.year)}</h1></div>
+      <div class="form-header">
+        ${printHeader(`Yearly Performance Evaluation – ${ev.year}`)}
         <div class="no-print">${statusBadge(ev.status)}</div>
-      </header>
+      </div>
 
       <dl class="info-grid">
         <div><dt>Employee name</dt><dd>${esc(ev.staffName)}</dd></div>
@@ -125,7 +126,7 @@ export async function render(el, id) {
           <thead><tr><th>Criterion</th><th class="num">Self</th>${showReview ? '<th class="num">Evaluator</th>' : ''}</tr></thead>
           <tbody>${sections.map(s => `
             <tr class="section-row"><td colspan="${showReview ? 3 : 2}">${esc(s.name)}</td></tr>
-            ${s.items.map(c => `<tr><td>${esc(c.title)}</td>
+            ${s.items.map(c => `<tr><td>${esc(c.title)}${c.description ? `<div class="muted small">${esc(c.description)}</div>` : ""}</td>
               <td class="num">${scoreSelect('self', 'competencies', c.id, self.competencies?.[c.id], canSelf)}</td>
               ${showReview ? `<td class="num">${scoreSelect('review', 'competencies', c.id, review.competencies?.[c.id], canReview)}</td>` : ''}</tr>`).join('')}
           `).join('')}</tbody>
@@ -161,11 +162,8 @@ export async function render(el, id) {
           : canAck ? `<label>Your comment (optional)<textarea id="ack-comment" rows="2"></textarea></label>` : '<p class="muted">Waiting for employee acknowledgement.</p>'}
       </section>` : ''}
 
-      <div class="signatures print-only">
-        <div><div class="sig-line"></div>Employee<br>Date:</div>
-        <div><div class="sig-line"></div>Evaluator<br>Date:</div>
-        <div><div class="sig-line"></div>Principal / School Director<br>Date:</div>
-      </div>
+      ${signatureBlock()}
+      ${printFooter()}
       <p class="muted small timeline">
         ${ev.submittedAt ? `<span>Self-assessment submitted:</span> ${fmtDate(ev.submittedAt)}. ` : ''}
         ${ev.evaluatedAt ? `<span>Evaluated:</span> ${fmtDate(ev.evaluatedAt)}. ` : ''}
@@ -249,6 +247,16 @@ export async function render(el, id) {
     toast('Thank you – evaluation acknowledged.'); reload();
   });
 
+  $('#edit-kpis')?.addEventListener('click', () => openIndicatorEditor({
+    title: `KPIs for ${ev.staffName} – ${ev.year}`,
+    indicators: ev.kpis,
+    note: 'Changes apply only to this staff member\'s form. Monthly reports already submitted keep their values; months not yet reported use the new list.',
+    onSave: async kpis => {
+      const name = ev.kpiTemplateName.replace(/ \(adjusted\)$/, '') + ' (adjusted)';
+      await updateDoc(ref, { kpis, kpiTemplateName: name, updatedAt: serverTimestamp() });
+      toast('KPIs updated.'); reload();
+    }
+  }));
   $('#admin-actions')?.addEventListener('click', async () => {
     const users = (await loadUsers()).filter(u => roleCan(u.role, 'reviewAssigned') && u.active && u.id !== ev.uid);
     openModal(admin ? 'Admin actions' : 'Change evaluator', `

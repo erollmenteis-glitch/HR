@@ -5,6 +5,7 @@ import { $, $$, esc, toast, openModal, options, fmtDate, errMsg } from '../ui.js
 import { downloadTemplate, importDialog, exportStaff } from './staff-import.js';
 import { POSITIONS, NATIONALITIES } from '../defaults.js';
 import { loadDepartments } from './departments.js';
+import { loadBranches } from './branches.js';
 
 export async function loadUsers() {
   const s = await getDocs(collection(db, 'users'));
@@ -12,7 +13,8 @@ export async function loadUsers() {
 }
 
 export async function render(el) {
-  const [users, depts] = await Promise.all([loadUsers(), loadDepartments()]);
+  const [users, depts, branches] = await Promise.all([loadUsers(), loadDepartments(), loadBranches()]);
+  const branchNames = [...new Set([...branches.map(b => b.name), ...users.map(u => u.branch).filter(Boolean)])].sort();
   const admin = can('manageStaff');
   const deptNames = [...new Set([...depts.map(d => d.name), ...users.map(u => u.department).filter(Boolean)])].sort();
   el.innerHTML = `
@@ -23,6 +25,7 @@ export async function render(el) {
         <select id="nat"><option value="">All nationalities</option>
           ${[...new Set(users.map(u => u.nationality).filter(Boolean))].sort().map(n => `<option>${esc(n)}</option>`).join('')}</select>
         <select id="dep"><option value="">All departments</option>${deptNames.map(n => `<option>${esc(n)}</option>`).join('')}</select>
+        ${branchNames.length ? `<select id="br"><option value="">All branches</option>${branchNames.map(n => `<option>${esc(n)}</option>`).join('')}</select>` : ''}
         ${admin ? `<button class="btn" id="xl-tpl" title="Download the Excel template">⬇ Excel template</button>
           <button class="btn" id="xl-import">⬆ Import Excel</button>
           <button class="btn" id="xl-export">Export Excel</button>
@@ -33,12 +36,12 @@ export async function render(el) {
       <table class="table" id="tbl">
         <thead><tr><th>Name</th><th>Employee ID</th><th>Nationality</th><th>Position</th><th>Department</th><th>Type</th><th>Role</th><th>Evaluator</th><th>Start date</th><th>Status</th>${admin ? '<th></th>' : ''}</tr></thead>
         <tbody>${users.map(u => `
-          <tr data-nat="${esc(u.nationality || '')}" data-dep="${esc(u.department || '')}" data-search="${esc([u.name, u.email, u.department, u.position, u.employeeId, u.nationality].join(' ').toLowerCase())}">
+          <tr data-nat="${esc(u.nationality || '')}" data-dep="${esc(u.department || '')}" data-br="${esc(u.branch || '')}" data-search="${esc([u.name, u.email, u.department, u.branch, u.position, u.employeeId, u.nationality].join(' ').toLowerCase())}">
             <td><b>${esc(u.name)}</b><div class="muted small">${u.email ? esc(u.email) : `<span>Signs in with Employee ID</span> ${esc(u.loginId || u.employeeId || '')}`}</div></td>
             <td>${esc(u.employeeId || '-')}</td>
             <td>${esc(u.nationality || '-')}</td>
             <td>${esc(u.position || '-')}</td>
-            <td>${esc(u.department || '-')}</td>
+            <td>${esc(u.department || '-')}${u.branch ? `<div class="muted small">🏫 ${esc(u.branch)}</div>` : ''}</td>
             <td>${esc(STAFF_TYPES[u.staffType] || '-')}</td>
             <td>${esc(roleName(u.role))}</td>
             <td>${esc(users.find(x => x.id === u.evaluatorUid)?.name || '-')}</td>
@@ -51,25 +54,26 @@ export async function render(el) {
     </div>`;
 
   const filter = () => {
-    const q = $('#q').value.toLowerCase(), n = $('#nat').value, d = $('#dep').value;
-    $$('#tbl tbody tr').forEach(tr => tr.hidden = !tr.dataset.search.includes(q) || (n && tr.dataset.nat !== n) || (d && tr.dataset.dep !== d));
+    const q = $('#q').value.toLowerCase(), n = $('#nat').value, d = $('#dep').value, br = $('#br')?.value || '';
+    $$('#tbl tbody tr').forEach(tr => tr.hidden = !tr.dataset.search.includes(q) || (n && tr.dataset.nat !== n) || (d && tr.dataset.dep !== d) || (br && tr.dataset.br !== br));
   };
   $('#q').oninput = filter;
   $('#nat').oninput = filter;
   $('#dep').oninput = filter;
+  if ($('#br')) $('#br').oninput = filter;
   if (!admin) return;
-  $('#add').onclick = () => editStaff(null, users, depts, () => render(el));
-  $('#xl-tpl').onclick = () => downloadTemplate(depts).catch(e => toast(e.message, 'err'));
-  $('#xl-import').onclick = () => importDialog(users, depts, () => render(el));
+  $('#add').onclick = () => editStaff(null, users, depts, () => render(el), branchNames);
+  $('#xl-tpl').onclick = () => downloadTemplate(depts, branches).catch(e => toast(e.message, 'err'));
+  $('#xl-import').onclick = () => importDialog(users, depts, () => render(el), branches);
   $('#xl-export').onclick = () => exportStaff(users).catch(e => toast(e.message, 'err'));
-  $$('[data-edit]', el).forEach(b => b.onclick = () => editStaff(users.find(u => u.id === b.dataset.edit), users, depts, () => render(el)));
+  $$('[data-edit]', el).forEach(b => b.onclick = () => editStaff(users.find(u => u.id === b.dataset.edit), users, depts, () => render(el), branchNames));
   $$('[data-reset]', el).forEach(b => b.onclick = async () => {
     try { await sendPasswordResetEmail(auth, b.dataset.reset); toast('Password reset email sent to ' + b.dataset.reset); }
     catch (e) { toast(errMsg(e), 'err'); }
   });
 }
 
-function editStaff(u, users, depts, done) {
+function editStaff(u, users, depts, done, branchNames = []) {
   const names = depts.map(d => d.name);
   if (u?.department && !names.includes(u.department)) names.push(u.department);
   const evaluators = users.filter(x => roleCan(x.role, 'reviewAssigned') && x.active && x.id !== u?.id);
@@ -99,6 +103,8 @@ function editStaff(u, users, depts, done) {
         <small class="muted">Manage the list in <a href="#/departments">Departments</a>.</small></label>`
       : `<label>Department<input name="department" value="${esc(u?.department)}" placeholder="e.g. Mathematics">
         <small class="muted">Tip: set up a department list in <a href="#/departments">Departments</a>.</small></label>`}
+    ${branchNames.length ? `<label>Branch<select name="branch"><option value="">— None —</option>
+        ${[...new Set([...branchNames, u?.branch].filter(Boolean))].sort().map(n => `<option ${n === u?.branch ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : ''}
     <datalist id="dl-positions">${POSITIONS.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
     <datalist id="dl-nationalities">${NATIONALITIES.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
     <div class="row">
@@ -114,7 +120,7 @@ function editStaff(u, users, depts, done) {
     onSubmit: async f => {
       const data = {
         name: f.get('name').trim(), employeeId: f.get('employeeId').trim(), phone: (f.get('phone') || '').trim(),
-        position: f.get('position').trim(), nationality: f.get('nationality').trim(), department: f.get('department').trim(), staffType: f.get('staffType'),
+        position: f.get('position').trim(), nationality: f.get('nationality').trim(), department: f.get('department').trim(), branch: (f.get('branch') ?? u?.branch ?? '').trim(), staffType: f.get('staffType'),
         role: f.get('role') || curRole, evaluatorUid: f.get('evaluatorUid'), startDate: f.get('startDate'),
         active: f.get('active') === 'on', updatedAt: serverTimestamp()
       };

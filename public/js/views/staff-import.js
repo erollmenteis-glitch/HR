@@ -6,6 +6,7 @@ import { STAFF_TYPES, state, can, isAdmin, roleName, roleCan, rolesMap } from '.
 import { $, esc, toast, openModal, errMsg } from '../ui.js';
 import { POSITIONS, NATIONALITIES } from '../defaults.js';
 import { ensureDepartments } from './departments.js';
+import { ensureBranches } from './branches.js';
 
 let xlsxPromise;
 export function loadXLSX() {
@@ -28,6 +29,7 @@ const COLS = [
   { key: 'nationality', head: 'Nationality', width: 16 },
   { key: 'position', head: 'Position', width: 28 },
   { key: 'department', head: 'Department', width: 20 },
+  { key: 'branch', head: 'Branch', width: 18 },
   { key: 'staffType', head: 'Staff type', width: 16 },
   { key: 'role', head: 'System role', width: 14 },
   { key: 'evaluatorEmail', head: 'Evaluator email or Employee ID', width: 30 },
@@ -75,7 +77,7 @@ const randomPassword = () => {
 
 export function autoWidth(ws, widths) { ws['!cols'] = widths.map(w => ({ wch: w })); }
 
-export async function downloadTemplate(depts = []) {
+export async function downloadTemplate(depts = [], branches = []) {
   const XLSX = await loadXLSX();
   const wb = XLSX.utils.book_new();
   const rows = [
@@ -97,6 +99,7 @@ export async function downloadTemplate(depts = []) {
     ['Employee ID', 'If no email', 'Required when the person has no email – they then sign in with this Employee ID. Must be unique.'],
     ['Nationality', 'No', 'e.g. Thai, British, American, Filipino – see the "Lists" sheet (other values allowed)'],
     ['Position', 'No', 'e.g. English Teacher, Principal, Accountant – see the "Lists" sheet (other values allowed)'],
+    ['Branch', 'No', 'Campus / branch (see the "Lists" sheet). A branch not in the list yet is added automatically.'],
     ['Department', 'No', 'See the "Lists" sheet. A department that is not in the list yet is added to the list automatically.'],
     ['Staff type', 'No', 'Teacher | Support staff | Management   (default: Teacher) – decides which KPI template is used'],
     ['System role', 'No', 'Staff | Evaluator | HR Admin   (default: Staff)'],
@@ -112,12 +115,12 @@ export async function downloadTemplate(depts = []) {
   XLSX.utils.book_append_sheet(wb, hs, 'Instructions');
 
   const types = Object.values(STAFF_TYPES), roles = Object.values(rolesMap());
-  const deps = depts.map(d => d.name);
-  const n = Math.max(POSITIONS.length, NATIONALITIES.length, deps.length);
-  const lists = [['Department', 'Position', 'Nationality', 'Staff type', 'System role']];
-  for (let i = 0; i < n; i++) lists.push([deps[i] || '', POSITIONS[i] || '', NATIONALITIES[i] || '', types[i] || '', roles[i] || '']);
+  const deps = depts.map(d => d.name), brs = branches.map(b => b.name);
+  const n = Math.max(POSITIONS.length, NATIONALITIES.length, deps.length, brs.length);
+  const lists = [['Department', 'Branch', 'Position', 'Nationality', 'Staff type', 'System role']];
+  for (let i = 0; i < n; i++) lists.push([deps[i] || '', brs[i] || '', POSITIONS[i] || '', NATIONALITIES[i] || '', types[i] || '', roles[i] || '']);
   const ls = XLSX.utils.aoa_to_sheet(lists);
-  autoWidth(ls, [24, 36, 18, 16, 14]);
+  autoWidth(ls, [24, 22, 36, 18, 16, 14]);
   XLSX.utils.book_append_sheet(wb, ls, 'Lists');
   XLSX.writeFile(wb, 'staff-import-template.xlsx');
 }
@@ -126,7 +129,7 @@ export async function exportStaff(users) {
   const XLSX = await loadXLSX();
   const byId = Object.fromEntries(users.map(u => [u.id, u]));
   const rows = [COLS.map(c => c.head), ...users.map(u => [
-    u.name, u.email, '', u.employeeId, u.nationality || '', u.position, u.department, STAFF_TYPES[u.staffType] || '', roleName(u.role) || '',
+    u.name, u.email, '', u.employeeId, u.nationality || '', u.position, u.department, u.branch || '', STAFF_TYPES[u.staffType] || '', roleName(u.role) || '',
     byId[u.evaluatorUid]?.email || byId[u.evaluatorUid]?.employeeId || '', u.startDate || '', u.phone || '', u.active ? 'Yes' : 'No'
   ])];
   const ws = XLSX.utils.aoa_to_sheet(rows);
@@ -137,7 +140,7 @@ export async function exportStaff(users) {
 }
 
 // Reads the workbook and validates each row against existing users.
-async function parseFile(file, users, depts) {
+async function parseFile(file, users, depts, branches = []) {
   const XLSX = await loadXLSX();
   const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
   const sheet = wb.Sheets['Staff'] || wb.Sheets[wb.SheetNames[0]];
@@ -165,6 +168,7 @@ async function parseFile(file, users, depts) {
       position: String(o.position ?? '').trim(),
       nationality: String(o.nationality ?? '').trim(),
       department: String(o.department ?? '').trim(),
+      branch: String(o.branch ?? '').trim(),
       phone: String(o.phone ?? '').trim(),
       evaluatorEmail: refKey(o.evaluatorEmail), evaluatorRef: String(o.evaluatorEmail ?? '').trim(),
       errors: [], warnings: []
@@ -195,6 +199,7 @@ async function parseFile(file, users, depts) {
     } else if (row.role === 'admin' && current !== 'admin' && !isAdmin()) row.errors.push('Only an HR Admin can give the HR Admin role');
     if (current === 'admin' && !isAdmin()) row.errors.push('Only an HR Admin can change an HR Admin');
     if (row.startDate === null) row.errors.push(`Start date "${o.startDate}" not understood`);
+    if (row.branch) { const kb = branches.find(b => b.name.toLowerCase() === row.branch.toLowerCase()); if (kb) row.branch = kb.name; }
     if (row.department) {
       const key = row.department.toLowerCase();
       const known = depts.find(d => d.name.toLowerCase() === key);
@@ -229,7 +234,7 @@ async function parseFile(file, users, depts) {
   return rows;
 }
 
-export function importDialog(users, depts, done) {
+export function importDialog(users, depts, done, branches = []) {
   const m = openModal('Import staff from Excel', `
     <p class="muted small">Use the template so the columns match. Existing staff (same email or Employee ID) are updated; new staff get a login. Email is optional – without it, the person signs in with their Employee ID.</p>
     <div class="btn-row"><button type="button" class="btn btn-sm" id="tpl-dl">⬇ Download template</button></div>
@@ -241,7 +246,7 @@ export function importDialog(users, depts, done) {
       if (!rows) { toast('Choose a file first.', 'err'); return false; }
       const ok = rows.filter(r => !r.errors.length);
       if (!ok.length) { toast('No valid rows to import.', 'err'); return false; }
-      await runImport(ok, users, depts, form);
+      await runImport(ok, users, depts, form, branches);
       done();
       return false;
     }
@@ -256,7 +261,7 @@ export function importDialog(users, depts, done) {
     $('#preview', m.form).innerHTML = file ? '<p class="muted">Reading file…</p>' : '';
     if (!file) return;
     try {
-      rows = await parseFile(file, users, depts);
+      rows = await parseFile(file, users, depts, branches);
       renderPreview(rows, $('#preview', m.form));
       const n = rows.filter(r => !r.errors.length).length;
       submit.disabled = !n;
@@ -291,7 +296,7 @@ function renderPreview(rows, el) {
     </table></div>`;
 }
 
-async function runImport(rows, users, depts, form) {
+async function runImport(rows, users, depts, form, branches = []) {
   const bar = $('.progress', form); bar.hidden = false;
   const submit = $('[type=submit]', form); submit.disabled = true;
   $$disable(form);
@@ -301,13 +306,14 @@ async function runImport(rows, users, depts, form) {
   const total = rows.length * 2;
   let step = 0;
   const tick = () => bar.firstElementChild.style.width = `${(++step / total) * 100}%`;
+  try { await ensureBranches(rows.map(r => r.branch), branches); } catch (e) { console.warn(e); }
   try { await ensureDepartments(rows.map(r => r.department), depts); }
   catch (e) { toast('Could not add new departments to the list: ' + errMsg(e), 'err'); }
 
   // Pass 1: create logins / profiles and update existing staff.
   for (const r of rows) {
     const data = {
-      name: r.name, employeeId: r.employeeId, position: r.position, nationality: r.nationality, department: r.department,
+      name: r.name, employeeId: r.employeeId, position: r.position, nationality: r.nationality, department: r.department, branch: r.branch || r.existing?.branch || '',
       staffType: r.staffType, role: r.role, startDate: r.startDate, phone: r.phone, active: r.active,
       updatedAt: serverTimestamp()
     };

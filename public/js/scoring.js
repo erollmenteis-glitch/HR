@@ -39,6 +39,7 @@ export const defaultAgg = k => k.agg || (/hour|case|count|time|day|session|event
 
 // months: monthly KPI docs. Only submitted/approved months count. Returns { value, count } or null.
 export function aggregateMonthly(kpi, months) {
+  if (kpi.monthly === false) return null; // not reported monthly
   const vals = months.filter(m => ['submitted', 'approved'].includes(m.status))
     .sort((a, b) => a.period - b.period)
     .map(m => parseFloat(m.actuals?.[kpi.id])).filter(v => !isNaN(v));

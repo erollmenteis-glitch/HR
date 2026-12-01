@@ -7,10 +7,10 @@ import { state, academicMonths } from '../state.js';
 import { $, esc, toast, openModal, errMsg } from '../ui.js';
 import { defaultAgg } from '../scoring.js';
 import { loadXLSX, autoWidth } from './staff-import.js';
-import { monthlyId, MSTATUS } from './monthly.js';
+import { monthlyId, MSTATUS, monthlyKpis } from './monthly.js';
 
 const HEAD = ['Employee ID', 'Name', 'Email', 'Department', 'Month', 'Month code (YYYY-MM)', 'KPI ID', 'KPI', 'Unit',
-  'Yearly target', 'Value (this month)', 'Note', 'Status'];
+  'Monthly target', 'Yearly target', 'Value (this month)', 'Note', 'Status'];
 const ym = mo => `${mo.calYear}-${String(mo.month).padStart(2, '0')}`;
 const norm = s => String(s ?? '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
 
@@ -36,17 +36,17 @@ export function openExportDialog({ forms, reports, users, cycle, year, depts = [
         for (const mo of months.filter(m => !key || m.key === key)) {
           const r = reports.find(x => x.uid === fm.uid && x.key === mo.key);
           if (!r && !blank) continue;
-          for (const k of (r?.kpis || fm.kpis || [])) {
+          for (const k of (r?.kpis || fm.kpis || []).filter(x => x.monthly !== false)) {
             rows.push([fm.employeeId || u.employeeId || '', fm.staffName, u.email || '', fm.department || '', mo.label, ym(mo),
-              k.id, k.title, k.unit || '', `${k.higherIsBetter === false ? '≤ ' : ''}${k.target}`,
+              k.id, k.title, k.unit || '', k.monthlyTarget || '', `${k.higherIsBetter === false ? '≤ ' : ''}${k.target}`,
               r?.actuals?.[k.id] ?? '', r?.note || '', MSTATUS[r?.status || 'none'].label]);
           }
         }
       }
       if (rows.length === 1) { toast('Nothing to export.', 'err'); return false; }
       const ws = XLSX.utils.aoa_to_sheet(rows);
-      autoWidth(ws, [12, 24, 26, 16, 16, 12, 7, 46, 10, 12, 14, 26, 26]);
-      ws['!autofilter'] = { ref: `A1:M${rows.length}` };
+      autoWidth(ws, [12, 24, 26, 16, 16, 12, 7, 46, 10, 12, 12, 14, 26, 26]);
+      ws['!autofilter'] = { ref: `A1:N${rows.length}` };
       const help = XLSX.utils.aoa_to_sheet([
         ['How to fill in monthly KPI results'], [''],
         ['1. Type each staff member\'s result for the month in "Value (this month)" – only that month, not the year total.'],
@@ -156,6 +156,7 @@ export function openImportDialog({ forms, reports, users, cycle, year, done }) {
       const kid = c.kpiId >= 0 ? String(r[c.kpiId] || '').trim() : '';
       const k = g.form.kpis.find(x => x.id === kid) || g.form.kpis.find(x => c.kpi >= 0 && norm(x.title) === norm(r[c.kpi]));
       if (!k) { g.errors.push(`Unknown KPI "${kid || r[c.kpi]}" (row ${line})`); return; }
+      if (k.monthly === false) { g.warnings.push(`"${k.title}" is not reported monthly – skipped`); return; }
       const n = parseFloat(value.replace(',', '.'));
       if (isNaN(n)) { g.errors.push(`"${value}" is not a number (row ${line})`); return; }
       g.actuals[k.id] = String(n);
@@ -165,7 +166,7 @@ export function openImportDialog({ forms, reports, users, cycle, year, done }) {
     const list = [...map.values()];
     list.forEach(g => {
       if (!g.form || !g.mo) return;
-      const missing = g.form.kpis.filter(k => g.actuals[k.id] === undefined && g.existing?.actuals?.[k.id] === undefined);
+      const missing = g.form.kpis.filter(k => k.monthly !== false && g.actuals[k.id] === undefined && g.existing?.actuals?.[k.id] === undefined);
       if (missing.length) g.warnings.push(`${missing.length} KPI(s) without a value`);
       if (g.existing?.status === 'approved') g.warnings.push('Already approved – values will be replaced');
     });
@@ -190,8 +191,7 @@ export function openImportDialog({ forms, reports, users, cycle, year, done }) {
             year, uid: g.uid, key: g.mo.key, period: g.mo.period, month: g.mo.month, calYear: g.mo.calYear, label: g.mo.label,
             staffName: f.staffName, department: f.department || '',
             evaluatorUid: f.evaluatorUid || '', evaluatorName: f.evaluatorName || '', deptHeadUid: f.deptHeadUid || '',
-            kpis: (f.kpis || []).map(({ id, title, unit, target, higherIsBetter, agg }) => ({ id, title, unit: unit || '', target,
-              higherIsBetter: higherIsBetter !== false, agg: agg || defaultAgg({ unit }) })),
+            kpis: monthlyKpis(f.kpis),
             actuals: g.actuals, note: g.note, status, submittedAt: serverTimestamp(),
             createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...review
           });

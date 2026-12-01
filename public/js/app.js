@@ -2,8 +2,8 @@ import {
   auth, db, useEmulators, onAuthStateChanged, signInWithEmailAndPassword, signOut,
   createUserWithEmailAndPassword, sendPasswordResetEmail, loginEmailFor, doc, getDoc, getDocs, setDoc, collection, writeBatch, serverTimestamp
 } from './firebase.js';
-import { SCHOOL } from './firebase-config.js';
-import { state, can, roleName, yearOptions, BUILTIN_ROLES } from './state.js';
+import { loadSchoolSettings, logoImg } from './views/settings.js';
+import { state, can, roleName, yearOptions, BUILTIN_ROLES, school } from './state.js';
 import { lang, toggleLang, startTranslator } from './i18n.js';
 import { bellButton, initBell, refreshBell } from './notifications.js';
 import { $, esc, toast, errMsg } from './ui.js';
@@ -18,6 +18,8 @@ const routes = {
   monthly: () => import('./views/monthly.js'),
   setup: () => import('./views/setup.js'),
   departments: () => import('./views/departments.js'),
+  branches: () => import('./views/branches.js'),
+  settings: () => import('./views/settings.js'),
   roles: () => import('./views/roles.js'),
   reports: () => import('./views/reports.js'),
   profile: () => import('./views/profile.js')
@@ -32,9 +34,11 @@ function navItems() {
   ];
   if (can('viewStaff')) items.push(['staff', '👥', 'Staff']);
   if (can('manageDepartments')) items.push(['departments', '🏢', 'Departments']);
+  if (can('manageSettings')) items.push(['branches', '🏫', 'Branches']);
   if (can('manageRoles')) items.push(['roles', '🔐', 'System Roles']);
   if (can('evaluationSetup')) items.push(['setup', '⚙️', 'Evaluation Setup']);
   if (can('viewReports')) items.push(['reports', '📈', 'Reports']);
+  if (can('manageSettings')) items.push(['settings', '🎨', 'School Settings']);
   items.push(['profile', '👤', 'My Profile']);
   return items;
 }
@@ -60,8 +64,10 @@ async function loadRoles() {
 }
 
 let settingUp = false; // first-time setup reloads the page itself when done
+let settingsLoaded = null;
 onAuthStateChanged(auth, async user => {
   if (settingUp) return;
+  await (settingsLoaded ??= loadSchoolSettings());
   state.user = user;
   state.profile = null;
   if (!user) return renderLogin();
@@ -87,7 +93,7 @@ async function renderLogin() {
     <div class="auth-page">
       <div class="auth-card">
         <div class="auth-lang">${langButton()}</div>
-        <div class="brand-lg">🏫<div><h1>${esc(SCHOOL.name)}</h1><p>${esc(SCHOOL.subtitle)}</p></div></div>
+        <div class="brand-lg">${logoImg('logo-lg') || '🏫'}<div><h1>${esc(school().name)}</h1><p>${esc(school().subtitle)}</p></div></div>
         ${useEmulators ? '<p class="note">Test mode – connected to local Firebase emulators.</p>' : ''}
         ${needsSetup ? `
           <h2>First-time setup</h2>
@@ -158,7 +164,7 @@ function renderShell() {
   $('#app').innerHTML = `
     <header class="topbar no-print">
       <button class="icon-btn menu-btn" id="menu" aria-label="Menu">☰</button>
-      <div class="brand">🏫 <span>${esc(SCHOOL.name)}</span></div>
+      <div class="brand">${logoImg('logo-sm') || '🏫'} <span>${esc(school().name)}</span></div>
       <div class="top-right">
         <label class="year-pick">Academic year
           <select id="year">${yearOptions().map(y => `<option ${y === state.year ? 'selected' : ''}>${y}</option>`).join('')}</select>
@@ -187,7 +193,7 @@ async function route() {
   if (!state.profile) return;
   let [name, ...args] = (location.hash.replace(/^#\/?/, '') || 'dashboard').split('/');
   const allowed = { staff: can('viewStaff'), setup: can('evaluationSetup'), reports: can('viewReports'),
-    departments: can('manageDepartments'), roles: can('manageRoles') };
+    departments: can('manageDepartments'), roles: can('manageRoles'), branches: can('manageSettings'), settings: can('manageSettings') };
   if (allowed[name] === false) { name = 'dashboard'; args = []; history.replaceState(null, '', '#/dashboard'); }
   const loader = routes[name] || routes.dashboard;
   document.querySelectorAll('.sidebar a').forEach(a =>

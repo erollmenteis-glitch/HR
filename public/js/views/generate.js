@@ -6,6 +6,8 @@ import { $, esc, toast, openModal, errMsg } from '../ui.js';
 import { loadTemplates } from './setup.js';
 import { loadUsers } from './staff.js';
 import { loadDepartments } from './departments.js';
+import { loadBranches } from './branches.js';
+import { competenciesFor } from '../defaults.js';
 
 export const evalId = (year, uid) => `${year}_${uid}`;
 const same = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
@@ -19,7 +21,8 @@ export async function generatableDepartments() {
 }
 
 export async function openGenerateDialog(year, cycle, existing, done) {
-  const [{ all, depts }, users, templates] = await Promise.all([generatableDepartments(), loadUsers(), loadTemplates(year)]);
+  const [{ all, depts }, users, templates, branches] = await Promise.all([generatableDepartments(), loadUsers(), loadTemplates(year), loadBranches()]);
+  const branchNames = [...new Set([...branches.map(b => b.name), ...users.map(u => u.branch).filter(Boolean)])].sort();
   if (!all && !depts.length) return toast('You are not set as head of any department. Ask HR to set you as head in Departments.', 'err');
   const have = new Set(existing.map(e => e.uid));
   const deptOf = u => depts.find(d => same(d.name, u.department));
@@ -29,6 +32,8 @@ export async function openGenerateDialog(year, cycle, existing, done) {
       ${all ? '<option value="*">All departments (whole school)</option>' : ''}
       ${depts.map(d => `<option value="${d.id}">${esc(d.name)}</option>`).join('')}
     </select></label>
+    ${branchNames.length ? `<label>Branch<select name="branch"><option value="">All branches</option>
+      ${branchNames.map(b => `<option>${esc(b)}</option>`).join('')}</select></label>` : ''}
     <label>Staff type<select name="type"><option value="">All staff types</option>
       ${Object.entries(STAFF_TYPES).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></label>
     <label>Who evaluates<select name="evalMode">
@@ -46,10 +51,10 @@ export async function openGenerateDialog(year, cycle, existing, done) {
   });
 
   function targets(f) {
-    const dept = f.get('dept'), type = f.get('type');
+    const dept = f.get('dept'), type = f.get('type'), branch = f.get('branch') || '';
     return users.filter(u => u.active && !have.has(u.id) && u.id !== (all ? '' : state.profile.id)
       && (dept === '*' ? true : same(u.department, depts.find(d => d.id === dept)?.name))
-      && (!type || u.staffType === type));
+      && (!type || u.staffType === type) && (!branch || same(u.branch, branch)));
   }
   const preview = () => {
     const list = targets(new FormData(m.form));
@@ -75,9 +80,9 @@ export async function openGenerateDialog(year, cycle, existing, done) {
         if (all && (await getDoc(ref)).exists()) continue;
         await setDoc(ref, {
           year, uid: u.id, staffName: u.name, employeeId: u.employeeId || '', position: u.position || '',
-          department: u.department || '', departmentId: d?.id || '', deptHeadUid: d?.headUid || '', staffType: u.staffType || '',
+          department: u.department || '', branch: u.branch || '', departmentId: d?.id || '', deptHeadUid: d?.headUid || '', staffType: u.staffType || '',
           evaluatorUid: evaluator?.id || '', evaluatorName: evaluator?.name || '',
-          kpiTemplateName: tpl.name, kpis: tpl.indicators, competencies: cycle.competencies,
+          kpiTemplateName: tpl.name, kpis: tpl.indicators, competencies: competenciesFor(cycle.competencies, u.staffType),
           kpiWeight: cycle.kpiWeight, competencyWeight: cycle.competencyWeight,
           status: 'draft', self: {}, review: {}, scores: null,
           createdBy: state.profile.id, createdAt: serverTimestamp(), updatedAt: serverTimestamp()

@@ -3,13 +3,14 @@ import { db, doc, getDoc, getDocs, setDoc, addDoc, deleteDoc, collection, query,
 import { state, STAFF_TYPES, MONTH_NAMES } from '../state.js';
 import { AGG, defaultAgg } from '../scoring.js';
 import { $, $$, esc, toast, openModal, confirmBox, options } from '../ui.js';
-import { DEFAULT_COMPETENCIES, DEFAULT_TEMPLATES } from '../defaults.js';
+import { DEFAULT_COMPETENCIES, DEFAULT_TEMPLATES, EXTRA_COMPETENCIES } from '../defaults.js';
 
 export async function seedDefaults(year) {
   const cycleRef = doc(db, 'cycles', year);
   if (!(await getDoc(cycleRef)).exists()) {
     await setDoc(cycleRef, {
-      year, kpiWeight: 60, competencyWeight: 40, competencies: DEFAULT_COMPETENCIES,
+      year, kpiWeight: 60, competencyWeight: 40,
+      competencies: [...DEFAULT_COMPETENCIES, ...EXTRA_COMPETENCIES.map(([section, title, appliesTo], i) => ({ id: 'x' + (i + 1), section, title, appliesTo }))],
       selfDeadline: '', reviewDeadline: '', startMonth: 1, monthlyDueDay: 5, reminderDays: 7, updatedAt: serverTimestamp()
     });
   }
@@ -45,7 +46,6 @@ export async function render(el) {
     return;
   }
 
-  const compText = (cycle.competencies || []).map(c => `${c.section} | ${c.title}`).join('\n');
   el.innerHTML = `
     <h1>Evaluation Setup – ${esc(year)}</h1>
     <div class="grid-2">
@@ -65,8 +65,6 @@ export async function render(el) {
           <label>Monthly KPI due on day … of the next month<input type="number" name="monthlyDueDay" min="1" max="28" value="${esc(cycle.monthlyDueDay ?? 5)}"></label>
         </div>
         <label>Send reminders … days before a deadline<input type="number" name="reminderDays" min="0" max="60" value="${esc(cycle.reminderDays ?? 7)}" class="w-num"></label>
-        <label>Competency criteria <small class="muted">(one per line: <code>Section | Criterion</code>)</small>
-          <textarea name="competencies" rows="14">${esc(compText)}</textarea></label>
         <p class="muted small">Changes apply to evaluation forms generated after saving. Already generated forms keep their own copy.</p>
         <button class="btn btn-primary" type="submit">Save settings</button>
       </form>
@@ -84,27 +82,84 @@ export async function render(el) {
               </div>
             </div>
             <table class="table table-compact">
-              <thead><tr><th>Indicator</th><th class="num">Weight</th><th class="num">Target</th></tr></thead>
+              <thead><tr><th>Indicator</th><th class="num">Weight</th><th class="num">Target</th><th class="center">Monthly</th></tr></thead>
               <tbody>${(t.indicators || []).map(k => `<tr><td>${esc(k.title)}</td><td class="num">${esc(k.weight)}%</td>
-                <td class="num">${k.higherIsBetter === false ? '≤ ' : ''}${esc(k.target)} ${esc(k.unit)}</td></tr>`).join('')}</tbody>
+                <td class="num">${k.higherIsBetter === false ? '≤ ' : ''}${esc(k.target)} ${esc(k.unit)}</td>
+                <td class="center small">${k.monthly === false ? '—' : '✓' + (k.monthlyTarget ? ' ' + esc(k.monthlyTarget) : '')}</td></tr>`).join('')}</tbody>
             </table>
             <div class="muted small">Total weight: ${(t.indicators || []).reduce((s, k) => s + Number(k.weight || 0), 0)}%</div>
           </div>`).join('') : '<p class="empty">No templates yet.</p>'}
       </div>
+    </div>
+
+    <div class="card" id="comp-card">
+      <div class="card-head"><h2>Competency criteria</h2>
+        <div class="btn-row">
+          <button type="button" class="btn btn-sm" id="comp-extra">+ Add suggested criteria for support staff & management</button>
+          <button type="button" class="btn btn-sm" id="comp-add">+ Add criterion</button>
+          <button type="button" class="btn btn-sm btn-primary" id="comp-save">Save criteria</button>
+        </div></div>
+      <p class="muted small">Each staff member is rated on the criteria for "All staff" plus those for their staff type. Use ↑ ↓ to change the order on the form.</p>
+      <div class="table-wrap"><table class="table table-edit comp-table">
+        <thead><tr><th>Section</th><th>Criterion</th><th>Description <small class="muted">(optional, shown on the form)</small></th><th>Applies to</th><th></th></tr></thead>
+        <tbody id="comp-rows"></tbody></table></div>
+      <datalist id="dl-sections"></datalist>
+      <p class="muted small" id="comp-count"></p>
     </div>`;
+
+  // ---- competency criteria editor
+  const APPLIES = { all: 'All staff', ...STAFF_TYPES };
+  const compRows = $('#comp-rows');
+  const compRow = (c = {}) => `<tr data-id="${esc(c.id || 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5))}">
+    <td><input name="section" value="${esc(c.section || '')}" list="dl-sections" placeholder="e.g. Professionalism"></td>
+    <td><input name="title" value="${esc(c.title || '')}" placeholder="Criterion" required></td>
+    <td><input name="description" value="${esc(c.description || '')}"></td>
+    <td><select name="appliesTo">${options(APPLIES, c.appliesTo || 'all')}</select></td>
+    <td class="nowrap"><button type="button" class="icon-btn" data-up title="Move up">↑</button><button type="button" class="icon-btn" data-down title="Move down">↓</button>
+      <button type="button" class="icon-btn" data-rm title="Remove">✕</button></td></tr>`;
+  const readComps = () => $$('#comp-rows tr').map(tr => ({
+    id: tr.dataset.id, section: $('[name=section]', tr).value.trim() || 'General', title: $('[name=title]', tr).value.trim(),
+    description: $('[name=description]', tr).value.trim(), appliesTo: $('[name=appliesTo]', tr).value
+  }));
+  const compInfo = () => {
+    const list = readComps().filter(c => c.title);
+    $('#dl-sections').innerHTML = [...new Set(list.map(c => c.section))].map(x => `<option value="${esc(x)}">`).join('');
+    const n = t => list.filter(c => c.appliesTo === 'all' || c.appliesTo === t).length;
+    $('#comp-count').textContent = `${list.length} criteria · ` + Object.entries(STAFF_TYPES).map(([k, v]) => `${v}: ${n(k)}`).join(' · ');
+  };
+  compRows.innerHTML = (cycle.competencies || []).map(compRow).join('');
+  compInfo();
+  compRows.addEventListener('input', compInfo);
+  compRows.addEventListener('click', e => {
+    const tr = e.target.closest('tr'); if (!tr) return;
+    if (e.target.closest('[data-rm]')) tr.remove();
+    else if (e.target.closest('[data-up]') && tr.previousElementSibling) tr.parentNode.insertBefore(tr, tr.previousElementSibling);
+    else if (e.target.closest('[data-down]') && tr.nextElementSibling) tr.parentNode.insertBefore(tr.nextElementSibling, tr);
+    compInfo();
+  });
+  $('#comp-add').onclick = () => { compRows.insertAdjacentHTML('beforeend', compRow()); compRows.lastElementChild.querySelector('[name=section]').focus(); compInfo(); };
+  $('#comp-extra').onclick = () => {
+    const have = new Set(readComps().map(c => c.title.toLowerCase()));
+    const add = EXTRA_COMPETENCIES.filter(([, t]) => !have.has(t.toLowerCase()));
+    add.forEach(([section, title, appliesTo]) => compRows.insertAdjacentHTML('beforeend', compRow({ section, title, appliesTo })));
+    compInfo(); toast(add.length ? `${add.length} criteria added – click Save criteria.` : 'They are already in the list.');
+  };
+  $('#comp-save').onclick = async () => {
+    const list = readComps();
+    if (list.some(c => !c.title)) return toast('Every row needs a criterion (or remove the empty row).', 'err');
+    if (!list.length) return toast('Add at least one criterion.', 'err');
+    await setDoc(doc(db, 'cycles', year), { ...cycle, competencies: list.map(c => c.description ? c : (({ description, ...r }) => r)(c)), updatedAt: serverTimestamp() });
+    cycle.competencies = list;
+    toast('Criteria saved.');
+  };
 
   $('#cycle-form').onsubmit = async e => {
     e.preventDefault();
     const f = new FormData(e.target);
     const kw = Number(f.get('kpiWeight')), cw = Number(f.get('competencyWeight'));
     if (kw + cw !== 100) return toast('KPI weight + competency weight must equal 100%.', 'err');
-    const competencies = f.get('competencies').split('\n').map(l => l.trim()).filter(Boolean).map((l, i) => {
-      const [section, ...rest] = l.split('|');
-      return rest.length ? { id: 'c' + (i + 1), section: section.trim(), title: rest.join('|').trim() }
-        : { id: 'c' + (i + 1), section: 'General', title: section.trim() };
-    });
     await setDoc(doc(db, 'cycles', year), {
-      year, kpiWeight: kw, competencyWeight: cw, competencies,
+      ...cycle, year, kpiWeight: kw, competencyWeight: cw,
       selfDeadline: f.get('selfDeadline'), reviewDeadline: f.get('reviewDeadline'),
       startMonth: Number(f.get('startMonth')) || 1, monthlyDueDay: Number(f.get('monthlyDueDay')) || 5,
       reminderDays: Number(f.get('reminderDays') ?? 7), updatedAt: serverTimestamp()
@@ -122,48 +177,54 @@ export async function render(el) {
 }
 
 function indicatorRow(k = {}) {
-  return `<tr>
+  return `<tr data-id="${esc(k.id || '')}">
     <td><input name="title" value="${esc(k.title)}" required placeholder="Indicator"></td>
     <td><input name="weight" type="number" min="0" max="100" value="${esc(k.weight ?? '')}" required class="w-num"></td>
     <td><input name="target" value="${esc(k.target ?? '')}" required class="w-num"></td>
     <td><input name="unit" value="${esc(k.unit ?? '')}" class="w-unit" placeholder="%"></td>
     <td><select name="dir"><option value="up" ${k.higherIsBetter !== false ? 'selected' : ''}>Higher is better</option>
       <option value="down" ${k.higherIsBetter === false ? 'selected' : ''}>Lower is better</option></select></td>
+    <td class="center"><input type="checkbox" name="monthly" ${k.monthly === false ? '' : 'checked'} title="Report this indicator every month"></td>
+    <td><input name="monthlyTarget" value="${esc(k.monthlyTarget ?? '')}" class="w-num" placeholder="–" title="Optional target for one month"></td>
     <td><select name="agg">${Object.entries(AGG).map(([v, l]) => `<option value="${v}" ${(k.title ? defaultAgg(k) : 'avg') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
     <td><button type="button" class="icon-btn" data-rm>✕</button></td>
   </tr>`;
 }
 
-function editTemplate(t, done) {
-  const m = openModal(t ? 'Edit KPI template' : 'New KPI template', `
-    <div class="row">
-      <label>Template name<input name="name" value="${esc(t?.name)}" required></label>
-      <label>Applies to<select name="staffType">${options({ all: 'All staff', ...STAFF_TYPES }, t?.staffType || 'teacher')}</select></label>
-    </div>
-    <div class="table-wrap"><table class="table table-edit">
-      <thead><tr><th>Indicator</th><th>Weight %</th><th>Target</th><th>Unit</th><th>Direction</th><th>Yearly total from months</th><th></th></tr></thead>
-      <tbody id="rows">${(t?.indicators?.length ? t.indicators : [{}]).map(indicatorRow).join('')}</tbody>
+// Indicator table editor, used for KPI templates and for one staff member's own KPI list.
+// opts: { title, indicators, head (extra HTML above the table), note, onSave(indicators, formData) }
+export function openIndicatorEditor({ title, indicators, head = '', note = '', onSave }) {
+  const m = openModal(title, `${head}
+    <div class="table-wrap"><table class="table table-edit ind-table">
+      <thead><tr><th>Indicator</th><th>Weight %</th><th>Yearly target</th><th>Unit</th><th>Direction</th>
+        <th title="Staff report this indicator in the monthly KPI form">Report monthly</th><th>Monthly target</th><th>Yearly total from months</th><th></th></tr></thead>
+      <tbody id="rows">${(indicators?.length ? indicators : [{}]).map(indicatorRow).join('')}</tbody>
     </table></div>
     <button type="button" class="btn btn-sm" id="add-row">+ Add indicator</button>
-    <span class="muted small" id="wsum"></span>`, {
+    <span class="muted small" id="wsum"></span>
+    ${note ? `<p class="muted small">${note}</p>` : ''}`, {
     wide: true,
     onSubmit: async (f, form) => {
-      const indicators = $$('#rows tr', form).map((tr, i) => ({
-        id: 'k' + (i + 1),
-        title: $('[name=title]', tr).value.trim(),
-        weight: Number($('[name=weight]', tr).value),
-        target: $('[name=target]', tr).value.trim(),
-        unit: $('[name=unit]', tr).value.trim(),
-        higherIsBetter: $('[name=dir]', tr).value === 'up',
-        agg: $('[name=agg]', tr).value
-      }));
-      if (!indicators.length) { toast('Add at least one indicator.', 'err'); return false; }
-      const sum = indicators.reduce((s, k) => s + k.weight, 0);
+      const trs = $$('#rows tr', form);
+      let next = Math.max(0, ...trs.map(tr => parseInt((tr.dataset.id || '').replace(/\D/g, '')) || 0)) + 1;
+      const list = trs.map(tr => {
+        const mt = $('[name=monthlyTarget]', tr).value.trim();
+        return {
+          id: tr.dataset.id || 'k' + next++,
+          title: $('[name=title]', tr).value.trim(),
+          weight: Number($('[name=weight]', tr).value),
+          target: $('[name=target]', tr).value.trim(),
+          unit: $('[name=unit]', tr).value.trim(),
+          higherIsBetter: $('[name=dir]', tr).value === 'up',
+          monthly: $('[name=monthly]', tr).checked,
+          ...(mt ? { monthlyTarget: mt } : {}),
+          agg: $('[name=agg]', tr).value
+        };
+      });
+      if (!list.length) { toast('Add at least one indicator.', 'err'); return false; }
+      const sum = list.reduce((s, k) => s + k.weight, 0);
       if (sum !== 100) { toast(`Weights must total 100% (currently ${sum}%).`, 'err'); return false; }
-      const data = { name: f.get('name').trim(), staffType: f.get('staffType'), indicators, year: state.year, updatedAt: serverTimestamp() };
-      if (t) await setDoc(doc(db, 'kpiTemplates', t.id), data);
-      else await addDoc(collection(db, 'kpiTemplates'), data);
-      toast('Template saved.'); done();
+      return onSave(list, f);
     }
   });
   const rows = $('#rows', m.form);
@@ -173,4 +234,23 @@ function editTemplate(t, done) {
   rows.addEventListener('click', e => { if (e.target.closest('[data-rm]')) { e.target.closest('tr').remove(); sum(); } });
   $('#add-row', m.form).onclick = () => { rows.insertAdjacentHTML('beforeend', indicatorRow()); sum(); };
   sum();
+  return m;
+}
+
+function editTemplate(t, done) {
+  openIndicatorEditor({
+    title: t ? 'Edit KPI template' : 'New KPI template',
+    indicators: t?.indicators,
+    head: `<div class="row">
+      <label>Template name<input name="name" value="${esc(t?.name)}" required></label>
+      <label>Applies to<select name="staffType">${options({ all: 'All staff', ...STAFF_TYPES }, t?.staffType || 'teacher')}</select></label>
+    </div>`,
+    note: 'Untick "Report monthly" for indicators that are only measured once a year. The monthly target is optional and shown on the monthly form.',
+    onSave: async (indicators, f) => {
+      const data = { name: f.get('name').trim(), staffType: f.get('staffType'), indicators, year: state.year, updatedAt: serverTimestamp() };
+      if (t) await setDoc(doc(db, 'kpiTemplates', t.id), data);
+      else await addDoc(collection(db, 'kpiTemplates'), data);
+      toast('Template saved.'); done();
+    }
+  });
 }

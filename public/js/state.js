@@ -1,9 +1,24 @@
+import { SCHOOL } from './firebase-config.js';
+
 export const state = {
   user: null,      // Firebase auth user
   profile: null,   // users/{uid} document
   year: null,      // selected academic year (string, e.g. "2026")
-  roles: {}        // roles/{id} documents, loaded at sign-in
+  roles: {},       // roles/{id} documents, loaded at sign-in
+  school: {}       // settings/school document (name, logo, report layout)
 };
+
+// School profile: settings saved in the app override firebase-config.js defaults.
+export const DEFAULT_SIGNATURES = ['Employee', 'Evaluator', 'Principal / School Director'];
+export function school() {
+  const s = state.school || {};
+  return {
+    name: s.name || SCHOOL.name, subtitle: s.subtitle || SCHOOL.subtitle, logo: s.logo || '',
+    address: s.address || '', phone: s.phone || '', email: s.email || '', website: s.website || '',
+    reportHeader: s.reportHeader || '', reportFooter: s.reportFooter || '', color: s.color || '',
+    signatures: (s.signatures?.length ? s.signatures : DEFAULT_SIGNATURES).filter(Boolean)
+  };
+}
 
 export const STAFF_TYPES = { teacher: 'Teacher', support: 'Support staff', management: 'Management' };
 export const STATUS = {
@@ -28,7 +43,8 @@ export const PERMISSIONS = [
   { key: 'manageDeptEvaluations', group: 'Evaluation', label: 'Head of department: generate forms & follow progress for own department', needs: ['viewStaff'] },
   { key: 'viewReports', group: 'Evaluation', label: 'Reports, CSV export & whole-school dashboard' },
   { key: 'viewAllDocuments', group: 'Documents', label: 'View all staff documents' },
-  { key: 'manageDocuments', group: 'Documents', label: 'Upload / delete documents for anyone', needs: ['viewAllDocuments', 'viewStaff'] }
+  { key: 'manageDocuments', group: 'Documents', label: 'Upload / delete documents for anyone', needs: ['viewAllDocuments', 'viewStaff'] },
+  { key: 'manageSettings', group: 'School', label: 'School settings: name, logo, report layout, branches' }
 ];
 
 // 'admin' always has every permission and cannot be edited. 'evaluator' and 'staff' are built in

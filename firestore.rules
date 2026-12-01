@@ -3,7 +3,8 @@ rules_version = '2';
 // Security rules for the School HR system.
 // users/{uid}.role is a role id. 'admin' (HR Admin) has every permission. Other roles are documents in
 // roles/{id} with permissions: { viewStaff, manageStaff, manageDepartments, manageRoles, reviewAssigned,
-// evaluationSetup, manageEvaluations, viewReports, viewAllDocuments, manageDocuments } (see public/js/state.js).
+// evaluationSetup, manageEvaluations, manageDeptEvaluations, viewReports, viewAllDocuments, manageDocuments, manageSettings }
+// (see public/js/state.js).
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -64,6 +65,9 @@ service cloud.firestore {
             && newRole() == 'admin' && request.resource.data.active == true);
       allow update: if (can('manageStaff') && notAdminTarget() && roleOk())
         || (can('manageRoles') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'updatedAt']) && roleOk())
+        // renaming a branch / department updates the staff in it
+        || (can('manageSettings') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['branch', 'updatedAt']))
+        || (can('manageDepartments') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['department', 'updatedAt']))
         || (isActive() && request.auth.uid == uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phone', 'updatedAt']));
       allow delete: if can('manageStaff') && notAdminTarget();
@@ -73,6 +77,18 @@ service cloud.firestore {
     match /cycles/{year} {
       allow read: if isActive();
       allow write: if can('evaluationSetup');
+    }
+
+    // School settings (name, logo, report layout). Readable before sign-in so the login page shows the logo.
+    match /settings/{id} {
+      allow get: if id == 'school';
+      allow write: if id == 'school' && can('manageSettings');
+    }
+
+    // Branches / campuses
+    match /branches/{id} {
+      allow read: if isActive();
+      allow write: if can('manageSettings');
     }
 
     // Department list (name, code, head of department)
@@ -109,6 +125,8 @@ service cloud.firestore {
       allow update: if can('manageEvaluations')
         // Head of department can change who evaluates their staff
         || (headOfThis() && changed().hasOnly(['evaluatorUid', 'evaluatorName', 'updatedAt']))
+        // ...and adjust the KPIs of a form that is still in draft
+        || (headOfThis() && ev().status == 'draft' && changed().hasOnly(['kpis', 'kpiTemplateName', 'updatedAt']))
         // Staff fills in the self-assessment while in draft
         || (isActive() && ev().uid == request.auth.uid && ev().status == 'draft'
             && changed().hasOnly(['self', 'status', 'updatedAt', 'submittedAt'])

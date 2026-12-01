@@ -729,3 +729,95 @@ KM_PATTERNS.unshift(
   [/^(\d+) KPI\(s\) without a value$/, n => `KPI ${N(n)} គ្មានតម្លៃ`],
   [/^ID: (.+)$/, id => `លេខសម្គាល់៖ ${id}`]
 );
+
+// ======================================================================================
+// School settings & logo, branches, competency editor, monthly KPI settings, custom reports
+// ======================================================================================
+Object.assign(KM, {
+  'School Settings': 'ការកំណត់សាលា',
+  'These details appear on the sign-in page, in the top bar and on every printed form and report': 'ព័ត៌មាននេះបង្ហាញនៅទំព័រចូលប្រព័ន្ធ របារខាងលើ និងលើទម្រង់ និងរបាយការណ៍ដែលបោះពុម្ពទាំងអស់',
+  'School profile': 'ព័ត៌មានសាលា',
+  'School name': 'ឈ្មោះសាលា',
+  'Subtitle': 'ចំណងជើងរង',
+  'Address': 'អាសយដ្ឋាន',
+  'Website': 'គេហទំព័រ',
+  'Main colour': 'ពណ៌ចម្បង',
+  'Logo': 'ឡូហ្គោ',
+  'Upload logo': 'ផ្ទុកឡូហ្គោឡើង',
+  '(PNG or JPG – shown at small size)': '(PNG ឬ JPG – បង្ហាញទំហំតូច)',
+  'Remove logo': 'ដកឡូហ្គោចេញ',
+  'No logo – 🏫 is shown': 'គ្មានឡូហ្គោ – បង្ហាញ 🏫',
+  'Printed forms & reports': 'ទម្រង់ និងរបាយការណ៍សម្រាប់បោះពុម្ព',
+  'Header note': 'កំណត់សម្គាល់ក្បាលទំព័រ',
+  '(under the school name, e.g. licence no. or slogan)': '(ក្រោមឈ្មោះសាលា ឧ. លេខអាជ្ញាប័ណ្ណ ឬបាវចនា)',
+  'Footer': 'បាតទំព័រ',
+  '(e.g. "Confidential – HR use only")': '(ឧ. "សម្ងាត់ – សម្រាប់ធនធានមនុស្សប៉ុណ្ណោះ")',
+  'Signature lines on evaluation forms': 'បន្ទាត់ហត្ថលេខាលើទម្រង់វាយតម្លៃ',
+  '(one per line, max 4)': '(មួយបន្ទាត់មួយ អតិបរមា ៤)',
+  'Preview printed header': 'មើលក្បាលទំព័របោះពុម្ពជាមុន',
+  'This file is not a picture the browser can read': 'ឯកសារនេះមិនមែនជារូបភាពដែលកម្មវិធីរុករកអាចអានបានទេ',
+  'School settings: name, logo, report layout, branches': 'ការកំណត់សាលា៖ ឈ្មោះ ឡូហ្គោ ទម្រង់របាយការណ៍ សាខា',
+  'School': 'សាលា',
+  // branches
+  'Branches': 'សាខា', 'Branch': 'សាខា', 'All branches': 'គ្រប់សាខា',
+  'Add branch': 'បន្ថែមសាខា', 'Edit branch': 'កែសម្រួលសាខា', 'Branch name': 'ឈ្មោះសាខា', 'Branch manager': 'អ្នកគ្រប់គ្រងសាខា', 'Manager': 'អ្នកគ្រប់គ្រង',
+  'e.g. Phnom Penh Campus': 'ឧ. សាខាភ្នំពេញ', 'e.g. PP': 'ឧ. PP',
+  'Campuses or branches of the school. Give each staff member a branch on the Staff page (or the Excel "Branch" column) to filter staff, forms, monthly KPI and reports by branch':
+    'សាខា ឬបរិវេណរបស់សាលា។ កំណត់សាខាឱ្យបុគ្គលិកម្នាក់ៗនៅទំព័របុគ្គលិក (ឬជួរឈរ "Branch" ក្នុង Excel) ដើម្បីត្រងបុគ្គលិក ទម្រង់ KPI ប្រចាំខែ និងរបាយការណ៍តាមសាខា',
+  'No branches yet. A single-campus school does not need any': 'មិនទាន់មានសាខា។ សាលាដែលមានទីតាំងតែមួយមិនចាំបាច់មានទេ',
+  'Branch names used by staff but not in this list': 'ឈ្មោះសាខាដែលបុគ្គលិកប្រើ ប៉ុន្តែមិនមានក្នុងបញ្ជីនេះ',
+  'Active staff without a branch': 'បុគ្គលិកសកម្មដែលគ្មានសាខា',
+  'A branch with this name already exists': 'មានសាខាដែលមានឈ្មោះនេះរួចហើយ',
+  'Branch added': 'បានបន្ថែមសាខា', 'Branch saved': 'បានរក្សាទុកសាខា', 'Branch deleted': 'បានលុបសាខា',
+  'Nobody in this branch yet': 'មិនទាន់មានបុគ្គលិកក្នុងសាខានេះ',
+  'Renaming also updates every staff member in this branch': 'ការប្តូរឈ្មោះ ក៏នឹងធ្វើបច្ចុប្បន្នភាពបុគ្គលិកទាំងអស់ក្នុងសាខានេះដែរ',
+  // competency editor
+  'Competency criteria': 'លក្ខណៈវិនិច្ឆ័យសមត្ថភាព',
+  '+ Add suggested criteria for support staff & management': '+ បន្ថែមលក្ខណៈវិនិច្ឆ័យណែនាំសម្រាប់បុគ្គលិកគាំទ្រ និងថ្នាក់គ្រប់គ្រង',
+  'Add suggested criteria for support staff & management': 'បន្ថែមលក្ខណៈវិនិច្ឆ័យណែនាំសម្រាប់បុគ្គលិកគាំទ្រ និងថ្នាក់គ្រប់គ្រង',
+  'Add criterion': 'បន្ថែមលក្ខណៈវិនិច្ឆ័យ', 'Save criteria': 'រក្សាទុកលក្ខណៈវិនិច្ឆ័យ', 'Section': 'ផ្នែក',
+  'Description': 'ការពិពណ៌នា', '(optional, shown on the form)': '(ស្រេចចិត្ត បង្ហាញលើទម្រង់)', 'Applies to': 'អនុវត្តចំពោះ',
+  'Move up': 'ផ្លាស់ឡើងលើ', 'Move down': 'ផ្លាស់ចុះក្រោម', 'Remove': 'ដកចេញ', 'Criterion': 'លក្ខណៈវិនិច្ឆ័យ', 'e.g. Professionalism': 'ឧ. វិជ្ជាជីវៈ',
+  'Each staff member is rated on the criteria for "All staff" plus those for their staff type. Use ↑ ↓ to change the order on the form':
+    'បុគ្គលិកម្នាក់ៗត្រូវបានវាយតម្លៃលើលក្ខណៈវិនិច្ឆ័យ "បុគ្គលិកទាំងអស់" បូកនឹងលក្ខណៈវិនិច្ឆ័យសម្រាប់ប្រភេទបុគ្គលិករបស់ខ្លួន។ ប្រើ ↑ ↓ ដើម្បីប្តូរលំដាប់',
+  'Every row needs a criterion (or remove the empty row)': 'ជួរនីមួយៗត្រូវមានលក្ខណៈវិនិច្ឆ័យ (ឬដកជួរទទេចេញ)',
+  'Add at least one criterion': 'សូមបន្ថែមលក្ខណៈវិនិច្ឆ័យយ៉ាងហោចណាស់មួយ',
+  'Criteria saved': 'បានរក្សាទុកលក្ខណៈវិនិច្ឆ័យ', 'They are already in the list': 'វាមានក្នុងបញ្ជីរួចហើយ',
+  'Work Performance': 'លទ្ធផលការងារ', 'Leadership': 'ភាពជាអ្នកដឹកនាំ',
+  'Quality and accuracy of work': 'គុណភាព និងភាពត្រឹមត្រូវនៃការងារ', 'Job knowledge and skills': 'ចំណេះដឹង និងជំនាញការងារ',
+  'Service to students, parents and colleagues': 'សេវាកម្មចំពោះសិស្ស មាតាបិតា និងសហការី', 'Initiative and problem solving': 'គំនិតផ្តួចផ្តើម និងការដោះស្រាយបញ្ហា',
+  'Planning, organising and decision making': 'ការរៀបចំផែនការ ការរៀបចំ និងការសម្រេចចិត្ត', 'Leading, coaching and developing the team': 'ការដឹកនាំ ការណែនាំ និងការអភិវឌ្ឍក្រុម',
+  'Communication with staff, parents and the community': 'ការទំនាក់ទំនងជាមួយបុគ្គលិក មាតាបិតា និងសហគមន៍',
+  // monthly KPI settings & per-staff KPIs
+  'Report monthly': 'រាយការណ៍ប្រចាំខែ', 'Monthly target': 'គោលដៅប្រចាំខែ', 'Monthly': 'ប្រចាំខែ',
+  'Report this indicator every month': 'រាយការណ៍សូចនាករនេះរៀងរាល់ខែ', 'Optional target for one month': 'គោលដៅសម្រាប់មួយខែ (ស្រេចចិត្ត)',
+  'Staff report this indicator in the monthly KPI form': 'បុគ្គលិករាយការណ៍សូចនាករនេះក្នុងទម្រង់ KPI ប្រចាំខែ',
+  'Untick "Report monthly" for indicators that are only measured once a year. The monthly target is optional and shown on the monthly form':
+    'ដកធីក "រាយការណ៍ប្រចាំខែ" សម្រាប់សូចនាករដែលវាស់តែម្តងក្នុងមួយឆ្នាំ។ គោលដៅប្រចាំខែជាជម្រើស ហើយបង្ហាញលើទម្រង់ប្រចាំខែ',
+  'Edit KPIs for this staff member': 'កែសម្រួល KPI សម្រាប់បុគ្គលិកនេះ',
+  'Changes apply only to this staff member\'s form. Monthly reports already submitted keep their values; months not yet reported use the new list':
+    'ការផ្លាស់ប្តូរអនុវត្តតែលើទម្រង់របស់បុគ្គលិកនេះប៉ុណ្ណោះ។ របាយការណ៍ប្រចាំខែដែលបានដាក់ស្នើរួច រក្សាតម្លៃដដែល ខែដែលមិនទាន់រាយការណ៍ប្រើបញ្ជីថ្មី',
+  'KPIs updated': 'បានធ្វើបច្ចុប្បន្នភាព KPI',
+  // custom reports
+  'Customise report': 'កែតម្រូវរបាយការណ៍', 'columns, filters, grouping, title': 'ជួរឈរ តម្រង ការដាក់ជាក្រុម ចំណងជើង',
+  'Report title': 'ចំណងជើងរបាយការណ៍', 'All': 'ទាំងអស់', 'Group summary by': 'សង្ខេបជាក្រុមតាម', 'Sort by': 'តម្រៀបតាម',
+  'No grouping': 'មិនដាក់ជាក្រុម', 'Name (A–Z)': 'ឈ្មោះ (ក–អ)', 'Total score (high → low)': 'ពិន្ទុសរុប (ខ្ពស់ → ទាប)',
+  'Show summary (grades & groups)': 'បង្ហាញសេចក្តីសង្ខេប (និទ្ទេស និងក្រុម)', 'Columns': 'ជួរឈរ', 'Reset to default': 'កំណត់ដូចដើមវិញ',
+  'Your choices are remembered on this computer': 'ជម្រើសរបស់អ្នកត្រូវបានចងចាំនៅលើកុំព្យូទ័រនេះ',
+  'Monthly reports approved': 'របាយការណ៍ប្រចាំខែដែលបានអនុម័ត', 'Development plan & goals': 'ផែនការអភិវឌ្ឍ និងគោលដៅ',
+  'Excel': 'Excel', 'CSV': 'CSV', 'All staff': 'បុគ្គលិកទាំងអស់', 'Printed': 'បោះពុម្ពថ្ងៃ', 'staff': 'នាក់',
+  'No staff match these filters': 'គ្មានបុគ្គលិកត្រូវនឹងតម្រងទាំងនេះទេ', 'Choose at least one column': 'សូមជ្រើសរើសជួរឈរយ៉ាងហោចណាស់មួយ'
+});
+KM_PATTERNS.unshift(
+  [/^Evaluation results – (\d{4})$/, y => `លទ្ធផលវាយតម្លៃ – ${y}`],
+  [/^By (branch|department|staff type|grade)$/, g => `តាម${{ branch: 'សាខា', department: 'ផ្នែក', 'staff type': 'ប្រភេទបុគ្គលិក', grade: 'និទ្ទេស' }[g]}`],
+  [/^KPIs for (.+) – (\d{4})$/, (n, y) => `KPI សម្រាប់ ${n} – ${y}`],
+  [/^(\d+) branch\(es\) added\.?$/, n => `បានបន្ថែមសាខា ${N(n)}`],
+  [/^(\d+) criteria added – click Save criteria\.?$/, n => `បានបន្ថែមលក្ខណៈវិនិច្ឆ័យ ${N(n)} – សូមចុច រក្សាទុកលក្ខណៈវិនិច្ឆ័យ`],
+  [/^"(.+)" is not reported monthly – skipped$/, k => `"${k}" មិនត្រូវបានរាយការណ៍ប្រចាំខែ – រំលង`],
+  [/^(\d+) criteria · (.*)$/, (n, rest) => `លក្ខណៈវិនិច្ឆ័យ ${N(n)} · ${rest.split(' · ').map(x => x.replace(/^(.+): (\d+)$/, (_, a, b) => `${tr(a)}៖ ${b}`)).join(' · ')}`],
+  [/^(Branch|Department|Staff type|Status|Grade): (.+)$/, (a, b) => `${tr(a)}៖ ${tr(b)}`],
+  [/^(.+) \(adjusted\)$/, n => `${tr(n)} (កែតម្រូវ)`]
+);
+KM['e.g. Human Resources System'] = 'ឧ. ប្រព័ន្ធគ្រប់គ្រងធនធានមនុស្ស';
+KM_PATTERNS.unshift([/^([A-E]) – (.+)$/, (g, l) => KM[l] ? `${g} – ${KM[l]}` : null]);

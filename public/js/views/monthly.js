@@ -5,6 +5,7 @@ import { state, can, academicMonths, monthDueDate, monthRequired } from '../stat
 import { $, $$, esc, toast, confirmBox, fmtDate, errMsg } from '../ui.js';
 import { aggregateMonthly, defaultAgg, AGG } from '../scoring.js';
 import { loadCycle } from './setup.js';
+import { printHeader, printFooter } from './settings.js';
 import { loadMine, loadAllEvaluations, loadDeptForms } from './evaluations.js';
 
 export const MSTATUS = {
@@ -16,6 +17,10 @@ export const MSTATUS = {
 };
 export const mBadge = s => `<span class="badge ${MSTATUS[s]?.cls || 'b-gray'}">${esc(MSTATUS[s]?.label || s)}</span>`;
 export const monthlyId = (year, uid, key) => `${year}_${uid}_${key}`;
+// KPIs that are reported every month (from the staff member's yearly form), with the monthly settings.
+export const monthlyKpis = (kpis = []) => kpis.filter(k => k.monthly !== false)
+  .map(({ id, title, unit, target, higherIsBetter, agg, monthlyTarget }) => ({ id, title, unit: unit || '', target,
+    higherIsBetter: higherIsBetter !== false, agg: agg || defaultAgg({ unit }), monthly: true, ...(monthlyTarget ? { monthlyTarget } : {}) }));
 const rows = s => s.docs.map(d => ({ id: d.id, ...d.data() }));
 
 export async function loadMyMonths(year, uid = state.profile.id) {
@@ -100,6 +105,8 @@ export async function render(el, docId) {
     ${(seeAll || head) && forms.length ? `<div class="card">
       <div class="card-head"><h2>${seeAll ? 'Overview – all staff' : 'Overview – my department'}</h2>
         <div class="btn-row"><input type="search" id="q" placeholder="Search…">
+          ${[...new Set(forms.map(f => f.branch).filter(Boolean))].length ? `<select id="gbr"><option value="">All branches</option>
+            ${[...new Set(forms.map(f => f.branch).filter(Boolean))].sort().map(b => `<option>${esc(b)}</option>`).join('')}</select>` : ''}
           <button class="btn" id="x-export">⬇ Export Excel</button>
           ${can('manageEvaluations') || head ? '<button class="btn" id="x-import">⬆ Import Excel</button>' : ''}
           ${can('manageEvaluations') || head ? '<button class="btn" id="remind">🔔 Send reminders</button>' : ''}</div></div>
@@ -108,7 +115,7 @@ export async function render(el, docId) {
         <tbody>${forms.map(f => {
           const ms = overview.filter(m => m.uid === f.uid);
           const done = ms.filter(m => ['submitted', 'approved'].includes(m.status)).length;
-          return `<tr data-search="${esc([f.staffName, f.department].join(' ').toLowerCase())}"><td><b>${esc(f.staffName)}</b><div class="muted small">${esc(f.department || '')}</div></td>
+          return `<tr data-br="${esc(f.branch || '')}" data-search="${esc([f.staffName, f.department, f.branch].join(' ').toLowerCase())}"><td><b>${esc(f.staffName)}</b><div class="muted small">${esc(f.department || '')}</div></td>
             ${months.map(mo => {
               const r = ms.find(m => m.key === mo.key), st = r?.status || 'none';
               const late = (!r || !['submitted', 'approved'].includes(st)) && monthRequired(mo, f, dueDay) && monthDueDate(mo, dueDay) < today;
@@ -136,13 +143,16 @@ export async function render(el, docId) {
     const [{ openReminderDialog }, { loadUsers }] = await Promise.all([import('../notifications.js'), import('./staff.js')]);
     openReminderDialog(forms, await loadUsers(), cycle);
   });
-  $('#q')?.addEventListener('input', e => {
-    const q = e.target.value.toLowerCase();
-    $$('#grid tbody tr').forEach(tr => tr.hidden = !tr.dataset.search.includes(q));
-  });
+  const gfilter = () => {
+    const q = ($('#q')?.value || '').toLowerCase(), br = $('#gbr')?.value || '';
+    $$('#grid tbody tr').forEach(tr => tr.hidden = !tr.dataset.search.includes(q) || (br && tr.dataset.br !== br));
+  };
+  $('#q')?.addEventListener('input', gfilter);
+  $('#gbr')?.addEventListener('input', gfilter);
 }
 
 function ytdTable(kpis, months) {
+  kpis = kpis.filter(k => k.monthly !== false);
   if (!kpis.length) return '';
   return `<h3 class="sub-h">Year to date (submitted & approved months)</h3>
     <div class="table-wrap"><table class="table table-compact"><thead><tr><th>Indicator</th><th class="num">Yearly target</th>
@@ -173,7 +183,7 @@ async function renderForm(el, id) {
       id, year, uid, key, period: mo.period, month: mo.month, calYear: mo.calYear, label: mo.label,
       staffName: state.profile.name, department: state.profile.department || '',
       evaluatorUid: ev.evaluatorUid || '', evaluatorName: ev.evaluatorName || '', deptHeadUid: ev.deptHeadUid || '',
-      kpis: (ev.kpis || []).map(({ id, title, unit, target, higherIsBetter, agg }) => ({ id, title, unit: unit || '', target, higherIsBetter: higherIsBetter !== false, agg: agg || defaultAgg({ unit }) })),
+      kpis: monthlyKpis(ev.kpis),
       actuals: {}, note: '', status: 'new'
     };
   }
@@ -187,14 +197,15 @@ async function renderForm(el, id) {
     <div class="page-head no-print"><a href="#/monthly" class="link">← Back to monthly KPI</a>
       <button class="btn" onclick="window.print()">🖨 Print / PDF</button></div>
     <article class="card form-doc">
-      <header class="form-header"><div><div class="school">${esc(m.staffName)}${m.department ? ' · ' + esc(m.department) : ''}</div>
-        <h1>Monthly KPI report – ${esc(m.label)}</h1></div><div>${mBadge(m.status === 'new' ? 'none' : m.status)}</div></header>
+      <div class="form-header">${printHeader(`Monthly KPI report – ${m.label}`, `${esc(m.staffName)}${m.department ? ' · ' + esc(m.department) : ''}`)}
+        <div>${mBadge(m.status === 'new' ? 'none' : m.status)}</div></div>
       ${due ? `<p class="muted small"><span>Due</span>: ${fmtDate(due)} · <span>Reviewer</span>: ${esc(m.evaluatorName || (m.evaluatorUid ? '' : 'HR admin'))}</p>` : ''}
       ${m.status === 'returned' && m.reviewerComment ? `<p class="note err-note"><b>Returned</b>: ${esc(m.reviewerComment)}</p>` : ''}
       ${canEdit ? '<p class="note no-print">Enter this month\'s result for each KPI (only this month, not the year total), then click <b>Submit</b>.</p>' : ''}
       <div class="table-wrap"><table class="table form-table">
-        <thead><tr><th>#</th><th>Indicator</th><th class="num">Yearly target</th><th>Yearly total from months</th><th class="num">This month</th></tr></thead>
-        <tbody>${m.kpis.map((k, i) => `<tr><td>${i + 1}</td><td>${esc(k.title)}</td>
+        <thead><tr><th>#</th><th>Indicator</th><th class="num">Monthly target</th><th class="num">Yearly target</th><th>Yearly total from months</th><th class="num">This month</th></tr></thead>
+        <tbody>${m.kpis.filter(k => k.monthly !== false).map((k, i) => `<tr><td>${i + 1}</td><td>${esc(k.title)}</td>
+          <td class="num nowrap">${k.monthlyTarget ? `${k.higherIsBetter === false ? '≤ ' : ''}${esc(k.monthlyTarget)} ${esc(k.unit)}` : '–'}</td>
           <td class="num nowrap">${k.higherIsBetter === false ? '≤ ' : ''}${esc(k.target)} ${esc(k.unit)}</td>
           <td class="small">${esc(AGG[defaultAgg(k)])}</td>
           <td class="num">${canEdit ? `<input class="w-num" data-k="${esc(k.id)}" inputmode="decimal" value="${esc(m.actuals?.[k.id] ?? '')}">` : esc(m.actuals?.[k.id] ?? '–')}
@@ -205,6 +216,7 @@ async function renderForm(el, id) {
       ${canReview ? `<label>Reviewer comment<textarea id="rc" rows="2"></textarea></label>`
         : m.reviewerComment && m.status !== 'returned' ? `<p class="muted"><span>Reviewer comment</span>: ${esc(m.reviewerComment)}</p>` : ''}
       ${m.reviewedAt ? `<p class="muted small">${esc(MSTATUS[m.status]?.label || '')} · ${esc(m.reviewedByName || '')} · ${fmtDate(m.reviewedAt)}</p>` : ''}
+      ${printFooter()}
     </article>
     <div class="action-bar no-print">
       ${canEdit ? '<button class="btn" id="save">Save draft</button><button class="btn btn-primary" id="submit">Submit</button>' : ''}
@@ -216,7 +228,7 @@ async function renderForm(el, id) {
   const save = async status => {
     const actuals = collect(), note = $('#note').value.trim();
     if (status === 'submitted') {
-      const missing = m.kpis.filter(k => actuals[k.id] === undefined);
+      const missing = m.kpis.filter(k => k.monthly !== false && actuals[k.id] === undefined);
       if (missing.length) return toast(`Please fill in every KPI (${missing.length} missing).`, 'err');
       const bad = Object.values(actuals).filter(v => isNaN(parseFloat(v)));
       if (bad.length) return toast('Results must be numbers.', 'err');
