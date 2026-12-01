@@ -921,3 +921,24 @@ KM_PATTERNS.unshift(
   [/^An extension can be at most (\d+) month\(s\)\.?$/, n => `ការបន្តអាចមានរយៈពេលច្រើនបំផុត ${N(n)} ខែ`],
   [/^The ratings do not meet the pass rule\. (.+)$/, r => `ពិន្ទុមិនបំពេញតាមវិធានជាប់។ ${tr(r)}`]
 );
+
+// ---- Telegram notifications
+Object.assign(KM, {
+  'Telegram notifications': 'ការជូនដំណឹងតាម Telegram', 'How to set up': 'របៀបរៀបចំ', 'On': 'បើក', 'Off': 'បិទ',
+  'In Telegram, open': 'ក្នុង Telegram សូមបើក', 'send': 'ផ្ញើ', 'and follow the steps. Copy the': 'ហើយធ្វើតាមជំហាន។ ចម្លង', 'bot token': 'លេខកូដបូត (bot token)', 'it gives you': 'ដែលវាផ្តល់ឱ្យ',
+  'Add the bot to your staff group (and make it an admin if the group only lets admins post)': 'បន្ថែមបូតទៅក្រុមបុគ្គលិក (ហើយដាក់វាជាអ្នកគ្រប់គ្រង ប្រសិនបើក្រុមអនុញ្ញាតតែអ្នកគ្រប់គ្រងផ្ញើសារ)',
+  'Send any message in the group, then click': 'ផ្ញើសារណាមួយក្នុងក្រុម រួចចុច', 'below and choose your group': 'ខាងក្រោម ហើយជ្រើសរើសក្រុមរបស់អ្នក',
+  'Tick the events to announce, save, and click': 'ធីកព្រឹត្តិការណ៍ដែលចង់ប្រកាស រក្សាទុក ហើយចុច',
+  'Only HR, managers, heads and evaluators can read the bot token. Events done by other staff are sent the next time one of them has the HR system open':
+    'មានតែធនធានមនុស្ស អ្នកគ្រប់គ្រង ប្រធានផ្នែក និងអ្នកវាយតម្លៃប៉ុណ្ណោះ ដែលអាចមើលលេខកូដបូត។ ព្រឹត្តិការណ៍ដែលធ្វើដោយបុគ្គលិកផ្សេងទៀត នឹងត្រូវផ្ញើនៅពេលពួកគាត់ណាម្នាក់បើកប្រព័ន្ធ',
+  'Send notifications to Telegram': 'ផ្ញើការជូនដំណឹងទៅ Telegram', 'Bot token': 'លេខកូដបូត', 'Show': 'បង្ហាញ',
+  'Group chat ID': 'លេខសម្គាល់ក្រុម (Chat ID)', 'Find group chat ID': 'ស្វែងរកលេខសម្គាល់ក្រុម', 'Topic ID': 'លេខសម្គាល់ប្រធានបទ (Topic ID)',
+  '(optional, for groups with topics)': '(ស្រេចចិត្ត សម្រាប់ក្រុមដែលមានប្រធានបទ)', 'Message language': 'ភាសាសារ', 'Link in messages': 'តំណក្នុងសារ',
+  'Send a message when': 'ផ្ញើសារនៅពេល', 'New staff': 'បុគ្គលិកថ្មី', 'Staff resigned': 'បុគ្គលិកលាលែង',
+  'Probation (started, review sent to HR, HR decision)': 'ការសាកល្បង (ចាប់ផ្តើម ផ្ញើការពិនិត្យទៅធនធានមនុស្ស ការសម្រេចរបស់ធនធានមនុស្ស)',
+  'Evaluation (forms generated, self-assessment, completed, acknowledged)': 'ការវាយតម្លៃ (បង្កើតទម្រង់ វាយតម្លៃខ្លួនឯង បញ្ចប់ ទទួលស្គាល់)',
+  'Send test message': 'ផ្ញើសារសាកល្បង', 'Save Telegram settings': 'រក្សាទុកការកំណត់ Telegram', 'Telegram settings saved': 'បានរក្សាទុកការកំណត់ Telegram',
+  'Enter the bot token first': 'សូមបញ្ចូលលេខកូដបូតជាមុនសិន', 'Enter the bot token and group chat ID first': 'សូមបញ្ចូលលេខកូដបូត និងលេខសម្គាល់ក្រុមជាមុនសិន',
+  'Test message sent. Check your Telegram group': 'បានផ្ញើសារសាកល្បង។ សូមពិនិត្យក្រុម Telegram របស់អ្នក', 'Click your group': 'ចុចលើក្រុមរបស់អ្នក',
+  'No group found. Add the bot to the group, send a message there, then try again': 'រកមិនឃើញក្រុម។ សូមបន្ថែមបូតទៅក្រុម ផ្ញើសារនៅទីនោះ រួចព្យាយាមម្តងទៀត'
+});

@@ -27,6 +27,11 @@ service cloud.firestore {
       return isActive() && (me().role == 'admin'
         || (exists(rolePath(me().role)) && get(rolePath(me().role)).data.permissions.get(p, false) == true));
     }
+    // People whose browsers may read the Telegram bot token and send messages.
+    function tgSender() {
+      return can('manageSettings') || can('manageStaff') || can('manageProbation') || can('manageEvaluations')
+        || can('manageDeptEvaluations') || can('reviewAssigned');
+    }
     // Who may give role r to someone: role managers, and only an HR Admin can make someone HR Admin.
     function canAssign(r) {
       return can('manageRoles') && (r == 'admin' ? isAdmin() : (r == 'staff' || exists(rolePath(r))));
@@ -85,9 +90,19 @@ service cloud.firestore {
 
     // School settings (name, logo, report layout). Readable before sign-in so the login page shows the logo.
     match /settings/{id} {
-      allow get: if id == 'school' || (id == 'probation' && isActive());
+      allow get: if id == 'school' || (id == 'probation' && isActive()) || (id == 'telegram' && tgSender());
       allow write: if (id == 'school' && can('manageSettings'))
-        || (id == 'probation' && can('manageProbation'));
+        || (id == 'probation' && can('manageProbation'))
+        || (id == 'telegram' && can('manageSettings'));
+    }
+
+    // Telegram messages queued by staff who cannot read the bot token; sent by the next HR / manager browser.
+    match /telegramOutbox/{id} {
+      allow create: if isActive() && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['event', 'type', 'data', 'link', 'fromUid', 'createdAt'])
+        && request.resource.data.type in ['evalSelf', 'evalAck', 'evalCompleted', 'probationRequested', 'newStaff', 'newStaffBatch', 'resigned', 'probationStarted', 'probationDecision', 'evalGenerated'];
+      allow read, delete: if tgSender();
+      allow update: if tgSender() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claimedBy', 'claimedAt']);
     }
 
     // Branches / campuses

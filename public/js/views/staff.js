@@ -7,6 +7,7 @@ import { POSITIONS, NATIONALITIES } from '../defaults.js';
 import { loadDepartments } from './departments.js';
 import { loadBranches } from './branches.js';
 import { startProbation, addMonths, closeProbationsFor } from './probation.js';
+import { notifyTelegram } from '../telegram.js';
 
 export const RESIGN_REASONS = ['Personal reasons', 'Better job opportunity', 'Relocation / moving away', 'Further study', 'Health reasons', 'Family reasons', 'End of contract', 'Retirement', 'Other'];
 const FORMER = ['resigned', 'probation_failed'];
@@ -169,6 +170,7 @@ function editStaff(u, users, depts, done, branchNames = []) {
         const uid = await createLoginForStaff(loginEmail, f.get('password'));
         await setDoc(doc(db, 'users', uid), { ...data, email, loginEmail, loginId, createdAt: serverTimestamp() });
         if (wantProbation) await startProbation(uid, data, { startDate: data.startDate || new Date().toISOString().slice(0, 10), endDate: probationEnd });
+        notifyTelegram('newStaff', 'newStaff', { name: data.name, position: data.position, department: data.department, branch: data.branch, startDate: data.startDate, probationEnd: wantProbation ? probationEnd : '' }, '#/staff');
         if (loginId) { toast(`Saved. ${data.name} signs in with Employee ID "${data.employeeId}" and the temporary password.`); return done(); }
       }
       toast('Staff saved.'); done();
@@ -207,6 +209,7 @@ function resignDialog(u, done) {
         await updateDoc(doc(db, 'users', u.id), { ...data, employmentStatus: 'resigned', statusBeforeResign: u.employmentStatus || 'fulltime',
           ...(f.get('deactivate') === 'on' ? { active: false } : {}), updatedAt: serverTimestamp() });
         await closeProbationsFor(u.id).catch(e => console.warn(e));
+        notifyTelegram('resigned', 'resigned', { name: u.name, position: u.position || '', department: u.department || '', lastWorkingDay: data.lastWorkingDay, reason: data.resignReason }, '#/staff');
       } catch (e) { toast(errMsg(e), 'err'); return false; }
       toast(`${u.name} is recorded as resigned.`); done();
     }

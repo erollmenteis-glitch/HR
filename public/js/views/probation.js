@@ -6,6 +6,7 @@ import { state, can, school } from '../state.js';
 import { $, $$, esc, toast, confirmBox, openModal, fmtDate, errMsg } from '../ui.js';
 import { SCALE } from '../scoring.js';
 import { printHeader, printFooter } from './settings.js';
+import { notifyTelegram } from '../telegram.js';
 
 export const PROB_STATUS = {
   in_probation: { label: 'On probation', cls: 'b-gray' },
@@ -223,7 +224,9 @@ async function startDialog(list, done) {
     onSubmit: async fd => {
       const u = users.find(x => x.id === fd.get('uid'));
       if (fd.get('end') <= fd.get('start')) { toast('The end date must be after the start date.', 'err'); return false; }
-      await startProbation(u.id, u, { startDate: fd.get('start'), endDate: fd.get('end') });
+      const pref = await startProbation(u.id, u, { startDate: fd.get('start'), endDate: fd.get('end') });
+      const pd = (await getDoc(pref)).data();
+      notifyTelegram('probation', 'probationStarted', { name: u.name, department: u.department || '', startDate: fd.get('start'), endDate: fd.get('end'), reviewer: pd?.reviewerName || 'HR' }, `#/probation/${pref.id}`);
       await updateDoc(doc(db, 'users', u.id), { employmentStatus: 'probation', probationEnd: fd.get('end'), updatedAt: serverTimestamp() });
       toast('Probation started.'); done();
     }
@@ -351,6 +354,7 @@ async function renderOne(el, id) {
     if (!await confirmBox('Submit this probation review to HR for a decision?')) return;
     try {
       await updateDoc(ref, { ...c, status: 'requested', requestedAt: serverTimestamp(), requestedBy: me, requestedByName: state.profile.name, updatedAt: serverTimestamp() });
+      notifyTelegram('probation', 'probationRequested', { name: p.staffName, reviewer: state.profile.name, recommendation: c.recommendation, average: c.review.average }, `#/probation/${id}`);
       toast('Sent to HR for a decision.'); location.hash = '#/probation';
     } catch (e) { toast(errMsg(e), 'err'); }
   });
@@ -384,6 +388,8 @@ async function renderOne(el, id) {
         await updateDoc(doc(db, 'users', p.uid), { probationEnd: p.extendTo, updatedAt: serverTimestamp() });
         await notify(p.uid, 'Probation extended', `Your probation has been extended until ${fmtDate(p.extendTo)}.`, `#/probation/${id}`);
       }
+      notifyTelegram('probation', 'probationDecision', { name: p.staffName, department: p.department || '', result: rec === 'pass' ? 'passed' : rec === 'fail' ? 'failed' : 'extended',
+        date: rec === 'pass' ? ($('#effective')?.value || p.endDate) : rec === 'extend' ? p.extendTo : '' }, `#/probation/${id}`);
       if (p.reviewerUid && p.reviewerUid !== me) await notify(p.reviewerUid, 'Probation decision', `HR decision for ${p.staffName}: ${RECOMMEND[rec]}.`, `#/probation/${id}`);
       toast(rec === 'pass' ? `${p.staffName} is now full-time staff.` : 'Decision saved.');
       renderOne(el, id);

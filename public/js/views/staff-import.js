@@ -8,6 +8,7 @@ import { POSITIONS, NATIONALITIES } from '../defaults.js';
 import { ensureDepartments } from './departments.js';
 import { ensureBranches } from './branches.js';
 import { startProbation, addMonths } from './probation.js';
+import { notifyTelegram } from '../telegram.js';
 
 let xlsxPromise;
 export function loadXLSX() {
@@ -347,6 +348,8 @@ async function runImport(rows, users, depts, form, branches = []) {
     }
     tick();
   }
+  { const added = results.filter(x => x.ok && x.msg === 'Created').map(x => x.r.name);
+    if (added.length) notifyTelegram('newStaff', 'newStaffBatch', { count: added.length, names: added.slice(0, 30) }, '#/staff'); }
   // Pass 2: link evaluators (they may have been created in pass 1).
   for (const res of results) {
     const r = res.r;

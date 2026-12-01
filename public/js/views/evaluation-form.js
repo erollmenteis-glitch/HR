@@ -8,6 +8,7 @@ import { loadMonthsFor } from './monthly.js';
 import { statusBadge } from './evaluations.js';
 import { loadUsers } from './staff.js';
 import { openIndicatorEditor } from './setup.js';
+import { notifyTelegram } from '../telegram.js';
 
 const scoreSelect = (part, group, key, value, enabled) => `
   <select class="score" data-part="${part}" data-group="${group}" data-key="${esc(key)}" ${enabled ? '' : 'disabled'}>
@@ -226,6 +227,7 @@ export async function render(el, id) {
     if (miss.length) return warnMissing(miss);
     if (!await confirmBox('Submit your self-assessment? You will not be able to edit it afterwards.')) return;
     await updateDoc(ref, { self: data, status: 'self_submitted', submittedAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    notifyTelegram('evaluation', 'evalSelf', { name: ev.staffName, year: ev.year, evaluator: ev.evaluatorName || '' }, `#/evaluation/${id}`);
     toast('Self-assessment submitted to your evaluator.'); reload();
   });
   $('#save-review')?.addEventListener('click', async () => {
@@ -238,12 +240,15 @@ export async function render(el, id) {
     const miss = missing('review', data);
     if (miss.length) return warnMissing(miss);
     if (!await confirmBox('Complete this evaluation? The employee will be able to see the result.')) return;
-    await updateDoc(ref, { review: data, scores: computeScores(ev, data), status: 'evaluated', evaluatedAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    const sc = computeScores(ev, data);
+    await updateDoc(ref, { review: data, scores: sc, status: 'evaluated', evaluatedAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    notifyTelegram('evaluation', 'evalCompleted', { name: ev.staffName, year: ev.year, evaluator: state.profile.name, total: sc?.total ?? null, grade: sc?.grade || '' }, `#/evaluation/${id}`);
     toast('Evaluation completed.'); reload();
   });
   $('#ack')?.addEventListener('click', async () => {
     if (!await confirmBox('Confirm that you have read and acknowledged this evaluation result.')) return;
     await updateDoc(ref, { status: 'acknowledged', ackComment: $('#ack-comment').value.trim(), acknowledgedAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    notifyTelegram('evaluation', 'evalAck', { name: ev.staffName, year: ev.year }, `#/evaluation/${id}`);
     toast('Thank you – evaluation acknowledged.'); reload();
   });
 

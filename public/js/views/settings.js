@@ -102,7 +102,9 @@ export async function render(el) {
       </div>
       <div class="action-bar"><button class="btn" type="button" id="preview">Preview printed header</button><button class="btn btn-primary" type="submit">Save settings</button></div>
     </form>
-    <div class="card" id="pv" hidden></div>`;
+    <div class="card" id="pv" hidden></div>
+    <div id="tg-card" class="tg-card"></div>`;
+  import('../telegram.js').then(m => m.renderTelegramSettings($('#tg-card')));
 
   const showLogo = () => { $('#logo-box').innerHTML = logo ? `<img src="${esc(logo)}" alt="Logo">` : '<span class="muted">No logo – 🏫 is shown</span>'; $('#logo-rm').hidden = !logo; };
   showLogo();

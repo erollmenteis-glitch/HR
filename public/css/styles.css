@@ -308,3 +308,11 @@ body.no-scroll { overflow: hidden; }
 .rule-line.bad { background: var(--red-l); color: var(--red); }
 .rec-options { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
 .rec:has(input:disabled) { opacity: .5; }
+
+/* Telegram settings */
+.tg-card { margin-top: 16px; }
+.input-row { display: flex; gap: 6px; align-items: center; }
+.input-row input { flex: 1; }
+.tg-events { border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; display: grid; gap: 6px; }
+.tg-events legend { font-size: .88rem; font-weight: 600; padding: 0 4px; }
+.tg-help ol { margin: 8px 0; padding-left: 20px; line-height: 1.7; }

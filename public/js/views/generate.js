@@ -8,6 +8,7 @@ import { loadUsers } from './staff.js';
 import { loadDepartments } from './departments.js';
 import { loadBranches } from './branches.js';
 import { competenciesFor } from '../defaults.js';
+import { notifyTelegram } from '../telegram.js';
 
 export const evalId = (year, uid) => `${year}_${uid}`;
 const same = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
@@ -89,6 +90,10 @@ export async function openGenerateDialog(year, cycle, existing, done) {
         });
         created++;
       } catch (e) { failed.push(`${u.name} (${errMsg(e)})`); }
+    }
+    if (created) {
+      const dn = new FormData(m.form).get('dept'); notifyTelegram('evaluation', 'evalGenerated', { count: created, year,
+        scope: dn === '*' ? 'Whole school' : (depts.find(x => x.id === dn)?.name || '') }, '#/evaluations');
     }
     toast(`${created} form(s) created.` + (skipped.length ? ` No matching KPI template for: ${skipped.join(', ')}.` : '')
       + (failed.length ? ` Not created: ${failed.join(', ')}` : ''), skipped.length || failed.length ? 'err' : 'ok');

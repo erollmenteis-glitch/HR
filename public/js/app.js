@@ -82,6 +82,7 @@ onAuthStateChanged(auth, async user => {
     state.profile = { id: snap.id, ...snap.data() };
     await loadRoles();
     renderShell();
+    import('./telegram.js').then(m => m.startTelegramOutbox()).catch(e => console.warn(e));
   } catch (e) {
     console.error(e);
     renderBlocked(errMsg(e));
