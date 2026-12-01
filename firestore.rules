@@ -78,7 +78,7 @@ service cloud.firestore {
         || (can('manageSettings') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['branch', 'updatedAt']))
         || (can('manageDepartments') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['department', 'updatedAt']))
         || (isActive() && request.auth.uid == uid
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phone', 'updatedAt']));
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phone', 'updatedAt', 'termsAcceptedVersion', 'termsAcceptedAt', 'orientationViewed']));
       allow delete: if can('manageStaff') && notAdminTarget();
     }
 
@@ -90,10 +90,10 @@ service cloud.firestore {
 
     // School settings (name, logo, report layout). Readable before sign-in so the login page shows the logo.
     match /settings/{id} {
-      allow get: if id == 'school' || (id == 'probation' && isActive()) || (id == 'telegram' && tgSender());
+      allow get: if id == 'school' || (id in ['probation', 'terms'] && isActive()) || (id == 'telegram' && tgSender());
       allow write: if (id == 'school' && can('manageSettings'))
         || (id == 'probation' && can('manageProbation'))
-        || (id == 'telegram' && can('manageSettings'));
+        || (id in ['telegram', 'terms'] && can('manageSettings'));
     }
 
     // Telegram messages queued by staff who cannot read the bot token; sent by the next HR / manager browser.

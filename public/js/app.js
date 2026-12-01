@@ -81,6 +81,8 @@ onAuthStateChanged(auth, async user => {
     }
     state.profile = { id: snap.id, ...snap.data() };
     await loadRoles();
+    await (await import('./terms.js')).termsGate();
+    if (state.profile?.id !== user.uid) return; // signed out on the terms page
     renderShell();
     import('./telegram.js').then(m => m.startTelegramOutbox()).catch(e => console.warn(e));
   } catch (e) {

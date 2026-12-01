@@ -54,6 +54,7 @@ export const DEFAULT_TEMPLATES = [
 }));
 
 export const DOC_CATEGORIES = {
+  orientation: 'Staff orientation',
   contract: 'Employment contract',
   id: 'ID card / Passport',
   license: 'Teaching license',

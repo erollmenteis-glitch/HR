@@ -4,6 +4,8 @@ import { $, esc, toast, fmtDate, errMsg } from '../ui.js';
 
 export async function render(el) {
   const p = state.profile;
+  const { profileTermsLine, showTerms } = await import('../terms.js');
+  const termsLine = await profileTermsLine(p);
   el.innerHTML = `
     <h1>My Profile</h1>
     <div class="grid-2">
@@ -21,6 +23,7 @@ export async function render(el) {
         <div><dt>Employment status</dt><dd>${p.employmentStatus === 'probation' ? `<span>On probation until</span> ${fmtDate(p.probationEnd)}`
           : p.employmentStatus === 'probation_failed' ? '<span>Not passed</span>'
           : p.employmentStatus === 'resigned' ? `<span>Resigned</span> – <span>last working day</span> ${fmtDate(p.lastWorkingDay)}` : `<span>Full-time staff</span>${p.confirmedDate ? ` (<span>since</span> ${fmtDate(p.confirmedDate)})` : ''}`}</dd></div>
+        ${termsLine}
       </dl><p class="muted small">To change other details, please contact HR.</p></div>
       <div class="stack">
         <form class="card stack" id="phone-form"><h2>Contact</h2>
@@ -31,6 +34,7 @@ export async function render(el) {
           <button class="btn btn-primary">Update password</button></form>
       </div>
     </div>`;
+  $('#view-terms')?.addEventListener('click', showTerms);
   $('#phone-form').onsubmit = async e => {
     e.preventDefault();
     const phone = new FormData(e.target).get('phone').trim();

@@ -942,3 +942,26 @@ Object.assign(KM, {
   'Test message sent. Check your Telegram group': 'បានផ្ញើសារសាកល្បង។ សូមពិនិត្យក្រុម Telegram របស់អ្នក', 'Click your group': 'ចុចលើក្រុមរបស់អ្នក',
   'No group found. Add the bot to the group, send a message there, then try again': 'រកមិនឃើញក្រុម។ សូមបន្ថែមបូតទៅក្រុម ផ្ញើសារនៅទីនោះ រួចព្យាយាមម្តងទៀត'
 });
+
+// ---- Terms & conditions / staff orientation
+Object.assign(KM, {
+  'Terms and conditions': 'លក្ខខណ្ឌ និងកិច្ចព្រមព្រៀង', 'Staff orientation': 'ឯកសារណែនាំបុគ្គលិកថ្មី',
+  'The terms and conditions have been updated. Please read and accept them again to continue': 'លក្ខខណ្ឌត្រូវបានកែប្រែ។ សូមអាន និងយល់ព្រមម្តងទៀតដើម្បីបន្ត',
+  'Welcome,': 'សូមស្វាគមន៍', 'Before you start, please read the staff orientation and accept the terms and conditions': 'មុននឹងចាប់ផ្តើម សូមអានឯកសារណែនាំបុគ្គលិក និងយល់ព្រមលើលក្ខខណ្ឌ',
+  'Open each file to continue. ✓ shows the files you have opened': 'សូមបើកឯកសារនីមួយៗដើម្បីបន្ត។ ✓ បង្ហាញឯកសារដែលអ្នកបានបើករួច',
+  'I have read the staff orientation and I agree to the terms and conditions': 'ខ្ញុំបានអានឯកសារណែនាំបុគ្គលិក ហើយយល់ព្រមលើលក្ខខណ្ឌ និងកិច្ចព្រមព្រៀង',
+  'Accept and continue': 'យល់ព្រម និងបន្ត', 'Thank you. Welcome to the HR system': 'អរគុណ។ សូមស្វាគមន៍មកកាន់ប្រព័ន្ធធនធានមនុស្ស',
+  'Accepted': 'បានយល់ព្រម', 'Not accepted yet': 'មិនទាន់យល់ព្រម', 'View': 'មើល', 'Close': 'បិទ',
+  'Terms and conditions & staff orientation': 'លក្ខខណ្ឌ និងឯកសារណែនាំបុគ្គលិក', 'version': 'កំណែ',
+  'When this is on, every staff member must open the orientation files and accept the terms the first time they sign in': 'ពេលបើកមុខងារនេះ បុគ្គលិកគ្រប់រូបត្រូវបើកឯកសារណែនាំ និងយល់ព្រមលើលក្ខខណ្ឌ នៅពេលចូលប្រព័ន្ធលើកដំបូង',
+  'Ask staff to accept the terms and conditions at sign-in': 'ស្នើឱ្យបុគ្គលិកយល់ព្រមលើលក្ខខណ្ឌ នៅពេលចូលប្រព័ន្ធ',
+  'Terms and conditions text': 'អត្ថបទលក្ខខណ្ឌ', 'Staff orientation files': 'ឯកសារណែនាំបុគ្គលិក', 'school-wide files in': 'ឯកសារទូទាំងសាលាក្នុង', 'with the category': 'ដែលមានប្រភេទ',
+  'No orientation file yet. Upload one in HR Documents: Owner "School-wide", Category "Staff orientation"': 'មិនទាន់មានឯកសារណែនាំ។ សូមបញ្ចូលក្នុង ឯកសារធនធានមនុស្ស៖ ម្ចាស់ "ទូទាំងសាលា" ប្រភេទ "ឯកសារណែនាំបុគ្គលិកថ្មី"',
+  'Staff must open every orientation file before accepting': 'បុគ្គលិកត្រូវបើកឯកសារណែនាំទាំងអស់ មុនពេលយល់ព្រម',
+  'active staff have accepted': 'បុគ្គលិកសកម្មបានយល់ព្រម', 'not yet': 'មិនទាន់', 'Not yet': 'មិនទាន់',
+  'Ask everyone to accept again': 'ស្នើឱ្យគ្រប់គ្នាយល់ព្រមម្តងទៀត', 'Use after changing the terms': 'ប្រើបន្ទាប់ពីកែប្រែលក្ខខណ្ឌ', 'Preview': 'មើលជាមុន', 'Save terms': 'រក្សាទុកលក្ខខណ្ឌ',
+  'Terms saved': 'បានរក្សាទុកលក្ខខណ្ឌ', 'Please write the terms and conditions': 'សូមសរសេរលក្ខខណ្ឌ',
+  'Everyone will be asked to accept the terms again at their next sign-in': 'គ្រប់គ្នានឹងត្រូវស្នើឱ្យយល់ព្រមលើលក្ខខណ្ឌម្តងទៀត នៅពេលចូលប្រព័ន្ធលើកក្រោយ',
+  'Ask every staff member to read and accept the terms again at their next sign-in': 'ស្នើឱ្យបុគ្គលិកគ្រប់រូបអាន និងយល់ព្រមលើលក្ខខណ្ឌម្តងទៀត នៅពេលចូលប្រព័ន្ធលើកក្រោយ'
+});
+KM_PATTERNS.unshift([/^Please open: (.+)$/, f => `សូមបើក៖ ${f}`]);
