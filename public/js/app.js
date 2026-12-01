@@ -1,6 +1,6 @@
 import {
   auth, db, useEmulators, onAuthStateChanged, signInWithEmailAndPassword, signOut,
-  createUserWithEmailAndPassword, sendPasswordResetEmail, doc, getDoc, getDocs, setDoc, collection, writeBatch, serverTimestamp
+  createUserWithEmailAndPassword, sendPasswordResetEmail, loginEmailFor, doc, getDoc, getDocs, setDoc, collection, writeBatch, serverTimestamp
 } from './firebase.js';
 import { SCHOOL } from './firebase-config.js';
 import { state, can, roleName, yearOptions, BUILTIN_ROLES } from './state.js';
@@ -100,7 +100,7 @@ async function renderLogin() {
           </form>` : `
           <h2>Sign in</h2>
           <form id="login-form" class="stack">
-            <label>Email<input name="email" type="email" required autocomplete="username"></label>
+            <label>Email or Employee ID<input name="email" required autocomplete="username" autocapitalize="none" spellcheck="false"></label>
             <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
             <button class="btn btn-primary" type="submit">Sign in</button>
             <button class="link" type="button" id="forgot">Forgot password?</button>
@@ -111,12 +111,13 @@ async function renderLogin() {
   $('#login-form')?.addEventListener('submit', async e => {
     e.preventDefault();
     const f = new FormData(e.target);
-    try { await signInWithEmailAndPassword(auth, f.get('email').trim(), f.get('password')); }
+    try { await signInWithEmailAndPassword(auth, loginEmailFor(f.get('email')), f.get('password')); }
     catch (err) { toast(errMsg(err), 'err'); }
   });
   $('#forgot')?.addEventListener('click', async () => {
     const email = $('#login-form [name=email]').value.trim();
     if (!email) return toast('Enter your email first.', 'err');
+    if (!email.includes('@')) return toast('Staff who sign in with an Employee ID cannot reset the password by email. Please ask HR.', 'err');
     try { await sendPasswordResetEmail(auth, email); toast('Password reset email sent.'); }
     catch (err) { toast(errMsg(err), 'err'); }
   });

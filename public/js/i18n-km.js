@@ -679,3 +679,53 @@ KM_PATTERNS.unshift(
 );
 // Generic "Label (n)" – keep last so the specific patterns above win.
 KM_PATTERNS.push([/^(.+) \((\d+)\)$/, (a, n) => KM[a] ? `${KM[a]} (${N(n)})` : null]);
+
+// ======================================================================================
+// Sign-in with Employee ID (email optional) & monthly KPI Excel import/export
+// ======================================================================================
+Object.assign(KM, {
+  'Email or Employee ID': 'អ៊ីមែល ឬលេខសម្គាល់បុគ្គលិក',
+  'Staff who sign in with an Employee ID cannot reset the password by email. Please ask HR': 'បុគ្គលិកដែលចូលប្រព័ន្ធដោយលេខសម្គាល់បុគ្គលិក មិនអាចកំណត់ពាក្យសម្ងាត់ឡើងវិញតាមអ៊ីមែលបានទេ។ សូមសួរផ្នែកធនធានមនុស្ស',
+  'Signs in with Employee ID': 'ចូលប្រព័ន្ធដោយលេខសម្គាល់បុគ្គលិក',
+  'Sign in with': 'ចូលប្រព័ន្ធដោយ',
+  'Leave empty to sign in with Employee ID': 'ទុកទទេ ដើម្បីចូលប្រព័ន្ធដោយលេខសម្គាល់បុគ្គលិក',
+  'Enter an email, or an Employee ID so the person can sign in with it': 'សូមបញ្ចូលអ៊ីមែល ឬលេខសម្គាល់បុគ្គលិក ដើម្បីឱ្យគាត់អាចចូលប្រព័ន្ធបាន',
+  'This Employee ID is already used by another staff member': 'លេខសម្គាល់បុគ្គលិកនេះត្រូវបានប្រើដោយបុគ្គលិកផ្សេងរួចហើយ',
+  'Email or Employee ID is required': 'ត្រូវការអ៊ីមែល ឬលេខសម្គាល់បុគ្គលិក',
+  'Appears twice in the file (same email or Employee ID)': 'លេចឡើងពីរដងក្នុងឯកសារ (អ៊ីមែល ឬលេខសម្គាល់ដូចគ្នា)',
+  'No email – signs in with Employee ID': 'គ្មានអ៊ីមែល – ចូលប្រព័ន្ធដោយលេខសម្គាល់បុគ្គលិក',
+  'Use the template so the columns match. Existing staff (same email or Employee ID) are updated; new staff get a login. Email is optional – without it, the person signs in with their Employee ID':
+    'សូមប្រើគំរូដើម្បីឱ្យជួរឈរត្រូវគ្នា។ បុគ្គលិកដែលមានរួច (អ៊ីមែល ឬលេខសម្គាល់ដូចគ្នា) នឹងត្រូវធ្វើបច្ចុប្បន្នភាព បុគ្គលិកថ្មីនឹងទទួលបានគណនី។ អ៊ីមែលជាជម្រើស – បើគ្មាន គាត់ចូលប្រព័ន្ធដោយលេខសម្គាល់បុគ្គលិក',
+  'Give each new staff member their sign-in (email or Employee ID) and temporary password. They can change it in My Profile':
+    'សូមផ្តល់ព័ត៌មានចូលប្រព័ន្ធ (អ៊ីមែល ឬលេខសម្គាល់បុគ្គលិក) និងពាក្យសម្ងាត់បណ្តោះអាសន្នដល់បុគ្គលិកថ្មីម្នាក់ៗ។ ពួកគេអាចប្តូរវានៅក្នុង "ប្រវត្តិរូបរបស់ខ្ញុំ"',
+  'Export my monthly KPI': 'នាំចេញ KPI ប្រចាំខែរបស់ខ្ញុំ',
+  'Export monthly KPI to Excel': 'នាំចេញ KPI ប្រចាំខែទៅ Excel',
+  'All 12 months': 'ទាំង ១២ ខែ',
+  'Include empty rows for months not reported yet (to use the file as a fill-in template)': 'បញ្ចូលជួរទទេសម្រាប់ខែដែលមិនទាន់រាយការណ៍ (ដើម្បីប្រើឯកសារជាគំរូសម្រាប់បំពេញ)',
+  'One row per staff member, month and KPI. Fill in the "Value (this month)" column and import the file again on the Monthly KPI page':
+    'មួយជួរសម្រាប់បុគ្គលិក ខែ និង KPI នីមួយៗ។ សូមបំពេញជួរឈរ "Value (this month)" ហើយនាំចូលឯកសារវិញនៅទំព័រ KPI ប្រចាំខែ',
+  'Download Excel': 'ទាញយក Excel',
+  'Nothing to export': 'គ្មានអ្វីត្រូវនាំចេញទេ',
+  'Import monthly KPI from Excel': 'នាំចូល KPI ប្រចាំខែពី Excel',
+  'Use a file exported from this page (⬇ Export Excel). Staff are matched by Employee ID or email; KPIs by KPI ID':
+    'សូមប្រើឯកសារដែលបាននាំចេញពីទំព័រនេះ (⬇ នាំចេញ Excel)។ បុគ្គលិកត្រូវបានផ្គូផ្គងតាមលេខសម្គាល់ ឬអ៊ីមែល ហើយ KPI តាម KPI ID',
+  'Excel file': 'ឯកសារ Excel',
+  'Save the imported months as': 'រក្សាទុកខែដែលបាននាំចូលជា',
+  'Approved (results checked by HR / head of department)': 'បានអនុម័ត (លទ្ធផលបានពិនិត្យដោយធនធានមនុស្ស / ប្រធានផ្នែក)',
+  'Submitted – the evaluator still approves them': 'បានដាក់ស្នើ – អ្នកវាយតម្លៃនៅតែត្រូវអនុម័ត',
+  'Values': 'តម្លៃ',
+  'No yearly evaluation form for this year (or not in your department)': 'គ្មានទម្រង់វាយតម្លៃប្រចាំឆ្នាំសម្រាប់ឆ្នាំនេះ (ឬមិននៅក្នុងផ្នែករបស់អ្នក)',
+  'Already approved – values will be replaced': 'បានអនុម័តរួចហើយ – តម្លៃនឹងត្រូវជំនួស',
+  'Could not find the header row. Please use a file exported from the Monthly KPI page': 'រកមិនឃើញជួរចំណងជើង។ សូមប្រើឯកសារដែលបាននាំចេញពីទំព័រ KPI ប្រចាំខែ',
+  'The file needs the columns Employee ID or Email, Month code and Value': 'ឯកសារត្រូវមានជួរឈរ លេខសម្គាល់បុគ្គលិក ឬអ៊ីមែល លេខកូដខែ និងតម្លៃ'
+});
+KM_PATTERNS.unshift(
+  [/^Saved\. (.+) signs in with Employee ID "(.+)" and the temporary password\.?$/, (n, id) => `បានរក្សាទុក។ ${n} ចូលប្រព័ន្ធដោយលេខសម្គាល់បុគ្គលិក "${id}" និងពាក្យសម្ងាត់បណ្តោះអាសន្ន`],
+  [/^Import (\d+) monthly report\(s\)$/, n => `នាំចូលរបាយការណ៍ប្រចាំខែ ${N(n)}`],
+  [/^Staff not found \(row (\d+)\)$/, n => `រកមិនឃើញបុគ្គលិក (ជួរ ${n})`],
+  [/^Month "(.*)" is not in academic year (\d{4})$/, (m, y) => `ខែ "${m}" មិនស្ថិតក្នុងឆ្នាំសិក្សា ${y}`],
+  [/^Unknown KPI "(.*)" \(row (\d+)\)$/, (k, n) => `មិនស្គាល់ KPI "${k}" (ជួរ ${n})`],
+  [/^"(.*)" is not a number \(row (\d+)\)$/, (v, n) => `"${v}" មិនមែនជាលេខ (ជួរ ${n})`],
+  [/^(\d+) KPI\(s\) without a value$/, n => `KPI ${N(n)} គ្មានតម្លៃ`],
+  [/^ID: (.+)$/, id => `លេខសម្គាល់៖ ${id}`]
+);

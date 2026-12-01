@@ -133,13 +133,24 @@ service cloud.firestore {
       }
       allow read: if isActive() && (m().uid == request.auth.uid || reviewer()
         || can('manageEvaluations') || can('viewReports'));
-      allow create: if isActive() && request.resource.data.uid == request.auth.uid
+      // Excel import: HR for anyone, a head of department for staff of their own department.
+      function importer(n) {
+        return id == n.year + '_' + n.uid + '_' + n.key && exists(evPath(n.year, n.uid))
+          && (can('manageEvaluations')
+              || (can('manageDeptEvaluations') && n.deptHeadUid == request.auth.uid
+                  && get(evPath(n.year, n.uid)).data.get('deptHeadUid', '') == request.auth.uid));
+      }
+      allow create: if importer(request.resource.data) || isActive() && request.resource.data.uid == request.auth.uid
         && id == request.resource.data.year + '_' + request.auth.uid + '_' + request.resource.data.key
         && exists(evPath(request.resource.data.year, request.auth.uid))
         && request.resource.data.evaluatorUid == get(evPath(request.resource.data.year, request.auth.uid)).data.evaluatorUid
         && request.resource.data.deptHeadUid == get(evPath(request.resource.data.year, request.auth.uid)).data.get('deptHeadUid', '')
         && request.resource.data.status in ['draft', 'submitted'];
       allow update: if can('manageEvaluations')
+        // head of department imports results for their department
+        || (m().get('deptHeadUid', '') == request.auth.uid && can('manageDeptEvaluations') && m().uid != request.auth.uid
+            && changed().hasOnly(['actuals', 'note', 'status', 'updatedAt', 'submittedAt', 'reviewerComment', 'reviewedAt', 'reviewedBy', 'reviewedByName'])
+            && request.resource.data.status in ['submitted', 'approved'])
         || (isActive() && m().uid == request.auth.uid && m().status in ['draft', 'returned']
             && changed().hasOnly(['actuals', 'note', 'status', 'updatedAt', 'submittedAt'])
             && request.resource.data.status in ['draft', 'submitted'])

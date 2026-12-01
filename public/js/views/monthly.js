@@ -68,7 +68,7 @@ export async function render(el, docId) {
     <p class="muted"><span>Report your KPI results every month. Each month is due on day</span> <b>${esc(dueDay)}</b> <span>of the following month. Approved months are added up in your yearly evaluation.</span></p>
 
     <div class="card">
-      <h2>My monthly KPI</h2>
+      <div class="card-head"><h2>My monthly KPI</h2>${ev ? '<button class="btn btn-sm" id="x-mine">⬇ Export my monthly KPI</button>' : ''}</div>
       ${!ev ? '<p class="empty">Your monthly KPI form opens once your yearly evaluation form for this year has been generated.</p>' : `
       <div class="table-wrap"><table class="table" id="my-months">
         <thead><tr><th>Month</th><th>Due</th><th>Status</th><th>Updated</th><th></th></tr></thead>
@@ -100,6 +100,8 @@ export async function render(el, docId) {
     ${(seeAll || head) && forms.length ? `<div class="card">
       <div class="card-head"><h2>${seeAll ? 'Overview – all staff' : 'Overview – my department'}</h2>
         <div class="btn-row"><input type="search" id="q" placeholder="Search…">
+          <button class="btn" id="x-export">⬇ Export Excel</button>
+          ${can('manageEvaluations') || head ? '<button class="btn" id="x-import">⬆ Import Excel</button>' : ''}
           ${can('manageEvaluations') || head ? '<button class="btn" id="remind">🔔 Send reminders</button>' : ''}</div></div>
       <div class="table-wrap"><table class="table table-compact month-grid" id="grid">
         <thead><tr><th>Staff</th>${months.map(mo => `<th class="center" title="${esc(mo.label)}">${esc(mo.label.slice(0, 3))}</th>`).join('')}<th class="num">Done</th></tr></thead>
@@ -119,6 +121,17 @@ export async function render(el, docId) {
         <span class="cell c-returned">↩</span> <span>Returned</span> · <span class="cell c-draft">…</span> <span>Draft</span> · <span class="cell c-late">!</span> <span>Overdue, not started</span></p>
     </div>` : ''}`;
 
+  const excel = () => import('./monthly-excel.js');
+  $('#x-mine')?.addEventListener('click', async () => (await excel()).openExportDialog({
+    forms: [ev], reports: mine, users: [state.profile], cycle, year, title: 'Export my monthly KPI' }));
+  $('#x-export')?.addEventListener('click', async () => {
+    const [{ openExportDialog }, { loadUsers }] = await Promise.all([excel(), import('./staff.js')]);
+    openExportDialog({ forms, reports: overview, users: await loadUsers(), cycle, year });
+  });
+  $('#x-import')?.addEventListener('click', async () => {
+    const [{ openImportDialog }, { loadUsers }] = await Promise.all([excel(), import('./staff.js')]);
+    openImportDialog({ forms, reports: overview, users: await loadUsers(), cycle, year, done: () => render(el) });
+  });
   $('#remind')?.addEventListener('click', async () => {
     const [{ openReminderDialog }, { loadUsers }] = await Promise.all([import('../notifications.js'), import('./staff.js')]);
     openReminderDialog(forms, await loadUsers(), cycle);

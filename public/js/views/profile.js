@@ -9,7 +9,8 @@ export async function render(el) {
     <div class="grid-2">
       <div class="card"><dl class="info-grid one-col">
         <div><dt>Name</dt><dd>${esc(p.name)}</dd></div>
-        <div><dt>Email</dt><dd>${esc(p.email)}</dd></div>
+        <div><dt>Email</dt><dd>${esc(p.email || '-')}</dd></div>
+        ${p.email ? '' : `<div><dt>Sign in with</dt><dd><span>Employee ID</span> ${esc(p.loginId || p.employeeId || '')}</dd></div>`}
         <div><dt>Employee ID</dt><dd>${esc(p.employeeId || '-')}</dd></div>
         <div><dt>Nationality</dt><dd>${esc(p.nationality || '-')}</dd></div>
         <div><dt>Position</dt><dd>${esc(p.position || '-')}</dd></div>

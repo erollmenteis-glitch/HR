@@ -1,5 +1,5 @@
 // Staff directory. Admin can add/edit staff and create their logins; evaluators can view.
-import { db, auth, createLoginForStaff, sendPasswordResetEmail, doc, getDocs, setDoc, updateDoc, collection, serverTimestamp } from '../firebase.js';
+import { db, auth, createLoginForStaff, loginEmailFor, normalizeEmployeeId, sendPasswordResetEmail, doc, getDocs, setDoc, updateDoc, collection, serverTimestamp } from '../firebase.js';
 import { state, STAFF_TYPES, can, isAdmin, roleName, roleCan, rolesMap } from '../state.js';
 import { $, $$, esc, toast, openModal, options, fmtDate, errMsg } from '../ui.js';
 import { downloadTemplate, importDialog, exportStaff } from './staff-import.js';
@@ -34,7 +34,7 @@ export async function render(el) {
         <thead><tr><th>Name</th><th>Employee ID</th><th>Nationality</th><th>Position</th><th>Department</th><th>Type</th><th>Role</th><th>Evaluator</th><th>Start date</th><th>Status</th>${admin ? '<th></th>' : ''}</tr></thead>
         <tbody>${users.map(u => `
           <tr data-nat="${esc(u.nationality || '')}" data-dep="${esc(u.department || '')}" data-search="${esc([u.name, u.email, u.department, u.position, u.employeeId, u.nationality].join(' ').toLowerCase())}">
-            <td><b>${esc(u.name)}</b><div class="muted small">${esc(u.email)}</div></td>
+            <td><b>${esc(u.name)}</b><div class="muted small">${u.email ? esc(u.email) : `<span>Signs in with Employee ID</span> ${esc(u.loginId || u.employeeId || '')}`}</div></td>
             <td>${esc(u.employeeId || '-')}</td>
             <td>${esc(u.nationality || '-')}</td>
             <td>${esc(u.position || '-')}</td>
@@ -45,7 +45,7 @@ export async function render(el) {
             <td>${fmtDate(u.startDate)}</td>
             <td>${u.active ? '<span class="badge b-green">Active</span>' : '<span class="badge b-gray">Inactive</span>'}</td>
             ${admin ? `<td class="nowrap">${u.role === 'admin' && !isAdmin() ? '' : `<button class="btn btn-sm" data-edit="${u.id}">Edit</button>`}
-              <button class="btn btn-sm btn-ghost" data-reset="${esc(u.email)}" title="Send password reset email">Reset pw</button></td>` : ''}
+              ${u.email ? `<button class="btn btn-sm btn-ghost" data-reset="${esc(u.email)}" title="Send password reset email">Reset pw</button>` : ''}</td>` : ''}
           </tr>`).join('')}</tbody>
       </table>
     </div>`;
@@ -84,7 +84,8 @@ function editStaff(u, users, depts, done) {
       <label>Employee ID<input name="employeeId" value="${esc(u?.employeeId)}"></label>
     </div>
     <div class="row">
-      <label>Email (login)<input name="email" type="email" value="${esc(u?.email)}" ${u ? 'disabled' : 'required'}></label>
+      <label>Email <small class="muted">(optional)</small><input name="email" type="email" value="${esc(u?.email)}" ${u ? 'disabled' : ''}
+        placeholder="${u ? '' : 'Leave empty to sign in with Employee ID'}"></label>
       ${u ? '<label>Phone<input name="phone" value="' + esc(u?.phone) + '"></label>'
         : '<label>Temporary password<input name="password" type="text" minlength="6" required placeholder="min. 6 characters"></label>'}
     </div>
@@ -124,8 +125,15 @@ function editStaff(u, users, depts, done) {
         await updateDoc(doc(db, 'users', u.id), data);
       } else {
         const email = f.get('email').trim().toLowerCase();
-        const uid = await createLoginForStaff(email, f.get('password'));
-        await setDoc(doc(db, 'users', uid), { ...data, email, createdAt: serverTimestamp() });
+        const loginId = email ? '' : normalizeEmployeeId(data.employeeId);
+        if (!email && !loginId) { toast('Enter an email, or an Employee ID so the person can sign in with it.', 'err'); return false; }
+        if (loginId && users.some(x => normalizeEmployeeId(x.employeeId) === loginId)) {
+          toast('This Employee ID is already used by another staff member.', 'err'); return false;
+        }
+        const loginEmail = loginEmailFor(email || loginId);
+        const uid = await createLoginForStaff(loginEmail, f.get('password'));
+        await setDoc(doc(db, 'users', uid), { ...data, email, loginEmail, loginId, createdAt: serverTimestamp() });
+        if (loginId) { toast(`Saved. ${data.name} signs in with Employee ID "${data.employeeId}" and the temporary password.`); return done(); }
       }
       toast('Staff saved.'); done();
     }

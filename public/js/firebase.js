@@ -22,6 +22,19 @@ if (useEmulators) {
   connectFirestoreEmulator(db, emuHost, 8080);
 }
 
+// Staff without an email address sign in with their Employee ID. Firebase needs an email-shaped login,
+// so the Employee ID is turned into "<id>@<this app's own domain>" (no email is ever sent there).
+export const normalizeEmployeeId = id => String(id || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+export const isIdLogin = loginEmail => !!loginEmail && loginEmail.endsWith('@' + loginDomain());
+function loginDomain() {
+  const d = firebaseConfig.authDomain || '';
+  return d.includes('.') ? d : 'staff.local';
+}
+export function loginEmailFor(emailOrId) {
+  const v = String(emailOrId || '').trim();
+  return v.includes('@') ? v.toLowerCase() : `${normalizeEmployeeId(v)}@${loginDomain()}`;
+}
+
 // Creates a login for a new staff member without signing the admin out
 // (uses a temporary secondary Firebase app instance).
 export async function createLoginForStaff(email, password) {
