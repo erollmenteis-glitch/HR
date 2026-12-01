@@ -4,6 +4,7 @@ import { state, can } from '../state.js';
 import { $, $$, esc, toast, openModal, confirmBox, options, fmtDate, fmtSize } from '../ui.js';
 import { DOC_CATEGORIES } from '../defaults.js';
 import { loadUsers } from './staff.js';
+import { openViewer, fetchBlob, downloadBlob, viewable } from './doc-viewer.js';
 
 const CHUNK = 900 * 1024;
 const MAX_SIZE = 10 * 1024 * 1024;
@@ -49,13 +50,14 @@ export async function render(el) {
         <thead><tr><th>Title</th><th>Category</th><th>Belongs to</th><th>File</th><th>Uploaded</th><th>Expiry</th><th></th></tr></thead>
         <tbody>${docs.map(d => `
           <tr data-cat="${esc(d.category)}" data-owner="${esc(d.ownerUid)}" data-search="${esc([d.title, d.fileName, userName(d.ownerUid), d.note].join(' ').toLowerCase())}">
-            <td><b>${esc(d.title)}</b>${d.note ? `<div class="muted small">${esc(d.note)}</div>` : ''}</td>
+            <td><a href="#" class="doc-link" data-open="${d.id}"><b>${esc(d.title)}</b></a>${d.note ? `<div class="muted small">${esc(d.note)}</div>` : ''}</td>
             <td>${esc(DOC_CATEGORIES[d.category] || d.category)}</td>
             <td>${esc(userName(d.ownerUid))}</td>
             <td class="small">${esc(d.fileName)}<div class="muted">${fmtSize(d.size || 0)}</div></td>
             <td>${fmtDate(d.createdAt)}</td>
             <td>${expiryBadge(d)}</td>
-            <td class="nowrap"><button class="btn btn-sm" data-dl="${d.id}">Download</button>
+            <td class="nowrap"><button class="btn btn-sm btn-primary" data-view="${d.id}" title="${viewable(d) ? 'View in the system' : 'Preview not available – opens download options'}">👁 View</button>
+              <button class="btn btn-sm" data-dl="${d.id}">Download</button>
               ${admin || (d.uploadedBy === state.profile.id && d.ownerUid === state.profile.id)
                 ? `<button class="btn btn-sm btn-danger-ghost" data-del="${d.id}">Delete</button>` : ''}</td>
           </tr>`).join('')}</tbody>
@@ -71,6 +73,10 @@ export async function render(el) {
 
   $('#upload').onclick = () => uploadDialog(users, () => render(el));
   $$('[data-dl]', el).forEach(b => b.onclick = () => download(docs.find(d => d.id === b.dataset.dl), b));
+  // View: the arrows move through the documents currently visible (after search / filters)
+  const visible = () => $$('#tbl tbody tr:not([hidden]) [data-view]').map(b => docs.find(d => d.id === b.dataset.view));
+  $$('[data-view]', el).forEach(b => b.onclick = () => openViewer(docs.find(d => d.id === b.dataset.view), visible()));
+  $$('[data-open]', el).forEach(a => a.onclick = e => { e.preventDefault(); openViewer(docs.find(d => d.id === a.dataset.open), visible()); });
   $$('[data-del]', el).forEach(b => b.onclick = async () => {
     const d = docs.find(x => x.id === b.dataset.del);
     if (!await confirmBox(`Delete "${d.title}"? This cannot be undone.`)) return;
@@ -129,16 +135,7 @@ function uploadDialog(users, done) {
 
 async function download(d, btn) {
   btn.disabled = true; btn.textContent = 'Loading…';
-  try {
-    const s = await getDocs(collection(db, 'documents', d.id, 'chunks'));
-    const parts = s.docs.map(x => x.data()).sort((a, b) => a.i - b.i).map(x => x.data.toUint8Array());
-    if (parts.length !== d.chunkCount) throw new Error('File is incomplete (upload may have failed).');
-    const blob = new Blob(parts, { type: d.mimeType });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = d.fileName;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  } catch (e) { toast(e.message, 'err'); }
+  try { downloadBlob(await fetchBlob(d), d.fileName); }
+  catch (e) { toast(e.message, 'err'); }
   finally { btn.disabled = false; btn.textContent = 'Download'; }
 }

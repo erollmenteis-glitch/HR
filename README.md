@@ -28,7 +28,7 @@ Every screen has a **ខ្មែរ / EN** button (top bar and sign-in page). T
 | **Branches** | Campuses / branches (name, code, address, phone, manager, staff count). Staff get a Branch (form or Excel); filter by branch on Staff, Generate forms, Monthly KPI and Reports. |
 | **Custom reports** | Choose the title, columns, filters (branch, department, staff type, status, grade), grouping and sort order; export to Excel / CSV or print on the school letterhead. Choices are remembered per computer. |
 | **Competency criteria** | Editor in Evaluation Setup: section, criterion, description, and who it applies to (all staff / teachers / support staff / management); reorder with ↑ ↓. Each person is rated on the criteria for all staff plus their staff type. Suggested criteria for support staff and management included. |
-| **HR Documents** | Upload contracts, teaching licenses, certificates, ID, medical checks, etc. per staff member, plus school‑wide documents (handbook, policies, HR forms). Expiry dates with "expiring soon" warnings. Files up to 10 MB are stored inside Firestore, so it works on the **free Spark plan**. |
+| **HR Documents** | Upload contracts, teaching licenses, certificates, ID, medical checks, etc. per staff member, plus school‑wide documents (handbook, policies, HR forms). Expiry dates with "expiring soon" warnings. Files up to 10 MB are stored inside Firestore, so it works on the **free Spark plan**. **View** in the system (no download needed): PDF (rendered with PDF.js, works on phones), images, Excel / CSV (all sheets), Word .docx and text; ◀ ▶ to move between documents, zoom, print, open in new tab. Other types: download. |
 | **Evaluation Setup** | Per academic year: KPI vs competency weighting (default 60/40), deadlines, competency criteria, and KPI templates per staff type (weights, targets, units, "higher/lower is better"). Sensible school defaults are created automatically. |
 | **KPI & Yearly Evaluation** | HR generates a form for every staff member. Workflow: **Self‑assessment → Evaluator review → Employee acknowledgement**. KPI scores are suggested from actual vs target. Live score and grade (A–E). Printable / Save as PDF with signature lines. |
 | **Dashboard & Reports** | Progress by status, average score, grade distribution, results by department, documents expiring in 60 days, CSV export (opens in Excel). |
@@ -91,6 +91,7 @@ public/js/firebase-config.js   <- your Firebase config & school name
 public/js/app.js               login, first-time setup, layout, routing
 public/js/views/               dashboard, staff, documents, setup, evaluations, evaluation-form, reports, profile
 public/js/views/staff-import.js  Excel template / import / export (uses public/vendor/xlsx – SheetJS, Apache-2.0)
+public/js/views/doc-viewer.js    document viewer (public/vendor/pdfjs – PDF.js, Apache-2.0; public/vendor/mammoth – mammoth.js, BSD-2)
 public/js/scoring.js           rating scale, KPI suggestion, score & grade
 public/js/defaults.js          default competencies, KPI templates, document categories
 ```

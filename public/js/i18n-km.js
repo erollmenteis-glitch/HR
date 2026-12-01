@@ -821,3 +821,14 @@ KM_PATTERNS.unshift(
 );
 KM['e.g. Human Resources System'] = 'ឧ. ប្រព័ន្ធគ្រប់គ្រងធនធានមនុស្ស';
 KM_PATTERNS.unshift([/^([A-E]) – (.+)$/, (g, l) => KM[l] ? `${g} – ${KM[l]}` : null]);
+
+// ---- Document viewer
+Object.assign(KM, {
+  'View': 'មើល', 'View in the system': 'មើលក្នុងប្រព័ន្ធ', 'Preview not available – opens download options': 'មិនអាចមើលជាមុនបាន – បើកជម្រើសទាញយក',
+  'Open in new tab': 'បើកក្នុងផ្ទាំងថ្មី', 'Previous': 'មុន', 'Next': 'បន្ទាប់', 'Loading file': 'កំពុងផ្ទុកឯកសារ',
+  'Preview is not available for this file type': 'មិនអាចមើលប្រភេទឯកសារនេះជាមុនបានទេ', 'Download it to open it on your computer': 'សូមទាញយកដើម្បីបើកនៅលើកុំព្យូទ័ររបស់អ្នក',
+  'Click to zoom': 'ចុចដើម្បីពង្រីក', 'Showing first 1000 rows': 'បង្ហាញ ១០០០ ជួរដំបូង', 'This sheet is empty': 'សន្លឹកនេះទទេ',
+  'Could not load the Word viewer': 'មិនអាចផ្ទុកកម្មវិធីមើលឯកសារ Word បានទេ', 'File is incomplete (upload may have failed)': 'ឯកសារមិនពេញលេញ (ការផ្ទុកឡើងប្រហែលជាបរាជ័យ)'
+});
+KM_PATTERNS.unshift([/^Could not show this file: (.*)$/, e => `មិនអាចបង្ហាញឯកសារនេះបានទេ៖ ${tr(e)}`]);
+Object.assign(KM, { 'pages': 'ទំព័រ', 'Zoom in': 'ពង្រីក', 'Zoom out': 'បង្រួម', 'Only the first pages are shown – download the file to see all': 'បង្ហាញតែទំព័រដំបូងៗប៉ុណ្ណោះ – សូមទាញយកដើម្បីមើលទាំងអស់' });
