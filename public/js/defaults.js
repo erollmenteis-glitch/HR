@@ -90,7 +90,8 @@ export const NATIONALITIES = [
 // setting existed have no appliesTo and count for everyone.
 export function competenciesFor(list = [], staffType) {
   return list.filter(c => !c.appliesTo || c.appliesTo === 'all' || c.appliesTo === staffType)
-    .map(({ id, section, title, description }) => ({ id, section, title, ...(description ? { description } : {}) }));
+    .map(({ id, section, title, description, titleKm, descriptionKm }) => ({ id, section, title, ...(description ? { description } : {}),
+      ...(titleKm ? { titleKm } : {}), ...(descriptionKm ? { descriptionKm } : {}) }));
 }
 
 // Suggested extra criteria for support staff and management (Evaluation Setup → "Add suggested criteria").

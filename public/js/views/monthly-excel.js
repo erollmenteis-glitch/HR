@@ -38,7 +38,7 @@ export function openExportDialog({ forms, reports, users, cycle, year, depts = [
           if (!r && !blank) continue;
           for (const k of (r?.kpis || fm.kpis || []).filter(x => x.monthly !== false)) {
             rows.push([fm.employeeId || u.employeeId || '', fm.staffName, u.email || '', fm.department || '', mo.label, ym(mo),
-              k.id, k.title, k.unit || '', k.monthlyTarget || '', `${k.higherIsBetter === false ? '≤ ' : ''}${k.target}`,
+              k.id, k.titleKm ? `${k.title} / ${k.titleKm}` : k.title, k.unit || '', k.monthlyTarget || '', `${k.higherIsBetter === false ? '≤ ' : ''}${k.target}`,
               r?.actuals?.[k.id] ?? '', r?.note || '', MSTATUS[r?.status || 'none'].label]);
           }
         }

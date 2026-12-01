@@ -78,7 +78,7 @@ service cloud.firestore {
         || (can('manageSettings') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['branch', 'updatedAt']))
         || (can('manageDepartments') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['department', 'updatedAt']))
         || (isActive() && request.auth.uid == uid
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phone', 'updatedAt', 'termsAcceptedVersion', 'termsAcceptedAt', 'orientationViewed']));
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phone', 'updatedAt', 'termsAcceptedVersion', 'termsAcceptedAt', 'orientationViewed', 'lang', 'annSeenAt']));
       allow delete: if can('manageStaff') && notAdminTarget();
     }
 
@@ -100,9 +100,15 @@ service cloud.firestore {
     match /telegramOutbox/{id} {
       allow create: if isActive() && request.resource.data.fromUid == request.auth.uid
         && request.resource.data.keys().hasOnly(['event', 'type', 'data', 'link', 'fromUid', 'createdAt'])
-        && request.resource.data.type in ['evalSelf', 'evalAck', 'evalCompleted', 'probationRequested', 'newStaff', 'newStaffBatch', 'resigned', 'probationStarted', 'probationDecision', 'evalGenerated'];
+        && request.resource.data.type in ['evalSelf', 'evalAck', 'evalCompleted', 'probationRequested', 'newStaff', 'newStaffBatch', 'resigned', 'probationStarted', 'probationDecision', 'evalGenerated', 'announcement'];
       allow read, delete: if tgSender();
       allow update: if tgSender() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claimedBy', 'claimedAt']);
+    }
+
+    // Announcements to staff (English / Khmer)
+    match /announcements/{id} {
+      allow read: if isActive();
+      allow write: if can('manageAnnouncements');
     }
 
     // Branches / campuses

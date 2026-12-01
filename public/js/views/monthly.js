@@ -3,6 +3,7 @@
 import { db, doc, getDoc, getDocs, setDoc, updateDoc, collection, query, where, serverTimestamp } from '../firebase.js';
 import { state, can, academicMonths, monthDueDate, monthRequired } from '../state.js';
 import { $, $$, esc, toast, confirmBox, fmtDate, errMsg } from '../ui.js';
+import { tl, tlh } from '../i18n.js';
 import { aggregateMonthly, defaultAgg, AGG } from '../scoring.js';
 import { loadCycle } from './setup.js';
 import { printHeader, printFooter } from './settings.js';
@@ -19,7 +20,7 @@ export const mBadge = s => `<span class="badge ${MSTATUS[s]?.cls || 'b-gray'}">$
 export const monthlyId = (year, uid, key) => `${year}_${uid}_${key}`;
 // KPIs that are reported every month (from the staff member's yearly form), with the monthly settings.
 export const monthlyKpis = (kpis = []) => kpis.filter(k => k.monthly !== false)
-  .map(({ id, title, unit, target, higherIsBetter, agg, monthlyTarget }) => ({ id, title, unit: unit || '', target,
+  .map(({ id, title, titleKm, unit, target, higherIsBetter, agg, monthlyTarget }) => ({ id, title, ...(titleKm ? { titleKm } : {}), unit: unit || '', target,
     higherIsBetter: higherIsBetter !== false, agg: agg || defaultAgg({ unit }), monthly: true, ...(monthlyTarget ? { monthlyTarget } : {}) }));
 const rows = s => s.docs.map(d => ({ id: d.id, ...d.data() }));
 
@@ -159,7 +160,7 @@ function ytdTable(kpis, months) {
       <th class="num">Months</th><th class="num">Year to date</th><th>Method</th></tr></thead>
     <tbody>${kpis.map(k => {
       const a = aggregateMonthly(k, months);
-      return `<tr><td>${esc(k.title)}</td><td class="num nowrap">${k.higherIsBetter === false ? '≤ ' : ''}${esc(k.target)} ${esc(k.unit)}</td>
+      return `<tr><td>${tlh(k)}</td><td class="num nowrap">${k.higherIsBetter === false ? '≤ ' : ''}${esc(k.target)} ${esc(k.unit)}</td>
         <td class="num">${a?.count || 0}</td><td class="num"><b>${a ? esc(a.value) + ' ' + esc(k.unit) : '-'}</b></td>
         <td class="small">${esc(AGG[defaultAgg(k)])}</td></tr>`;
     }).join('')}</tbody></table></div>`;
@@ -204,7 +205,7 @@ async function renderForm(el, id) {
       ${canEdit ? '<p class="note no-print">Enter this month\'s result for each KPI (only this month, not the year total), then click <b>Submit</b>.</p>' : ''}
       <div class="table-wrap"><table class="table form-table">
         <thead><tr><th>#</th><th>Indicator</th><th class="num">Monthly target</th><th class="num">Yearly target</th><th>Yearly total from months</th><th class="num">This month</th></tr></thead>
-        <tbody>${m.kpis.filter(k => k.monthly !== false).map((k, i) => `<tr><td>${i + 1}</td><td>${esc(k.title)}</td>
+        <tbody>${m.kpis.filter(k => k.monthly !== false).map((k, i) => `<tr><td>${i + 1}</td><td>${tlh(k)}</td>
           <td class="num nowrap">${k.monthlyTarget ? `${k.higherIsBetter === false ? '≤ ' : ''}${esc(k.monthlyTarget)} ${esc(k.unit)}` : '–'}</td>
           <td class="num nowrap">${k.higherIsBetter === false ? '≤ ' : ''}${esc(k.target)} ${esc(k.unit)}</td>
           <td class="small">${esc(AGG[defaultAgg(k)])}</td>

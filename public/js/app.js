@@ -1,10 +1,10 @@
 import {
   auth, db, useEmulators, onAuthStateChanged, signInWithEmailAndPassword, signOut,
-  createUserWithEmailAndPassword, sendPasswordResetEmail, loginEmailFor, doc, getDoc, getDocs, setDoc, collection, writeBatch, serverTimestamp
+  createUserWithEmailAndPassword, sendPasswordResetEmail, loginEmailFor, doc, getDoc, getDocs, setDoc, updateDoc, collection, writeBatch, serverTimestamp
 } from './firebase.js';
 import { loadSchoolSettings, logoImg } from './views/settings.js';
 import { state, can, roleName, yearOptions, BUILTIN_ROLES, school } from './state.js';
-import { lang, toggleLang, startTranslator } from './i18n.js';
+import { lang, toggleLang, setLang, startTranslator } from './i18n.js';
 import { bellButton, initBell, refreshBell } from './notifications.js';
 import { $, esc, toast, errMsg } from './ui.js';
 import { seedDefaults } from './views/setup.js';
@@ -23,12 +23,14 @@ const routes = {
   settings: () => import('./views/settings.js'),
   roles: () => import('./views/roles.js'),
   reports: () => import('./views/reports.js'),
-  profile: () => import('./views/profile.js')
+  profile: () => import('./views/profile.js'),
+  announcements: () => import('./views/announcements.js')
 };
 
 function navItems() {
   const items = [
     ['dashboard', '📊', 'Dashboard'],
+    ['announcements', '📢', 'Announcements'],
     ['evaluations', '📝', 'KPI & Evaluations'],
     ['monthly', '🗓️', 'Monthly KPI'],
     ...(can('manageProbation') || can('manageDeptEvaluations') || can('reviewAssigned') || state.profile?.employmentStatus === 'probation' ? [['probation', '🌱', 'Probation']] : []),
@@ -50,7 +52,9 @@ startTranslator();
 
 const langButton = () => `<button class="btn btn-ghost btn-sm lang-btn" id="lang" type="button" data-no-i18n
   title="${lang() === 'km' ? 'Switch to English' : 'ប្តូរទៅភាសាខ្មែរ'}">${lang() === 'km' ? 'EN' : 'ខ្មែរ'}</button>`;
-document.addEventListener('click', e => { if (e.target.closest('#lang')) toggleLang(); });
+// The language choice is saved on the person's profile, so it follows them to every device.
+const saveLang = l => state.profile ? updateDoc(doc(db, 'users', state.profile.id), { lang: l }) : null;
+document.addEventListener('click', e => { if (e.target.closest('#lang')) toggleLang(saveLang); });
 
 // Loads the role list; HR Admins / role managers also create the built-in roles if they are missing.
 async function loadRoles() {
@@ -80,6 +84,7 @@ onAuthStateChanged(auth, async user => {
         'Your login has no staff profile yet. Please contact HR.');
     }
     state.profile = { id: snap.id, ...snap.data() };
+    if (state.profile.lang && state.profile.lang !== lang()) return setLang(state.profile.lang);
     await loadRoles();
     await (await import('./terms.js')).termsGate();
     if (state.profile?.id !== user.uid) return; // signed out on the terms page
@@ -193,6 +198,12 @@ function renderShell() {
   $('#year').onchange = e => { state.year = e.target.value; localStorage.setItem('hr.year', state.year); route(); refreshBell(); };
   route();
   initBell();
+  // unread announcements badge on the menu
+  import('./views/announcements.js').then(async m => {
+    const n = m.unseen(await m.loadAnnouncements()).length;
+    const a = document.querySelector('.sidebar a[data-route=announcements]');
+    if (n && a && !location.hash.startsWith('#/announcements')) a.insertAdjacentHTML('beforeend', `<span class="nav-badge" data-for="announcements">${n}</span>`);
+  }).catch(e => console.warn(e));
 }
 
 let routeToken = 0;

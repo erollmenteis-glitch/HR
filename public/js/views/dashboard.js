@@ -58,6 +58,13 @@ export async function render(el) {
   }
 
   const pending = toReview.filter(e => e.status === 'self_submitted');
+  let annHtml = '';
+  try {
+    const A = await import('./announcements.js');
+    const anns = await A.loadAnnouncements(), fresh = new Set(A.unseen(anns).map(a => a.id));
+    if (anns.length) annHtml = `<div class="card"><div class="card-head"><h2>📢 Announcements</h2><a href="#/announcements" class="link">All announcements →</a></div>
+      <div class="ann-list">${anns.slice(0, 3).map(a => A.announcementCard(a, { isNew: fresh.has(a.id), short: true })).join('')}</div></div>`;
+  } catch (e) { console.warn(e); }
   el.innerHTML = `
     <h1>Welcome, ${esc(p.name)}</h1>
     <p class="muted">${esc(p.position || roleName(p.role))}${p.department ? ' · ' + esc(p.department) : ''} · Academic year ${esc(year)}</p>
@@ -73,5 +80,6 @@ export async function render(el) {
       ${cycle?.selfDeadline ? stat('Self-assessment deadline', fmtDate(cycle.selfDeadline)) : ''}
       ${cycle?.reviewDeadline ? stat('Review deadline', fmtDate(cycle.reviewDeadline)) : ''}
     </div>
+    ${annHtml}
     ${adminHtml}`;
 }

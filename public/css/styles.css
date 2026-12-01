@@ -332,3 +332,19 @@ body.no-scroll { overflow: hidden; }
 .orient-mini { margin: 6px 0; padding-left: 4px; list-style: none; line-height: 1.8; }
 .terms-agree { font-weight: 600; }
 .terms-actions .btn { min-width: 200px; }
+
+/* Bilingual inputs */
+.bi-cell { display: grid; gap: 4px; min-width: 180px; }
+.km-input { background: #fbfaf5; }
+/* Announcements */
+.ann-list { display: grid; gap: 12px; }
+.ann { background: var(--card, #fff); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.ann-pinned { border-left: 4px solid var(--amber); }
+.ann-expired { opacity: .55; }
+.ann-head { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+.ann-head h3 { margin: 0; font-size: 1.05rem; }
+.ann-body { white-space: pre-wrap; line-height: 1.65; margin: 8px 0; }
+.ann-short { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.ann-meta { margin-top: 4px; }
+.ann-actions { margin-top: 8px; }
+.nav-badge { margin-left: auto; background: var(--red); color: #fff; border-radius: 999px; font-size: .72rem; padding: 1px 7px; font-weight: 700; }

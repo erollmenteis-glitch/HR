@@ -10,11 +10,21 @@ try { current = localStorage.getItem(KEY) === 'km' ? 'km' : 'en'; } catch { /* p
 
 export const lang = () => current;
 
-export function toggleLang() {
-  current = current === 'km' ? 'en' : 'km';
-  try { localStorage.setItem(KEY, current); } catch { /* ignore */ }
-  location.reload(); // simplest way to show every screen in the new language
+// Switch language. beforeReload (optional) saves the choice to the signed-in person's profile.
+export async function setLang(l, beforeReload) {
+  l = l === 'km' ? 'km' : 'en';
+  try { await beforeReload?.(l); } catch (e) { console.warn(e); }
+  try { localStorage.setItem(KEY, l); } catch { /* ignore */ }
+  if (l !== current) location.reload(); // simplest way to show every screen in the new language
 }
+export const toggleLang = beforeReload => setLang(current === 'km' ? 'en' : 'km', beforeReload);
+
+// Data typed in two languages (KPI / indicator / criterion names, announcements): field + fieldKm.
+export const tl = (o, f = 'title') => (current === 'km' && o?.[f + 'Km']) || o?.[f] || o?.[f + 'Km'] || '';
+// Same as tl, as HTML: the Khmer text is marked so the translator leaves it alone; English text can still be
+// translated by the dictionary (e.g. the built-in competency names).
+const escH = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export const tlh = (o, f = 'title') => current === 'km' && o?.[f + 'Km'] ? `<span data-no-i18n>${escH(o[f + 'Km'])}</span>` : escH(o?.[f] || o?.[f + 'Km'] || '');
 
 const missing = new Set();
 if (typeof window !== 'undefined') window.__i18nMissing = missing; // used by tests to find untranslated text

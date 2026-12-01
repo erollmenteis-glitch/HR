@@ -2,6 +2,7 @@
 import { db, doc, getDoc, getDocs, collection, query, where } from '../firebase.js';
 import { state, STATUS, can } from '../state.js';
 import { $, $$, esc, toast, fmtDate } from '../ui.js';
+import { tl, tlh } from '../i18n.js';
 import { loadCycle } from './setup.js';
 import { loadUsers } from './staff.js';
 import { openGenerateDialog, generatableDepartments, evalId } from './generate.js';
@@ -72,7 +73,7 @@ export async function render(el) {
       <h2>My evaluation</h2>
       ${mine ? `<div class="mine">
           <div>${statusBadge(mine.status)}
-            <p class="muted small">KPI template: ${esc(mine.kpiTemplateName)} · Evaluator: ${esc(mine.evaluatorName || 'HR admin')}</p></div>
+            <p class="muted small">KPI template: ${tlh(mine, 'kpiTemplateName')} · Evaluator: ${esc(mine.evaluatorName || 'HR admin')}</p></div>
           <div class="mine-score">${mine.scores?.total != null ? `<b>${mine.scores.total}</b>/100 <span class="grade g-${mine.scores.grade}">${mine.scores.grade}</span>` : ''}</div>
           <a class="btn btn-primary" href="#/evaluation/${encodeURIComponent(mine.id)}">
             ${mine.status === 'draft' ? 'Fill in self-assessment' : mine.status === 'evaluated' ? 'View result & acknowledge' : 'Open form'}</a>

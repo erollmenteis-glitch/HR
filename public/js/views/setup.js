@@ -3,6 +3,7 @@ import { db, doc, getDoc, getDocs, setDoc, addDoc, deleteDoc, collection, query,
 import { state, STAFF_TYPES, MONTH_NAMES } from '../state.js';
 import { AGG, defaultAgg } from '../scoring.js';
 import { $, $$, esc, toast, openModal, confirmBox, options } from '../ui.js';
+import { tl, tlh } from '../i18n.js';
 import { DEFAULT_COMPETENCIES, DEFAULT_TEMPLATES, EXTRA_COMPETENCIES } from '../defaults.js';
 
 export async function seedDefaults(year) {
@@ -75,7 +76,7 @@ export async function render(el) {
         ${templates.length ? templates.map(t => `
           <div class="tpl">
             <div class="tpl-head">
-              <div><b>${esc(t.name)}</b> <span class="badge b-gray">${esc(t.staffType === 'all' ? 'All staff' : STAFF_TYPES[t.staffType] || t.staffType)}</span></div>
+              <div><b>${tlh(t, 'name')}</b> <span class="badge b-gray">${esc(t.staffType === 'all' ? 'All staff' : STAFF_TYPES[t.staffType] || t.staffType)}</span></div>
               <div class="btn-row">
                 <button class="btn btn-sm" data-edit="${t.id}">Edit</button>
                 <button class="btn btn-sm btn-danger-ghost" data-del="${t.id}">Delete</button>
@@ -83,7 +84,7 @@ export async function render(el) {
             </div>
             <table class="table table-compact">
               <thead><tr><th>Indicator</th><th class="num">Weight</th><th class="num">Target</th><th class="center">Monthly</th></tr></thead>
-              <tbody>${(t.indicators || []).map(k => `<tr><td>${esc(k.title)}</td><td class="num">${esc(k.weight)}%</td>
+              <tbody>${(t.indicators || []).map(k => `<tr><td>${tlh(k)}</td><td class="num">${esc(k.weight)}%</td>
                 <td class="num">${k.higherIsBetter === false ? '≤ ' : ''}${esc(k.target)} ${esc(k.unit)}</td>
                 <td class="center small">${k.monthly === false ? '—' : '✓' + (k.monthlyTarget ? ' ' + esc(k.monthlyTarget) : '')}</td></tr>`).join('')}</tbody>
             </table>
@@ -112,14 +113,17 @@ export async function render(el) {
   const compRows = $('#comp-rows');
   const compRow = (c = {}) => `<tr data-id="${esc(c.id || 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5))}">
     <td><input name="section" value="${esc(c.section || '')}" list="dl-sections" placeholder="e.g. Professionalism"></td>
-    <td><input name="title" value="${esc(c.title || '')}" placeholder="Criterion" required></td>
-    <td><input name="description" value="${esc(c.description || '')}"></td>
+    <td class="bi-cell"><input name="title" value="${esc(c.title || '')}" placeholder="Criterion (English)" required>
+      <input name="titleKm" value="${esc(c.titleKm || '')}" placeholder="លក្ខណៈវិនិច្ឆ័យ (ខ្មែរ)" class="km-input" data-no-i18n></td>
+    <td class="bi-cell"><input name="description" value="${esc(c.description || '')}" placeholder="English">
+      <input name="descriptionKm" value="${esc(c.descriptionKm || '')}" placeholder="ខ្មែរ" class="km-input" data-no-i18n></td>
     <td><select name="appliesTo">${options(APPLIES, c.appliesTo || 'all')}</select></td>
     <td class="nowrap"><button type="button" class="icon-btn" data-up title="Move up">↑</button><button type="button" class="icon-btn" data-down title="Move down">↓</button>
       <button type="button" class="icon-btn" data-rm title="Remove">✕</button></td></tr>`;
   const readComps = () => $$('#comp-rows tr').map(tr => ({
     id: tr.dataset.id, section: $('[name=section]', tr).value.trim() || 'General', title: $('[name=title]', tr).value.trim(),
-    description: $('[name=description]', tr).value.trim(), appliesTo: $('[name=appliesTo]', tr).value
+    description: $('[name=description]', tr).value.trim(), appliesTo: $('[name=appliesTo]', tr).value,
+    titleKm: $('[name=titleKm]', tr).value.trim(), descriptionKm: $('[name=descriptionKm]', tr).value.trim()
   }));
   const compInfo = () => {
     const list = readComps().filter(c => c.title);
@@ -178,7 +182,8 @@ export async function render(el) {
 
 function indicatorRow(k = {}) {
   return `<tr data-id="${esc(k.id || '')}">
-    <td><input name="title" value="${esc(k.title)}" required placeholder="Indicator"></td>
+    <td class="bi-cell"><input name="title" value="${esc(k.title)}" required placeholder="Indicator (English)">
+      <input name="titleKm" value="${esc(k.titleKm ?? '')}" placeholder="ឈ្មោះសូចនាករ (ខ្មែរ)" class="km-input" data-no-i18n></td>
     <td><input name="weight" type="number" min="0" max="100" value="${esc(k.weight ?? '')}" required class="w-num"></td>
     <td><input name="target" value="${esc(k.target ?? '')}" required class="w-num"></td>
     <td><input name="unit" value="${esc(k.unit ?? '')}" class="w-unit" placeholder="%"></td>
@@ -212,6 +217,7 @@ export function openIndicatorEditor({ title, indicators, head = '', note = '', o
         return {
           id: tr.dataset.id || 'k' + next++,
           title: $('[name=title]', tr).value.trim(),
+          ...($('[name=titleKm]', tr).value.trim() ? { titleKm: $('[name=titleKm]', tr).value.trim() } : {}),
           weight: Number($('[name=weight]', tr).value),
           target: $('[name=target]', tr).value.trim(),
           unit: $('[name=unit]', tr).value.trim(),
@@ -243,11 +249,12 @@ function editTemplate(t, done) {
     indicators: t?.indicators,
     head: `<div class="row">
       <label>Template name<input name="name" value="${esc(t?.name)}" required></label>
+      <label>Template name (Khmer)<input name="nameKm" value="${esc(t?.nameKm ?? '')}" class="km-input" data-no-i18n></label>
       <label>Applies to<select name="staffType">${options({ all: 'All staff', ...STAFF_TYPES }, t?.staffType || 'teacher')}</select></label>
     </div>`,
     note: 'Untick "Report monthly" for indicators that are only measured once a year. The monthly target is optional and shown on the monthly form.',
     onSave: async (indicators, f) => {
-      const data = { name: f.get('name').trim(), staffType: f.get('staffType'), indicators, year: state.year, updatedAt: serverTimestamp() };
+      const data = { name: f.get('name').trim(), nameKm: (f.get('nameKm') || '').trim(), staffType: f.get('staffType'), indicators, year: state.year, updatedAt: serverTimestamp() };
       if (t) await setDoc(doc(db, 'kpiTemplates', t.id), data);
       else await addDoc(collection(db, 'kpiTemplates'), data);
       toast('Template saved.'); done();

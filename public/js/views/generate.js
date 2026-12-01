@@ -83,7 +83,7 @@ export async function openGenerateDialog(year, cycle, existing, done) {
           year, uid: u.id, staffName: u.name, employeeId: u.employeeId || '', position: u.position || '',
           department: u.department || '', branch: u.branch || '', departmentId: d?.id || '', deptHeadUid: d?.headUid || '', staffType: u.staffType || '',
           evaluatorUid: evaluator?.id || '', evaluatorName: evaluator?.name || '',
-          kpiTemplateName: tpl.name, kpis: tpl.indicators, competencies: competenciesFor(cycle.competencies, u.staffType),
+          kpiTemplateName: tpl.name, kpiTemplateNameKm: tpl.nameKm || '', kpis: tpl.indicators, competencies: competenciesFor(cycle.competencies, u.staffType),
           kpiWeight: cycle.kpiWeight, competencyWeight: cycle.competencyWeight,
           status: 'draft', self: {}, review: {}, scores: null,
           createdBy: state.profile.id, createdAt: serverTimestamp(), updatedAt: serverTimestamp()

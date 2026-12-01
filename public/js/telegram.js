@@ -11,7 +11,8 @@ export const TG_EVENTS = {
   newStaff: 'New staff',
   resigned: 'Staff resigned',
   probation: 'Probation (started, review sent to HR, HR decision)',
-  evaluation: 'Evaluation (forms generated, self-assessment, completed, acknowledged)'
+  evaluation: 'Evaluation (forms generated, self-assessment, completed, acknowledged)',
+  announcement: 'Announcements (when HR ticks "post to Telegram")'
 };
 const SENDER_PERMS = ['manageSettings', 'manageStaff', 'manageProbation', 'manageEvaluations', 'manageDeptEvaluations', 'reviewAssigned'];
 export const canSendTg = () => SENDER_PERMS.some(p => can(p));
@@ -83,6 +84,11 @@ const T = {
     km: ['⭐ <b>ការវាយតម្លៃបានបញ្ចប់</b>', line('ឈ្មោះ', x.name), line('ឆ្នាំ', x.year), line('អ្នកវាយតម្លៃ', x.evaluator),
       x.total != null ? `ពិន្ទុ: <b>${h(x.total)}%</b>${x.grade ? ` · និទ្ទេស <b>${h(x.grade)}</b>` : ''}` : '']
   }),
+  announcement: x => {
+    const cut = s => (s || '').length > 1500 ? s.slice(0, 1500) + '…' : (s || '');
+    return { en: [`📢 <b>${h(x.title || x.titleKm)}</b>`, h(cut(x.body || x.bodyKm)), x.audience ? `For: <b>${h(x.audience)}</b>` : ''],
+      km: [`📢 <b>${h(x.titleKm || x.title)}</b>`, h(cut(x.bodyKm || x.body)), x.audience ? `សម្រាប់: <b>${h(x.audience)}</b>` : ''] };
+  },
   evalAck: x => ({
     en: ['✔️ <b>Evaluation acknowledged by staff</b>', line('Name', x.name), line('Year', x.year)],
     km: ['✔️ <b>បុគ្គលិកបានទទួលស្គាល់លទ្ធផលវាយតម្លៃ</b>', line('ឈ្មោះ', x.name), line('ឆ្នាំ', x.year)]

@@ -3,6 +3,7 @@ import { db, doc, getDoc, updateDoc, deleteDoc, serverTimestamp } from '../fireb
 import { printHeader, printFooter, signatureBlock } from './settings.js';
 import { state, can, roleCan, STAFF_TYPES } from '../state.js';
 import { $, $$, esc, toast, confirmBox, openModal, fmtDate } from '../ui.js';
+import { tl, tlh } from '../i18n.js';
 import { SCALE, GRADES, computeScores, suggestKpiScore, aggregateMonthly, AGG } from '../scoring.js';
 import { loadMonthsFor } from './monthly.js';
 import { statusBadge } from './evaluations.js';
@@ -100,7 +101,7 @@ export async function render(el, id) {
       ${canReview ? '<p class="note no-print">Please review the self-assessment, give your rating for each item and add comments, then click <b>Complete evaluation</b>.</p>' : ''}
 
       <section>
-        <h2>Part 1 · Key Performance Indicators (${esc(ev.kpiTemplateName)})</h2>
+        <h2>Part 1 · Key Performance Indicators (${tlh(ev, 'kpiTemplateName')})</h2>
         ${hasMonthly && canSelf ? '<p class="no-print"><button type="button" class="btn btn-sm" id="use-monthly">Use monthly results as actual results</button> <span class="muted small">Copies the totals of your submitted/approved monthly reports into "Actual result".</span></p>' : ''}
         <div class="table-wrap"><table class="table form-table">
           <thead><tr><th>#</th><th>Indicator</th><th class="num">Weight</th><th class="num">Target</th>
@@ -109,7 +110,7 @@ export async function render(el, id) {
             const actual = self.kpiActuals?.[k.id] ?? '';
             const sug = suggestKpiScore(actual, k.target, k.higherIsBetter !== false);
             return `<tr data-kpi="${esc(k.id)}">
-              <td>${i + 1}</td><td>${esc(k.title)}</td><td class="num">${esc(k.weight)}%</td>
+              <td>${i + 1}</td><td>${tlh(k)}</td><td class="num">${esc(k.weight)}%</td>
               <td class="num nowrap">${k.higherIsBetter === false ? '≤ ' : ''}${esc(k.target)} ${esc(k.unit)}</td>
               ${hasMonthly ? `<td class="num small">${monthly[k.id] ? `<b>${esc(monthly[k.id].value)}</b> ${esc(k.unit)}<div class="muted" title="${esc(AGG[monthly[k.id].agg])}">${monthly[k.id].count} <span>months</span></div>` : '–'}</td>` : ''}
               <td class="num">${canSelf ? `<input class="w-num actual" data-part="self" data-group="kpiActuals" data-key="${esc(k.id)}" value="${esc(actual)}" inputmode="decimal">` : esc(actual || '–')}</td>
@@ -127,7 +128,7 @@ export async function render(el, id) {
           <thead><tr><th>Criterion</th><th class="num">Self</th>${showReview ? '<th class="num">Evaluator</th>' : ''}</tr></thead>
           <tbody>${sections.map(s => `
             <tr class="section-row"><td colspan="${showReview ? 3 : 2}">${esc(s.name)}</td></tr>
-            ${s.items.map(c => `<tr><td>${esc(c.title)}${c.description ? `<div class="muted small">${esc(c.description)}</div>` : ""}</td>
+            ${s.items.map(c => `<tr><td>${tlh(c)}${tl(c, 'description') ? `<div class="muted small">${tlh(c, 'description')}</div>` : ""}</td>
               <td class="num">${scoreSelect('self', 'competencies', c.id, self.competencies?.[c.id], canSelf)}</td>
               ${showReview ? `<td class="num">${scoreSelect('review', 'competencies', c.id, review.competencies?.[c.id], canReview)}</td>` : ''}</tr>`).join('')}
           `).join('')}</tbody>
@@ -208,10 +209,10 @@ export async function render(el, id) {
   const missing = (part, data) => {
     const miss = [];
     for (const k of ev.kpis) {
-      if (!data.kpiScores?.[k.id]) miss.push('KPI: ' + k.title);
-      if (part === 'self' && (data.kpiActuals?.[k.id] ?? '') === '') miss.push('Actual result: ' + k.title);
+      if (!data.kpiScores?.[k.id]) miss.push('KPI: ' + tl(k));
+      if (part === 'self' && (data.kpiActuals?.[k.id] ?? '') === '') miss.push('Actual result: ' + tl(k));
     }
-    for (const c of ev.competencies) if (!data.competencies?.[c.id]) miss.push(c.title);
+    for (const c of ev.competencies) if (!data.competencies?.[c.id]) miss.push(tl(c));
     return miss;
   };
   const warnMissing = miss => toast(`Please complete all items (${miss.length} missing): ${miss.slice(0, 3).join('; ')}${miss.length > 3 ? '…' : ''}`, 'err');

@@ -965,3 +965,24 @@ Object.assign(KM, {
   'Ask every staff member to read and accept the terms again at their next sign-in': 'ស្នើឱ្យបុគ្គលិកគ្រប់រូបអាន និងយល់ព្រមលើលក្ខខណ្ឌម្តងទៀត នៅពេលចូលប្រព័ន្ធលើកក្រោយ'
 });
 KM_PATTERNS.unshift([/^Please open: (.+)$/, f => `សូមបើក៖ ${f}`]);
+
+// ---- Language per user, bilingual KPI names, announcements
+Object.assign(KM, {
+  'Language': 'ភាសា', 'Language of the HR system': 'ភាសារបស់ប្រព័ន្ធធនធានមនុស្ស',
+  'Saved to your account – used on every computer and phone you sign in on': 'រក្សាទុកក្នុងគណនីរបស់អ្នក – ប្រើលើកុំព្យូទ័រ និងទូរស័ព្ទគ្រប់គ្រឿងដែលអ្នកចូលប្រើ',
+  'Indicator (English)': 'សូចនាករ (អង់គ្លេស)', 'Criterion (English)': 'លក្ខណៈវិនិច្ឆ័យ (អង់គ្លេស)', 'English': 'អង់គ្លេស',
+  'Template name (Khmer)': 'ឈ្មោះគំរូ (ខ្មែរ)',
+  'Announcements': 'សេចក្តីជូនដំណឹង', 'New announcement': 'សេចក្តីជូនដំណឹងថ្មី', 'Edit announcement': 'កែសេចក្តីជូនដំណឹង',
+  'No announcements yet': 'មិនទាន់មានសេចក្តីជូនដំណឹង', 'Everyone': 'គ្រប់គ្នា', 'until': 'រហូតដល់', 'New': 'ថ្មី',
+  'Pin to top': 'ខ្ទាស់នៅខាងលើ', 'Unpin': 'ដកការខ្ទាស់', 'Delete this announcement': 'លុបសេចក្តីជូនដំណឹងនេះ',
+  'Announcement deleted': 'បានលុបសេចក្តីជូនដំណឹង', 'Announcement saved': 'បានរក្សាទុកសេចក្តីជូនដំណឹង', 'Announcement published': 'បានផ្សាយសេចក្តីជូនដំណឹង',
+  'Write in English, Khmer or both. Each person sees their own language; if one language is empty they see the other':
+    'សរសេរជាភាសាអង់គ្លេស ខ្មែរ ឬទាំងពីរ។ ម្នាក់ៗឃើញភាសារបស់ខ្លួន ប្រសិនបើភាសាមួយទទេ នឹងឃើញភាសាមួយទៀត',
+  'Title': 'ចំណងជើង', 'Message': 'សារ', 'Send to': 'ផ្ញើទៅ', 'One department': 'ផ្នែកមួយ', 'One branch': 'សាខាមួយ', 'Department': 'ផ្នែក', 'Branch': 'សាខា',
+  'Show until': 'បង្ហាញរហូតដល់', 'Publish': 'ផ្សាយ',
+  'Also post to the Telegram group (if Telegram is set up)': 'ផ្សាយទៅក្រុម Telegram ផងដែរ (ប្រសិនបើបានរៀបចំ Telegram)',
+  'Write a title in English or Khmer': 'សូមសរសេរចំណងជើងជាភាសាអង់គ្លេស ឬខ្មែរ', 'Write the message in English or Khmer': 'សូមសរសេរសារជាភាសាអង់គ្លេស ឬខ្មែរ',
+  'All announcements': 'សេចក្តីជូនដំណឹងទាំងអស់', 'Post, edit and delete announcements': 'ផ្សាយ កែ និងលុបសេចក្តីជូនដំណឹង',
+  'Announcements (when HR ticks "post to Telegram")': 'សេចក្តីជូនដំណឹង (ពេលធនធានមនុស្សធីក "ផ្សាយទៅ Telegram")'
+});
+KM_PATTERNS.unshift([/^(\d+) new announcement\(s\)\.?$/, n => `មានសេចក្តីជូនដំណឹងថ្មី ${N(n)}`]);

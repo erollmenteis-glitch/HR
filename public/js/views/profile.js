@@ -1,6 +1,7 @@
 import { auth, db, doc, updateDoc, updatePassword, serverTimestamp } from '../firebase.js';
 import { state, roleName, STAFF_TYPES } from '../state.js';
 import { $, esc, toast, fmtDate, errMsg } from '../ui.js';
+import { lang, setLang } from '../i18n.js';
 
 export async function render(el) {
   const p = state.profile;
@@ -26,6 +27,10 @@ export async function render(el) {
         ${termsLine}
       </dl><p class="muted small">To change other details, please contact HR.</p></div>
       <div class="stack">
+        <div class="card stack"><h2>Language</h2>
+          <label>Language of the HR system<select id="my-lang" data-no-i18n>
+            <option value="en" ${lang() === 'en' ? 'selected' : ''}>English</option><option value="km" ${lang() === 'km' ? 'selected' : ''}>ខ្មែរ (Khmer)</option></select></label>
+          <p class="muted small">Saved to your account – used on every computer and phone you sign in on.</p></div>
         <form class="card stack" id="phone-form"><h2>Contact</h2>
           <label>Phone<input name="phone" value="${esc(p.phone)}"></label>
           <button class="btn btn-primary">Save</button></form>
@@ -35,6 +40,7 @@ export async function render(el) {
       </div>
     </div>`;
   $('#view-terms')?.addEventListener('click', showTerms);
+  $('#my-lang').onchange = e => setLang(e.target.value, l => updateDoc(doc(db, 'users', p.id), { lang: l }));
   $('#phone-form').onsubmit = async e => {
     e.preventDefault();
     const phone = new FormData(e.target).get('phone').trim();
