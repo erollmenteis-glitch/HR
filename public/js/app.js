@@ -5,6 +5,7 @@ import {
 import { SCHOOL } from './firebase-config.js';
 import { state, can, roleName, yearOptions, BUILTIN_ROLES } from './state.js';
 import { lang, toggleLang, startTranslator } from './i18n.js';
+import { bellButton, initBell, refreshBell } from './notifications.js';
 import { $, esc, toast, errMsg } from './ui.js';
 import { seedDefaults } from './views/setup.js';
 
@@ -14,6 +15,7 @@ const routes = {
   documents: () => import('./views/documents.js'),
   evaluations: () => import('./views/evaluations.js'),
   evaluation: () => import('./views/evaluation-form.js'),
+  monthly: () => import('./views/monthly.js'),
   setup: () => import('./views/setup.js'),
   departments: () => import('./views/departments.js'),
   roles: () => import('./views/roles.js'),
@@ -25,6 +27,7 @@ function navItems() {
   const items = [
     ['dashboard', '📊', 'Dashboard'],
     ['evaluations', '📝', 'KPI & Evaluations'],
+    ['monthly', '🗓️', 'Monthly KPI'],
     ['documents', '📁', 'HR Documents'],
   ];
   if (can('viewStaff')) items.push(['staff', '👥', 'Staff']);
@@ -48,7 +51,7 @@ async function loadRoles() {
   const snap = await getDocs(collection(db, 'roles'));
   state.roles = Object.fromEntries(snap.docs.map(d => [d.id, d.data()]));
   if (!can('manageRoles')) return;
-  for (const id of ['evaluator', 'staff']) {
+  for (const id of ['head', 'evaluator', 'staff']) {
     if (state.roles[id]) continue;
     const { name, description, permissions } = BUILTIN_ROLES[id];
     const data = { name, description, permissions, builtin: true, updatedAt: serverTimestamp() };
@@ -159,6 +162,7 @@ function renderShell() {
         <label class="year-pick">Academic year
           <select id="year">${yearOptions().map(y => `<option ${y === state.year ? 'selected' : ''}>${y}</option>`).join('')}</select>
         </label>
+        ${bellButton()}
         ${langButton()}
         <span class="who">${esc(p.name)} <small>${esc(roleName(p.role))}</small></span>
         <button class="btn btn-ghost btn-sm" id="logout">Sign out</button>
@@ -172,8 +176,9 @@ function renderShell() {
     </div>`;
   $('#logout').onclick = () => signOut(auth);
   $('#menu').onclick = () => $('#sidebar').classList.toggle('open');
-  $('#year').onchange = e => { state.year = e.target.value; localStorage.setItem('hr.year', state.year); route(); };
+  $('#year').onchange = e => { state.year = e.target.value; localStorage.setItem('hr.year', state.year); route(); refreshBell(); };
   route();
+  initBell();
 }
 
 let routeToken = 0;
@@ -188,6 +193,7 @@ async function route() {
     a.classList.toggle('active', a.dataset.route === (name === 'evaluation' ? 'evaluations' : name)));
   $('#sidebar')?.classList.remove('open');
   const view = $('#view');
+  if (!view) return; // layout not drawn yet (still signing in)
   const token = ++routeToken;
   view.innerHTML = '<div class="loading">Loading…</div>';
   try {

@@ -528,3 +528,154 @@ export const KM_PATTERNS = [
   // "Role: permission" labels on the role checkboxes
   [/^([^:]+): (.+)$/, (a, b) => (KM[a] && KM[b]) ? `${KM[a]}៖ ${KM[b]}` : null]
 ];
+
+// ======================================================================================
+// Monthly KPI, generating forms by department, notifications & reminders
+// ======================================================================================
+const MONTHS_KM = {
+  January: 'មករា', February: 'កុម្ភៈ', March: 'មីនា', April: 'មេសា', May: 'ឧសភា', June: 'មិថុនា',
+  July: 'កក្កដា', August: 'សីហា', September: 'កញ្ញា', October: 'តុលា', November: 'វិច្ឆិកា', December: 'ធ្នូ'
+};
+Object.entries(MONTHS_KM).forEach(([en, km]) => { KM[en] = km; KM[en.slice(0, 3)] = km; });
+const MON = '(January|February|March|April|May|June|July|August|September|October|November|December)';
+const mLabel = s => s.replace(new RegExp(MON + ' (\\d{4})'), (_, m, y) => `${MONTHS_KM[m]} ${y}`);
+
+Object.assign(KM, {
+  'Monthly KPI': 'KPI ប្រចាំខែ',
+  'My monthly KPI': 'KPI ប្រចាំខែរបស់ខ្ញុំ',
+  'Month': 'ខែ',
+  'Due': 'ថ្ងៃផុតកំណត់',
+  'Updated': 'បានធ្វើបច្ចុប្បន្នភាព',
+  'Fill in': 'បំពេញ',
+  'Continue': 'បន្ត',
+  'Not open yet': 'មិនទាន់បើក',
+  'Overdue': 'ហួសកំណត់',
+  'Not started': 'មិនទាន់ចាប់ផ្តើម',
+  'Draft': 'សេចក្តីព្រាង',
+  'Submitted': 'បានដាក់ស្នើ',
+  'Submitted – awaiting approval': 'បានដាក់ស្នើ – រង់ចាំការអនុម័ត',
+  'Returned': 'បានប្រគល់វិញ',
+  'Returned – please correct': 'បានប្រគល់វិញ – សូមកែតម្រូវ',
+  'Approved': 'បានអនុម័ត',
+  'Overdue, not started': 'ហួសកំណត់ មិនទាន់ចាប់ផ្តើម',
+  'Monthly reports to review': 'របាយការណ៍ប្រចាំខែដែលត្រូវពិនិត្យ',
+  'Review': 'ពិនិត្យ',
+  'Overview – all staff': 'ទិដ្ឋភាពទូទៅ – បុគ្គលិកទាំងអស់',
+  'Overview – my department': 'ទិដ្ឋភាពទូទៅ – ផ្នែករបស់ខ្ញុំ',
+  'Done': 'រួចរាល់',
+  'Year to date (submitted & approved months)': 'ពីដើមឆ្នាំដល់បច្ចុប្បន្ន (ខែដែលបានដាក់ស្នើ និងអនុម័ត)',
+  'Yearly target': 'គោលដៅប្រចាំឆ្នាំ',
+  'Months': 'ចំនួនខែ',
+  'months': 'ខែ',
+  'Year to date': 'ពីដើមឆ្នាំដល់បច្ចុប្បន្ន',
+  'Method': 'វិធីគណនា',
+  'Average of months': 'មធ្យមនៃខែ',
+  'Total of months': 'សរុបនៃខែ',
+  'Latest month': 'ខែចុងក្រោយ',
+  'Yearly total from months': 'សរុបប្រចាំឆ្នាំពីខែនីមួយៗ',
+  'This month': 'ខែនេះ',
+  'Notes for this month': 'កំណត់សម្គាល់សម្រាប់ខែនេះ',
+  'Reviewer': 'អ្នកពិនិត្យ',
+  'Reviewer comment': 'មតិអ្នកពិនិត្យ',
+  'Submit': 'ដាក់ស្នើ',
+  'Approve': 'អនុម័ត',
+  'Return for correction': 'ប្រគល់វិញដើម្បីកែតម្រូវ',
+  'Back to monthly KPI': 'ត្រឡប់ទៅ KPI ប្រចាំខែ',
+  'Monthly report not found': 'រកមិនឃើញរបាយការណ៍ប្រចាំខែ',
+  'Enter this month\'s result for each KPI (only this month, not the year total), then click': 'បញ្ចូលលទ្ធផលខែនេះសម្រាប់ KPI នីមួយៗ (តែខែនេះប៉ុណ្ណោះ មិនមែនសរុបប្រចាំឆ្នាំទេ) រួចចុច',
+  'Your monthly KPI form opens once your yearly evaluation form for this year has been generated': 'ទម្រង់ KPI ប្រចាំខែរបស់អ្នកនឹងបើក នៅពេលទម្រង់វាយតម្លៃប្រចាំឆ្នាំរបស់អ្នកត្រូវបានបង្កើត',
+  'Report your KPI results every month. Each month is due on day': 'សូមរាយការណ៍លទ្ធផល KPI រៀងរាល់ខែ។ ខែនីមួយៗត្រូវដាក់ត្រឹមថ្ងៃទី',
+  'of the following month. Approved months are added up in your yearly evaluation': 'នៃខែបន្ទាប់។ ខែដែលបានអនុម័តនឹងត្រូវបូកបញ្ចូលក្នុងការវាយតម្លៃប្រចាំឆ្នាំរបស់អ្នក',
+  'Results must be numbers': 'លទ្ធផលត្រូវតែជាលេខ',
+  'Submit this month\'s KPI report to your reviewer': 'ដាក់ស្នើរបាយការណ៍ KPI ខែនេះទៅអ្នកពិនិត្យ',
+  'Monthly report submitted': 'បានដាក់ស្នើរបាយការណ៍ប្រចាំខែ',
+  'Monthly report approved': 'បានអនុម័តរបាយការណ៍ប្រចាំខែ',
+  'Returned to staff for correction': 'បានប្រគល់ទៅបុគ្គលិកវិញដើម្បីកែតម្រូវ',
+  'Please write what needs to be corrected': 'សូមសរសេរចំណុចដែលត្រូវកែតម្រូវ',
+  'From monthly reports': 'ពីរបាយការណ៍ប្រចាំខែ',
+  'Use monthly results as actual results': 'ប្រើលទ្ធផលប្រចាំខែជាលទ្ធផលជាក់ស្តែង',
+  'Copies the totals of your submitted/approved monthly reports into "Actual result"': 'ចម្លងសរុបនៃរបាយការណ៍ប្រចាំខែដែលបានដាក់ស្នើ/អនុម័ត ទៅក្នុង "លទ្ធផលជាក់ស្តែង"',
+  'Monthly results copied – check them, then save': 'បានចម្លងលទ្ធផលប្រចាំខែ – សូមពិនិត្យ រួចរក្សាទុក',
+  'First month of the academic year': 'ខែដំបូងនៃឆ្នាំសិក្សា',
+  'Monthly KPI due on day … of the next month': 'KPI ប្រចាំខែត្រូវដាក់ត្រឹមថ្ងៃទី … នៃខែបន្ទាប់',
+  'Send reminders … days before a deadline': 'ផ្ញើការរំលឹក … ថ្ងៃមុនថ្ងៃផុតកំណត់',
+  '(optional)': '(ស្រេចចិត្ត)',
+  // generate forms
+  'Generate evaluation forms': 'បង្កើតទម្រង់វាយតម្លៃ',
+  'Generate forms': 'បង្កើតទម្រង់',
+  'Generate forms…': 'បង្កើតទម្រង់…',
+  'Generate forms for my department': 'បង្កើតទម្រង់សម្រាប់ផ្នែករបស់ខ្ញុំ',
+  'All departments (whole school)': 'គ្រប់ផ្នែក (ទូទាំងសាលា)',
+  'All staff types': 'គ្រប់ប្រភេទបុគ្គលិក',
+  'Who evaluates': 'អ្នកណាជាអ្នកវាយតម្លៃ',
+  'Each person\'s own evaluator – if none, the head of department': 'អ្នកវាយតម្លៃផ្ទាល់របស់បុគ្គលិកម្នាក់ៗ – បើគ្មាន គឺប្រធានផ្នែក',
+  'The head of department evaluates everyone in the department': 'ប្រធានផ្នែកវាយតម្លៃបុគ្គលិកទាំងអស់ក្នុងផ្នែក',
+  'staff without a form will get one': 'បុគ្គលិកដែលមិនទាន់មានទម្រង់ នឹងទទួលបានទម្រង់',
+  'have no matching KPI template and will be skipped': 'គ្មានគំរូ KPI ដែលត្រូវគ្នា ហើយនឹងត្រូវរំលង',
+  'Nobody to generate for – everyone selected already has a form': 'គ្មាននរណាត្រូវបង្កើតទេ – អ្នកដែលបានជ្រើសរើសទាំងអស់មានទម្រង់រួចហើយ',
+  'You are not set as head of any department. Ask HR to set you as head in Departments': 'អ្នកមិនទាន់ត្រូវបានកំណត់ជាប្រធានផ្នែកណាមួយទេ។ សូមស្នើផ្នែកធនធានមនុស្សកំណត់អ្នកជាប្រធាននៅក្នុង "ផ្នែក"',
+  'You are not set as head of a department yet. Ask HR to choose you as head on the Departments page': 'អ្នកមិនទាន់ត្រូវបានកំណត់ជាប្រធានផ្នែកនៅឡើយ។ សូមស្នើផ្នែកធនធានមនុស្សជ្រើសរើសអ្នកជាប្រធាននៅទំព័រ "ផ្នែក"',
+  'HR has not set up the evaluation cycle yet': 'ផ្នែកធនធានមនុស្សមិនទាន់រៀបចំវដ្តវាយតម្លៃនៅឡើយ',
+  'Change evaluator': 'ប្តូរអ្នកវាយតម្លៃ',
+  'Head of Department': 'ប្រធានផ្នែក',
+  'Head of department: generate forms & follow progress for own department': 'ប្រធានផ្នែក៖ បង្កើតទម្រង់ និងតាមដានវឌ្ឍនភាពផ្នែករបស់ខ្លួន',
+  'Generates and follows the yearly and monthly KPI forms of the department they lead': 'បង្កើត និងតាមដានទម្រង់ KPI ប្រចាំឆ្នាំ និងប្រចាំខែ នៃផ្នែកដែលខ្លួនដឹកនាំ',
+  // notifications & reminders
+  'Notifications': 'ការជូនដំណឹង',
+  'Messages': 'សារ',
+  'Nothing to do right now': 'មិនមានអ្វីត្រូវធ្វើនៅពេលនេះទេ',
+  'To do': 'ការងារត្រូវធ្វើ',
+  'Send reminders': 'ផ្ញើការរំលឹក',
+  'Send to': 'ផ្ញើទៅ',
+  'Message': 'សារ',
+  'Send in the system': 'ផ្ញើក្នុងប្រព័ន្ធ',
+  'Open in my email program': 'បើកក្នុងកម្មវិធីអ៊ីមែលរបស់ខ្ញុំ',
+  'Copy email addresses': 'ចម្លងអាសយដ្ឋានអ៊ីមែល',
+  'Email addresses copied': 'បានចម្លងអាសយដ្ឋានអ៊ីមែល',
+  'Nobody in this group': 'គ្មាននរណាម្នាក់ក្នុងក្រុមនេះទេ',
+  'The reminder appears under the 🔔 bell when they sign in. You can also send it by email from your own email program':
+    'ការរំលឹកនឹងបង្ហាញនៅក្រោមកណ្តឹង 🔔 ពេលពួកគេចូលប្រព័ន្ធ។ អ្នកក៏អាចផ្ញើតាមអ៊ីមែលពីកម្មវិធីអ៊ីមែលរបស់អ្នកផងដែរ',
+  'Staff who have not submitted their self-assessment': 'បុគ្គលិកដែលមិនទាន់ដាក់ស្នើការវាយតម្លៃខ្លួនឯង',
+  'Evaluators with forms waiting for their review': 'អ្នកវាយតម្លៃដែលមានទម្រង់រង់ចាំការពិនិត្យ',
+  'Staff who have not acknowledged their result': 'បុគ្គលិកដែលមិនទាន់ទទួលស្គាល់លទ្ធផល',
+  'Reminder: yearly self-assessment': 'ការរំលឹក៖ ការវាយតម្លៃខ្លួនឯងប្រចាំឆ្នាំ',
+  'Reminder: evaluations to review': 'ការរំលឹក៖ ការវាយតម្លៃដែលត្រូវពិនិត្យ',
+  'Reminder: acknowledge your evaluation': 'ការរំលឹក៖ សូមទទួលស្គាល់ការវាយតម្លៃរបស់អ្នក',
+  'Your evaluation result is ready. Please read and acknowledge it': 'លទ្ធផលវាយតម្លៃរបស់អ្នករួចរាល់ហើយ។ សូមអាន និងទទួលស្គាល់',
+  'Your yearly evaluation form is ready – please fill in your self-assessment': 'ទម្រង់វាយតម្លៃប្រចាំឆ្នាំរបស់អ្នករួចរាល់ហើយ – សូមបំពេញការវាយតម្លៃខ្លួនឯង',
+  'Your evaluation result is ready – please read and acknowledge it': 'លទ្ធផលវាយតម្លៃរបស់អ្នករួចរាល់ហើយ – សូមអាន និងទទួលស្គាល់',
+  'Evaluator review deadline': 'ថ្ងៃផុតកំណត់ពិនិត្យរបស់អ្នកវាយតម្លៃ',
+  'Self-assessment deadline': 'ថ្ងៃផុតកំណត់វាយតម្លៃខ្លួនឯង'
+});
+
+const D = s => s; // dates are already Khmer when shown in Khmer
+const dueTail = (date, rest) => rest === 'overdue' ? `ផុតកំណត់ថ្ងៃ ${D(date)} (ហួសកំណត់)`
+  : `ត្រូវដាក់ត្រឹមថ្ងៃ ${D(date)} (${rest === 'today' ? 'ថ្ងៃនេះ' : rest.replace(/(\d+) days left/, (_, n) => `នៅសល់ ${N(n)} ថ្ងៃ`)})`;
+
+KM_PATTERNS.unshift(
+  [new RegExp('^' + MON + ' (\\d{4})$'), (m, y) => `${MONTHS_KM[m]} ${y}`],
+  [new RegExp('^' + MON + ' (\\d{4}): (.+)$'), (m, y, st) => `${MONTHS_KM[m]} ${y}៖ ${tr(st)}`],
+  [/^Monthly KPI – (\d{4})$/, y => `KPI ប្រចាំខែ – ${y}`],
+  [/^Monthly KPI report – (.+)$/, l => `របាយការណ៍ KPI ប្រចាំខែ – ${mLabel(l)}`],
+  [/^My department: (.*) \((\d+)\)$/, (d, n) => `ផ្នែករបស់ខ្ញុំ៖ ${d} (${N(n)})`],
+  [/^(\d+) waiting for your approval$/, n => `${N(n)} កំពុងរង់ចាំការអនុម័តរបស់អ្នក`],
+  [/^Staff missing the monthly KPI report for (.+) \((\d+)\)$/, (l, n) => `បុគ្គលិកដែលខ្វះរបាយការណ៍ KPI ប្រចាំខែ ${mLabel(l)} (${N(n)})`],
+  [/^Reminder: monthly KPI – (.+)$/, l => `ការរំលឹក៖ KPI ប្រចាំខែ – ${mLabel(l)}`],
+  [/^Please complete and submit your (\d{4}) self-assessment( by (.+))?\.?$/, (y, _, d) => `សូមបំពេញ និងដាក់ស្នើការវាយតម្លៃខ្លួនឯងឆ្នាំ ${y}${d ? ' ត្រឹមថ្ងៃ ' + d : ''}`],
+  [/^You have evaluation forms waiting for your review( – deadline (.+))?\.?$/, (_, d) => `អ្នកមានទម្រង់វាយតម្លៃរង់ចាំការពិនិត្យ${d ? ' – ថ្ងៃផុតកំណត់ ' + d : ''}`],
+  [/^Please submit your monthly KPI report for (.+) by (.+?)\.?$/, (l, d) => `សូមដាក់ស្នើរបាយការណ៍ KPI ប្រចាំខែ ${mLabel(l)} ត្រឹមថ្ងៃ ${d}`],
+  [/^Your self-assessment (?:is due on|was due on) (.+?) \((overdue|today|\d+ days left)\)\.?$/, (d, r) => `ការវាយតម្លៃខ្លួនឯងរបស់អ្នក ${dueTail(d, r)}`],
+  [/^Reviewing (\d+) evaluation form\(s\) (?:is due on|was due on) (.+?) \((overdue|today|\d+ days left)\)\.?$/, (n, d, r) => `ការពិនិត្យទម្រង់វាយតម្លៃ ${N(n)} ${dueTail(d, r)}`],
+  [/^Your monthly KPI report for (.+?) (?:is due on|was due on) (.+?) \((overdue|today|\d+ days left)\)\.?$/, (l, d, r) => `របាយការណ៍ KPI ប្រចាំខែ ${mLabel(l)} របស់អ្នក ${dueTail(d, r)}`],
+  [/^Your monthly KPI report for (.+) was returned for correction\.?$/, l => `របាយការណ៍ KPI ប្រចាំខែ ${mLabel(l)} របស់អ្នកត្រូវបានប្រគល់វិញដើម្បីកែតម្រូវ`],
+  [/^(\d+) evaluation form\(s\) are waiting for your review\.?$/, n => `មានទម្រង់វាយតម្លៃ ${N(n)} កំពុងរង់ចាំការពិនិត្យរបស់អ្នក`],
+  [/^(\d+) monthly KPI report\(s\) are waiting for your approval\.?$/, n => `មានរបាយការណ៍ KPI ប្រចាំខែ ${N(n)} កំពុងរង់ចាំការអនុម័តរបស់អ្នក`],
+  [/^(\d+) earlier month\(s\) have no monthly KPI report yet\.?$/, n => `មាន ${N(n)} ខែមុនៗដែលមិនទាន់មានរបាយការណ៍ KPI ប្រចាំខែ`],
+  [/^You have (\d+) reminder\(s\) – click the bell 🔔 to see them\.?$/, n => `អ្នកមានការរំលឹក ${N(n)} – ចុចកណ្តឹង 🔔 ដើម្បីមើល`],
+  [/^Reminder sent to (\d+) people\.?$/, n => `បានផ្ញើការរំលឹកទៅ ${N(n)} នាក់`],
+  [/^Please fill in every KPI \((\d+) missing\)\.?$/, n => `សូមបំពេញ KPI គ្រប់ចំណុច (ខ្វះ ${N(n)})`],
+  [/^HR has not set up the (\d{4}) evaluation cycle yet\.?$/, y => `ផ្នែកធនធានមនុស្សមិនទាន់រៀបចំវដ្តវាយតម្លៃឆ្នាំ ${y} នៅឡើយ`],
+  [/^(\d+) months$/, n => `${N(n)} ខែ`]
+);
+// Generic "Label (n)" – keep last so the specific patterns above win.
+KM_PATTERNS.push([/^(.+) \((\d+)\)$/, (a, n) => KM[a] ? `${KM[a]} (${N(n)})` : null]);

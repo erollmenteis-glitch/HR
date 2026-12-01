@@ -22,7 +22,7 @@ if (typeof window !== 'undefined') window.__i18nMissing = missing; // used by te
 // Translate one string. Keeps leading icons/symbols and trailing punctuation around the translated core.
 export function t(text) {
   if (current !== 'km' || !text) return text;
-  const m = text.match(/^([\s\p{Extended_Pictographic}←-⇿☀-➿️‍+•·–—]*)([\s\S]*?)([\s:*?….,!]*)$/u);
+  const m = text.match(/^([\s\p{Extended_Pictographic}←-⇿☀-➿️‍+•·–—.]*)([\s\S]*?)([\s:*?….,!\p{Extended_Pictographic}️]*)$/u);
   if (!m) return text;
   const [, pre] = m, post = m[3], core = m[2].replace(/\s+/g, ' ');
   if (!core || !/[A-Za-z]/.test(core)) return text;

@@ -1,0 +1,91 @@
+// "Generate forms" dialog: HR can generate for the whole school or one department;
+// a Head of Department can generate for the department(s) they lead.
+import { db, doc, getDoc, setDoc, serverTimestamp } from '../firebase.js';
+import { state, can, STAFF_TYPES } from '../state.js';
+import { $, esc, toast, openModal, errMsg } from '../ui.js';
+import { loadTemplates } from './setup.js';
+import { loadUsers } from './staff.js';
+import { loadDepartments } from './departments.js';
+
+export const evalId = (year, uid) => `${year}_${uid}`;
+const same = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
+
+// Departments this person may generate forms for ('*' = whole school).
+export async function generatableDepartments() {
+  const depts = await loadDepartments();
+  if (can('manageEvaluations')) return { all: true, depts };
+  if (can('manageDeptEvaluations')) return { all: false, depts: depts.filter(d => d.headUid === state.profile.id) };
+  return { all: false, depts: [] };
+}
+
+export async function openGenerateDialog(year, cycle, existing, done) {
+  const [{ all, depts }, users, templates] = await Promise.all([generatableDepartments(), loadUsers(), loadTemplates(year)]);
+  if (!all && !depts.length) return toast('You are not set as head of any department. Ask HR to set you as head in Departments.', 'err');
+  const have = new Set(existing.map(e => e.uid));
+  const deptOf = u => depts.find(d => same(d.name, u.department));
+
+  const m = openModal('Generate evaluation forms', `
+    <label>Department<select name="dept">
+      ${all ? '<option value="*">All departments (whole school)</option>' : ''}
+      ${depts.map(d => `<option value="${d.id}">${esc(d.name)}</option>`).join('')}
+    </select></label>
+    <label>Staff type<select name="type"><option value="">All staff types</option>
+      ${Object.entries(STAFF_TYPES).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></label>
+    <label>Who evaluates<select name="evalMode">
+      <option value="keep">Each person's own evaluator – if none, the head of department</option>
+      <option value="head">The head of department evaluates everyone in the department</option>
+    </select></label>
+    <div id="gen-preview" class="note"></div>`, {
+    submitLabel: 'Generate forms',
+    onSubmit: async f => {
+      const list = targets(f);
+      if (!list.length) { toast('Nobody to generate for – everyone selected already has a form.', 'err'); return false; }
+      await create(list, f.get('evalMode'));
+      done();
+    }
+  });
+
+  function targets(f) {
+    const dept = f.get('dept'), type = f.get('type');
+    return users.filter(u => u.active && !have.has(u.id) && u.id !== (all ? '' : state.profile.id)
+      && (dept === '*' ? true : same(u.department, depts.find(d => d.id === dept)?.name))
+      && (!type || u.staffType === type));
+  }
+  const preview = () => {
+    const list = targets(new FormData(m.form));
+    const noTpl = list.filter(u => !pickTemplate(u)).length;
+    $('#gen-preview', m.form).innerHTML = `<b>${list.length}</b> <span>staff without a form will get one.</span>` +
+      (noTpl ? `<br><span class="err-text">${noTpl} <span>have no matching KPI template and will be skipped.</span></span>` : '') +
+      (list.length ? `<div class="muted small gen-names">${list.slice(0, 12).map(u => esc(u.name)).join(', ')}${list.length > 12 ? ' …' : ''}</div>` : '');
+  };
+  const pickTemplate = u => templates.find(t => t.staffType === u.staffType) || templates.find(t => t.staffType === 'all');
+  m.form.addEventListener('input', preview); preview();
+
+  async function create(list, evalMode) {
+    let created = 0; const skipped = [], failed = [];
+    for (const u of list) {
+      const tpl = pickTemplate(u);
+      if (!tpl) { skipped.push(u.name); continue; }
+      const d = deptOf(u);
+      const head = d?.headUid ? users.find(x => x.id === d.headUid) : null;
+      let evaluator = evalMode === 'head' ? head : (users.find(x => x.id === u.evaluatorUid) || head);
+      if (evaluator?.id === u.id) evaluator = null; // nobody evaluates themselves
+      try {
+        const ref = doc(db, 'evaluations', evalId(year, u.id));
+        if (all && (await getDoc(ref)).exists()) continue;
+        await setDoc(ref, {
+          year, uid: u.id, staffName: u.name, employeeId: u.employeeId || '', position: u.position || '',
+          department: u.department || '', departmentId: d?.id || '', deptHeadUid: d?.headUid || '', staffType: u.staffType || '',
+          evaluatorUid: evaluator?.id || '', evaluatorName: evaluator?.name || '',
+          kpiTemplateName: tpl.name, kpis: tpl.indicators, competencies: cycle.competencies,
+          kpiWeight: cycle.kpiWeight, competencyWeight: cycle.competencyWeight,
+          status: 'draft', self: {}, review: {}, scores: null,
+          createdBy: state.profile.id, createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+        });
+        created++;
+      } catch (e) { failed.push(`${u.name} (${errMsg(e)})`); }
+    }
+    toast(`${created} form(s) created.` + (skipped.length ? ` No matching KPI template for: ${skipped.join(', ')}.` : '')
+      + (failed.length ? ` Not created: ${failed.join(', ')}` : ''), skipped.length || failed.length ? 'err' : 'ok');
+  }
+}

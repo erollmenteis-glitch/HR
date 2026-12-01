@@ -32,6 +32,22 @@ export function suggestKpiScore(actual, target, higherIsBetter = true) {
   return 1;
 }
 
+// ---- Monthly KPI → yearly total
+export const AGG = { avg: 'Average of months', sum: 'Total of months', last: 'Latest month' };
+// Default: counts (hours, cases, days…) are added up; rates and scores are averaged.
+export const defaultAgg = k => k.agg || (/hour|case|count|time|day|session|event|activit/i.test(k.unit || '') ? 'sum' : 'avg');
+
+// months: monthly KPI docs. Only submitted/approved months count. Returns { value, count } or null.
+export function aggregateMonthly(kpi, months) {
+  const vals = months.filter(m => ['submitted', 'approved'].includes(m.status))
+    .sort((a, b) => a.period - b.period)
+    .map(m => parseFloat(m.actuals?.[kpi.id])).filter(v => !isNaN(v));
+  if (!vals.length) return null;
+  const agg = defaultAgg(kpi);
+  const v = agg === 'sum' ? vals.reduce((s, x) => s + x, 0) : agg === 'last' ? vals[vals.length - 1] : vals.reduce((s, x) => s + x, 0) / vals.length;
+  return { value: Math.round(v * 100) / 100, count: vals.length, agg };
+}
+
 // part: object with kpiScores {id: n} and competencies {id: n}
 export function computeScores(ev, part) {
   const kpis = ev.kpis || [];

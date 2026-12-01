@@ -210,3 +210,31 @@ a.stat:hover { border-color: var(--primary); }
 html.lang-km body { line-height: 1.6; }
 html.lang-km .table th { text-transform: none; letter-spacing: 0; font-size: .85rem; }
 html.lang-km .info-grid dt { text-transform: none; letter-spacing: 0; font-size: .85rem; }
+
+/* Notifications bell */
+.bell { position: relative; font-size: 1.05rem; padding: 4px 10px; }
+.bell-count { position: absolute; top: -4px; right: -4px; background: var(--red); color: #fff; border-radius: 999px; font-size: .7rem; font-weight: 700; min-width: 18px; height: 18px; display: grid; place-items: center; padding: 0 4px; }
+.bell-panel { position: fixed; top: 58px; right: 16px; width: min(420px, calc(100vw - 32px)); max-height: 70vh; overflow: auto; z-index: 60;
+  background: #fff; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.18); padding: 8px; }
+.bell-head { padding: 6px 8px 10px; border-bottom: 1px solid var(--border); margin-bottom: 6px; }
+.bell-sub { font-size: .8rem; color: var(--muted); padding: 10px 8px 4px; font-weight: 600; }
+.bell-item { display: grid; grid-template-columns: 24px 1fr auto; gap: 8px; align-items: start; padding: 9px 8px; border-radius: 8px; color: var(--text); text-decoration: none; font-size: .9rem; }
+a.bell-item:hover { background: var(--gray-l); }
+.bell-item.lvl-urgent { background: var(--red-l); }
+.bell-item.lvl-soon { background: var(--amber-l); }
+.bell-item.unread { background: var(--primary-l); }
+.todo .bell-item { margin-bottom: 6px; }
+
+/* Monthly KPI */
+.sub-h { font-size: 1rem; margin: 18px 0 8px; }
+.month-grid td, .month-grid th { padding: 6px 4px; }
+.month-grid th.center { min-width: 34px; }
+.cell { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; font-weight: 700; font-size: .85rem; }
+.cell a { color: inherit; text-decoration: none; }
+.c-approved { background: var(--green-l); color: var(--green); }
+.c-submitted { background: var(--amber-l); color: var(--amber); }
+.c-returned { background: var(--red-l); color: var(--red); }
+.c-draft { background: var(--gray-l); color: #4b5466; }
+.c-late { background: var(--red); color: #fff; }
+.legend .cell { width: 18px; height: 18px; font-size: .75rem; }
+.gen-names { margin-top: 6px; }

@@ -25,6 +25,7 @@ export const PERMISSIONS = [
   { key: 'reviewAssigned', group: 'Evaluation', label: 'Can be chosen as an evaluator for other staff' },
   { key: 'evaluationSetup', group: 'Evaluation', label: 'Evaluation setup (KPI templates, weights, competencies)' },
   { key: 'manageEvaluations', group: 'Evaluation', label: 'Generate / reopen / delete forms, see and review all forms', needs: ['viewStaff'] },
+  { key: 'manageDeptEvaluations', group: 'Evaluation', label: 'Head of department: generate forms & follow progress for own department', needs: ['viewStaff'] },
   { key: 'viewReports', group: 'Evaluation', label: 'Reports, CSV export & whole-school dashboard' },
   { key: 'viewAllDocuments', group: 'Documents', label: 'View all staff documents' },
   { key: 'manageDocuments', group: 'Documents', label: 'Upload / delete documents for anyone', needs: ['viewAllDocuments', 'viewStaff'] }
@@ -34,6 +35,8 @@ export const PERMISSIONS = [
 // (editable, not deletable). Schools can add their own roles.
 export const BUILTIN_ROLES = {
   admin: { name: 'HR Admin', description: 'HR team / school management. Full control of the system.', builtin: true, locked: true },
+  head: { name: 'Head of Department', description: 'Generates and follows the yearly and monthly KPI forms of the department they lead.', builtin: true,
+    permissions: { viewStaff: true, reviewAssigned: true, manageDeptEvaluations: true } },
   evaluator: { name: 'Evaluator', description: 'Principal or head of department. Reviews the staff assigned to them.', builtin: true,
     permissions: { viewStaff: true, reviewAssigned: true } },
   staff: { name: 'Staff', description: 'Teachers and other employees. Own profile, documents and evaluation.', builtin: true, permissions: {} }
@@ -49,7 +52,28 @@ export const isAdmin = () => state.profile?.role === 'admin';
 export function rolesMap() {
   const ids = Object.keys(state.roles).filter(id => !BUILTIN_ROLES[id])
     .sort((a, b) => roleName(a).localeCompare(roleName(b)));
-  return Object.fromEntries(['admin', 'evaluator', 'staff', ...ids].map(id => [id, roleName(id)]));
+  return Object.fromEntries(['admin', 'head', 'evaluator', 'staff', ...ids].map(id => [id, roleName(id)]));
+}
+
+// ---- Academic-year months ------------------------------------------------------------
+// The academic year "2026" starts in cycle.startMonth (1 = January). Periods are numbered 1–12.
+export const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export function academicMonths(year, startMonth = 1) {
+  return Array.from({ length: 12 }, (_, i) => {
+    const m0 = (Number(startMonth) - 1 + i) % 12;
+    const calYear = Number(year) + Math.floor((Number(startMonth) - 1 + i) / 12);
+    return { period: i + 1, key: String(i + 1).padStart(2, '0'), month: m0 + 1, calYear, label: `${MONTH_NAMES[m0]} ${calYear}` };
+  });
+}
+// Monthly report for a month is due on dueDay of the following month.
+export function monthDueDate(m, dueDay = 5) {
+  return new Date(m.month === 12 ? m.calYear + 1 : m.calYear, m.month === 12 ? 0 : m.month, Number(dueDay) || 5);
+}
+
+// A month is required only if its due date is after the yearly form was created (earlier months are optional).
+export function monthRequired(m, form, dueDay = 5) {
+  const created = form?.createdAt?.toDate ? form.createdAt.toDate() : null;
+  return !created || monthDueDate(m, dueDay) >= created;
 }
 
 export function yearOptions() {

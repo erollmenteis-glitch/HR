@@ -1,11 +1,12 @@
 // KPI & yearly evaluation list: my form, forms to review, and (admin) all forms + generation.
-import { db, doc, getDoc, getDocs, setDoc, collection, query, where, serverTimestamp } from '../firebase.js';
+import { db, doc, getDoc, getDocs, collection, query, where } from '../firebase.js';
 import { state, STATUS, can } from '../state.js';
-import { $, $$, esc, toast, confirmBox, fmtDate } from '../ui.js';
-import { loadCycle, loadTemplates } from './setup.js';
+import { $, $$, esc, toast, fmtDate } from '../ui.js';
+import { loadCycle } from './setup.js';
 import { loadUsers } from './staff.js';
+import { openGenerateDialog, generatableDepartments, evalId } from './generate.js';
 
-export const evalId = (year, uid) => `${year}_${uid}`;
+export { evalId };
 
 export const statusBadge = s => `<span class="badge ${STATUS[s]?.cls || 'b-gray'}">${esc(STATUS[s]?.label || s)}</span>`;
 
@@ -16,6 +17,13 @@ export async function loadAllEvaluations(year) {
 
 export async function loadToReview(year) {
   const s = await getDocs(query(collection(db, 'evaluations'), where('evaluatorUid', '==', state.profile.id)));
+  return s.docs.map(d => ({ id: d.id, ...d.data() })).filter(e => e.year === year)
+    .sort((a, b) => a.staffName.localeCompare(b.staffName));
+}
+
+// Forms of the department(s) this person leads as Head of Department.
+export async function loadDeptForms(year) {
+  const s = await getDocs(query(collection(db, 'evaluations'), where('deptHeadUid', '==', state.profile.id)));
   return s.docs.map(d => ({ id: d.id, ...d.data() })).filter(e => e.year === year)
     .sort((a, b) => a.staffName.localeCompare(b.staffName));
 }
@@ -47,8 +55,10 @@ function rows(list, { showEvaluator = true } = {}) {
 export async function render(el) {
   const year = state.year;
   const admin = can('manageEvaluations'), seeAll = admin || can('viewReports');
-  const [mine, toReview, all, cycle] = await Promise.all([
-    loadMine(year), loadToReview(year), seeAll ? loadAllEvaluations(year) : [], loadCycle(year)
+  const head = !admin && can('manageDeptEvaluations');
+  const [mine, toReview, all, cycle, deptForms, gen] = await Promise.all([
+    loadMine(year), loadToReview(year), seeAll ? loadAllEvaluations(year) : [], loadCycle(year),
+    head ? loadDeptForms(year) : [], head ? generatableDepartments() : { depts: [] }
   ]);
   const pending = toReview.filter(e => e.status === 'self_submitted');
 
@@ -76,18 +86,38 @@ export async function render(el) {
       <div class="table-wrap">${rows(toReview, { showEvaluator: false })}</div>
     </div>` : ''}
 
+    ${head ? `<div class="card">
+      <div class="card-head"><h2>My department: ${esc(gen.depts.map(d => d.name).join(', ') || '-')} (${deptForms.length})</h2>
+        <div class="btn-row">${deptForms.length ? '<button class="btn" id="remind-dept">🔔 Send reminders</button>' : ''}
+          ${gen.depts.length ? '<button class="btn btn-primary" id="gen-dept">Generate forms for my department</button>' : ''}</div></div>
+      ${gen.depts.length ? '' : '<p class="note">You are not set as head of a department yet. Ask HR to choose you as head on the Departments page.</p>'}
+      ${cycle || !gen.depts.length ? '' : `<p class="note">HR has not set up the ${esc(year)} evaluation cycle yet.</p>`}
+      <div class="table-wrap">${rows(deptForms)}</div>
+    </div>` : ''}
+
     ${seeAll ? `<div class="card">
       <div class="card-head"><h2>All evaluation forms (${all.length})</h2>
         <div class="btn-row">
           <input type="search" id="q" placeholder="Search…">
           <select id="st"><option value="">All statuses</option>
             ${Object.entries(STATUS).map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`).join('')}</select>
-          ${admin ? '<button class="btn btn-primary" id="gen">Generate forms for staff</button>' : ''}
+          ${admin && all.length ? '<button class="btn" id="remind">🔔 Send reminders</button>' : ''}
+          ${admin ? '<button class="btn btn-primary" id="gen">Generate forms…</button>' : ''}
         </div></div>
       ${cycle || !admin ? '' : `<p class="note">Set up the ${esc(year)} cycle in <a href="#/setup">Evaluation Setup</a> before generating forms.</p>`}
       <div class="table-wrap">${rows(all)}</div>
     </div>` : ''}`;
 
+  const remind = async forms => {
+    const { openReminderDialog } = await import('../notifications.js');
+    openReminderDialog(forms, await loadUsers(), cycle);
+  };
+  $('#remind-dept')?.addEventListener('click', () => remind(deptForms));
+  $('#remind')?.addEventListener('click', () => remind(all));
+  $('#gen-dept')?.addEventListener('click', () => {
+    if (!cycle) return toast('HR has not set up the evaluation cycle yet.', 'err');
+    openGenerateDialog(year, cycle, deptForms, () => render(el));
+  });
   if (!seeAll) return;
   const filter = () => {
     const q = $('#q').value.toLowerCase(), st = $('#st').value;
@@ -96,37 +126,8 @@ export async function render(el) {
   };
   $('#q').oninput = filter; $('#st').oninput = filter;
   if (!admin) return;
-  $('#gen').onclick = async () => {
+  $('#gen').onclick = () => {
     if (!cycle) return toast('Create the evaluation cycle first.', 'err');
-    const created = await generateForms(year, cycle, all);
-    if (created !== null) render(el);
+    openGenerateDialog(year, cycle, all, () => render(el));
   };
-}
-
-async function generateForms(year, cycle, existing) {
-  const [users, templates] = await Promise.all([loadUsers(), loadTemplates(year)]);
-  const have = new Set(existing.map(e => e.uid));
-  const targets = users.filter(u => u.active && !have.has(u.id));
-  if (!targets.length) { toast('All active staff already have a form for ' + year + '.'); return null; }
-  if (!await confirmBox(`Create ${targets.length} evaluation form(s) for ${year}?`)) return null;
-
-  let created = 0; const skipped = [];
-  for (const u of targets) {
-    const tpl = templates.find(t => t.staffType === u.staffType) || templates.find(t => t.staffType === 'all');
-    if (!tpl) { skipped.push(u.name); continue; }
-    const evaluator = users.find(x => x.id === u.evaluatorUid);
-    await setDoc(doc(db, 'evaluations', evalId(year, u.id)), {
-      year, uid: u.id, staffName: u.name, employeeId: u.employeeId || '', position: u.position || '',
-      department: u.department || '', staffType: u.staffType || '',
-      evaluatorUid: evaluator?.id || '', evaluatorName: evaluator?.name || '',
-      kpiTemplateName: tpl.name, kpis: tpl.indicators, competencies: cycle.competencies,
-      kpiWeight: cycle.kpiWeight, competencyWeight: cycle.competencyWeight,
-      status: 'draft', self: {}, review: {}, scores: null,
-      createdAt: serverTimestamp(), updatedAt: serverTimestamp()
-    });
-    created++;
-  }
-  toast(`${created} form(s) created.` + (skipped.length ? ` No matching KPI template for: ${skipped.join(', ')}` : ''),
-    skipped.length ? 'err' : 'ok');
-  return created;
 }

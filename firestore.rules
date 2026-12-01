@@ -11,6 +11,13 @@ service cloud.firestore {
     function userPath(uid) { return /databases/$(database)/documents/users/$(uid); }
     function rolePath(r) { return /databases/$(database)/documents/roles/$(r); }
     function bootstrapPath() { return /databases/$(database)/documents/meta/bootstrap; }
+    function deptPath(d) { return /databases/$(database)/documents/departments/$(d); }
+    function evPath(y, u) { return /databases/$(database)/documents/evaluations/$(y + '_' + u); }
+    // The signed-in person is set as head of department d (Departments page) and has the head permission.
+    function isHeadOf(d) {
+      return can('manageDeptEvaluations') && d is string && d != ''
+        && exists(deptPath(d)) && get(deptPath(d)).data.headUid == request.auth.uid;
+    }
     function me() { return get(userPath(request.auth.uid)).data; }
     function isActive() { return signedIn() && exists(userPath(request.auth.uid)) && me().active == true; }
     function isAdmin() { return isActive() && me().role == 'admin'; }
@@ -38,7 +45,7 @@ service cloud.firestore {
     match /roles/{id} {
       allow read: if isActive();
       allow create, update: if can('manageRoles') && id != 'admin';
-      allow delete: if can('manageRoles') && !(id in ['admin', 'evaluator', 'staff']);
+      allow delete: if can('manageRoles') && !(id in ['admin', 'head', 'evaluator', 'staff']);
     }
 
     // Staff profiles
@@ -85,11 +92,23 @@ service cloud.firestore {
       function ev() { return resource.data; }
       function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
 
+      function headOfThis() { return ev().get('deptHeadUid', '') == request.auth.uid && can('manageDeptEvaluations'); }
+      // Head of department creates a draft form for a member of their own department.
+      function headCreate() {
+        let n = request.resource.data;
+        return isHeadOf(n.departmentId) && n.deptHeadUid == request.auth.uid && n.status == 'draft'
+          && id == n.year + '_' + n.uid && n.uid != request.auth.uid
+          && get(userPath(n.uid)).data.department == get(deptPath(n.departmentId)).data.name;
+      }
+
       allow read: if isActive()
-        && (ev().uid == request.auth.uid || ev().evaluatorUid == request.auth.uid
+        && (ev().uid == request.auth.uid || ev().evaluatorUid == request.auth.uid || headOfThis()
             || can('manageEvaluations') || can('viewReports'));
-      allow create, delete: if can('manageEvaluations');
+      allow create: if can('manageEvaluations') || headCreate();
+      allow delete: if can('manageEvaluations') || (headOfThis() && ev().status == 'draft');
       allow update: if can('manageEvaluations')
+        // Head of department can change who evaluates their staff
+        || (headOfThis() && changed().hasOnly(['evaluatorUid', 'evaluatorName', 'updatedAt']))
         // Staff fills in the self-assessment while in draft
         || (isActive() && ev().uid == request.auth.uid && ev().status == 'draft'
             && changed().hasOnly(['self', 'status', 'updatedAt', 'submittedAt'])
@@ -102,6 +121,42 @@ service cloud.firestore {
         || (isActive() && ev().evaluatorUid == request.auth.uid && ev().status == 'self_submitted'
             && changed().hasOnly(['review', 'scores', 'status', 'updatedAt', 'evaluatedAt'])
             && request.resource.data.status in ['self_submitted', 'evaluated']);
+    }
+
+    // Monthly KPI results. id = <year>_<uid>_<period 01-12>. Workflow: draft -> submitted -> approved (or returned).
+    match /monthlyKpis/{id} {
+      function m() { return resource.data; }
+      function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+      function reviewer() {
+        return m().evaluatorUid == request.auth.uid
+          || (m().get('deptHeadUid', '') == request.auth.uid && can('manageDeptEvaluations'));
+      }
+      allow read: if isActive() && (m().uid == request.auth.uid || reviewer()
+        || can('manageEvaluations') || can('viewReports'));
+      allow create: if isActive() && request.resource.data.uid == request.auth.uid
+        && id == request.resource.data.year + '_' + request.auth.uid + '_' + request.resource.data.key
+        && exists(evPath(request.resource.data.year, request.auth.uid))
+        && request.resource.data.evaluatorUid == get(evPath(request.resource.data.year, request.auth.uid)).data.evaluatorUid
+        && request.resource.data.deptHeadUid == get(evPath(request.resource.data.year, request.auth.uid)).data.get('deptHeadUid', '')
+        && request.resource.data.status in ['draft', 'submitted'];
+      allow update: if can('manageEvaluations')
+        || (isActive() && m().uid == request.auth.uid && m().status in ['draft', 'returned']
+            && changed().hasOnly(['actuals', 'note', 'status', 'updatedAt', 'submittedAt'])
+            && request.resource.data.status in ['draft', 'submitted'])
+        || (isActive() && m().status == 'submitted' && reviewer()
+            && changed().hasOnly(['status', 'reviewerComment', 'reviewedAt', 'reviewedBy', 'reviewedByName', 'updatedAt'])
+            && request.resource.data.status in ['approved', 'returned']);
+      allow delete: if can('manageEvaluations');
+    }
+
+    // In-app notifications / reminders. HR and heads of department can send them.
+    match /notifications/{id} {
+      allow read: if isActive() && resource.data.uid == request.auth.uid;
+      allow create: if (can('manageEvaluations') || can('manageDeptEvaluations'))
+        && request.resource.data.fromUid == request.auth.uid && request.resource.data.read == false;
+      allow update: if isActive() && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'readAt']);
+      allow delete: if (isActive() && resource.data.uid == request.auth.uid) || can('manageEvaluations');
     }
 
     // HR documents (metadata) + file content split into <=900KB chunks.

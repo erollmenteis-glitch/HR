@@ -3,7 +3,8 @@ import { db, doc, getDoc, updateDoc, deleteDoc, serverTimestamp } from '../fireb
 import { SCHOOL } from '../firebase-config.js';
 import { state, can, roleCan, STAFF_TYPES } from '../state.js';
 import { $, $$, esc, toast, confirmBox, openModal, fmtDate } from '../ui.js';
-import { SCALE, GRADES, computeScores, suggestKpiScore } from '../scoring.js';
+import { SCALE, GRADES, computeScores, suggestKpiScore, aggregateMonthly, AGG } from '../scoring.js';
+import { loadMonthsFor } from './monthly.js';
 import { statusBadge } from './evaluations.js';
 import { loadUsers } from './staff.js';
 
@@ -48,12 +49,16 @@ export async function render(el, id) {
   const ev = { id: snap.id, ...snap.data() };
   const me = state.profile.id;
   const admin = can('manageEvaluations');
+  const headOfThis = !admin && ev.deptHeadUid === state.profile.id && can('manageDeptEvaluations');
 
   const canSelf = ev.uid === me && ev.status === 'draft';
   const canReview = ev.status === 'self_submitted' && ev.uid !== me && (ev.evaluatorUid === me || admin);
   const canAck = ev.uid === me && ev.status === 'evaluated';
   const showReview = ['evaluated', 'acknowledged'].includes(ev.status) || canReview || admin || can('viewReports') || ev.evaluatorUid === me;
   const self = ev.self || {}, review = ev.review || {};
+  const months = await loadMonthsFor(ev);
+  const monthly = Object.fromEntries((ev.kpis || []).map(k => [k.id, aggregateMonthly(k, months)]));
+  const hasMonthly = Object.values(monthly).some(Boolean);
 
   const sections = [];
   for (const c of ev.competencies || []) {
@@ -66,7 +71,7 @@ export async function render(el, id) {
     <div class="page-head no-print">
       <a href="#/evaluations" class="link">← Back to evaluations</a>
       <div class="btn-row">
-        ${admin ? '<button class="btn btn-ghost" id="admin-actions">Admin actions</button>' : ''}
+        ${admin ? '<button class="btn btn-ghost" id="admin-actions">Admin actions</button>' : headOfThis ? '<button class="btn btn-ghost" id="admin-actions">Change evaluator</button>' : ''}
         <button class="btn" onclick="window.print()">🖨 Print / PDF</button>
       </div>
     </div>
@@ -94,15 +99,17 @@ export async function render(el, id) {
 
       <section>
         <h2>Part 1 · Key Performance Indicators (${esc(ev.kpiTemplateName)})</h2>
+        ${hasMonthly && canSelf ? '<p class="no-print"><button type="button" class="btn btn-sm" id="use-monthly">Use monthly results as actual results</button> <span class="muted small">Copies the totals of your submitted/approved monthly reports into "Actual result".</span></p>' : ''}
         <div class="table-wrap"><table class="table form-table">
           <thead><tr><th>#</th><th>Indicator</th><th class="num">Weight</th><th class="num">Target</th>
-            <th class="num">Actual result</th><th class="num">Suggested</th><th class="num">Self</th>${showReview ? '<th class="num">Evaluator</th>' : ''}</tr></thead>
+            ${hasMonthly ? '<th class="num">From monthly reports</th>' : ''}<th class="num">Actual result</th><th class="num">Suggested</th><th class="num">Self</th>${showReview ? '<th class="num">Evaluator</th>' : ''}</tr></thead>
           <tbody>${(ev.kpis || []).map((k, i) => {
             const actual = self.kpiActuals?.[k.id] ?? '';
             const sug = suggestKpiScore(actual, k.target, k.higherIsBetter !== false);
             return `<tr data-kpi="${esc(k.id)}">
               <td>${i + 1}</td><td>${esc(k.title)}</td><td class="num">${esc(k.weight)}%</td>
               <td class="num nowrap">${k.higherIsBetter === false ? '≤ ' : ''}${esc(k.target)} ${esc(k.unit)}</td>
+              ${hasMonthly ? `<td class="num small">${monthly[k.id] ? `<b>${esc(monthly[k.id].value)}</b> ${esc(k.unit)}<div class="muted" title="${esc(AGG[monthly[k.id].agg])}">${monthly[k.id].count} <span>months</span></div>` : '–'}</td>` : ''}
               <td class="num">${canSelf ? `<input class="w-num actual" data-part="self" data-group="kpiActuals" data-key="${esc(k.id)}" value="${esc(actual)}" inputmode="decimal">` : esc(actual || '–')}</td>
               <td class="num sug">${sug ?? '–'}</td>
               <td class="num">${scoreSelect('self', 'kpiScores', k.id, self.kpiScores?.[k.id], canSelf)}</td>
@@ -173,6 +180,13 @@ export async function render(el, id) {
       ${canAck ? '<button class="btn btn-primary" id="ack">Acknowledge result</button>' : ''}
     </div>`;
 
+  $('#use-monthly')?.addEventListener('click', () => {
+    $$('input.actual', el).forEach(inp => {
+      const a = monthly[inp.dataset.key];
+      if (a) { inp.value = a.value; inp.dispatchEvent(new Event('input', { bubbles: true })); }
+    });
+    toast('Monthly results copied – check them, then save.');
+  });
   const updateSummary = () => {
     const s = computeScores(ev, collect(el, 'self', self));
     const boxes = [summaryBox('Self-assessment', s)];
@@ -237,15 +251,15 @@ export async function render(el, id) {
 
   $('#admin-actions')?.addEventListener('click', async () => {
     const users = (await loadUsers()).filter(u => roleCan(u.role, 'reviewAssigned') && u.active && u.id !== ev.uid);
-    openModal('Admin actions', `
+    openModal(admin ? 'Admin actions' : 'Change evaluator', `
       <label>Evaluator<select name="evaluatorUid"><option value="">— HR admin reviews —</option>
         ${users.map(u => `<option value="${u.id}" ${u.id === ev.evaluatorUid ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select></label>
-      <label>Status<select name="status">
+      ${admin ? `<label>Status<select name="status">
         <option value="">(keep current)</option>
         <option value="draft">Return to employee (self-assessment)</option>
         <option value="self_submitted">Reopen evaluator review</option>
-      </select></label>
-      <label class="check"><input type="checkbox" name="delete"> Delete this evaluation form</label>`, {
+      </select></label>` : ''}
+      ${admin || ev.status === 'draft' ? '<label class="check"><input type="checkbox" name="delete"> Delete this evaluation form</label>' : ''}`, {
       submitLabel: 'Apply',
       onSubmit: async f => {
         if (f.get('delete') === 'on') {

@@ -3,6 +3,7 @@ import { state, STATUS, can, roleName } from '../state.js';
 import { esc, fmtDate } from '../ui.js';
 import { loadMine, loadToReview, loadAllEvaluations, statusBadge } from './evaluations.js';
 import { loadCycle } from './setup.js';
+import { computeAlerts } from '../notifications.js';
 
 const stat = (label, value, sub = '', href = '') => `
   <${href ? `a href="${href}"` : 'div'} class="stat"><div class="stat-label">${esc(label)}</div>
@@ -11,7 +12,7 @@ const stat = (label, value, sub = '', href = '') => `
 export async function render(el) {
   const year = state.year, p = state.profile;
   const reports = can('viewReports'), staffOk = can('viewStaff'), docsOk = can('viewAllDocuments') || can('manageDocuments');
-  const [mine, toReview, cycle] = await Promise.all([loadMine(year), loadToReview(year), loadCycle(year)]);
+  const [mine, toReview, cycle, alerts] = await Promise.all([loadMine(year), loadToReview(year), loadCycle(year), computeAlerts().catch(() => [])]);
   let adminHtml = '';
 
   if (reports || docsOk) {
@@ -60,6 +61,9 @@ export async function render(el) {
   el.innerHTML = `
     <h1>Welcome, ${esc(p.name)}</h1>
     <p class="muted">${esc(p.position || roleName(p.role))}${p.department ? ' · ' + esc(p.department) : ''} · Academic year ${esc(year)}</p>
+    ${alerts.length ? `<div class="card todo"><h2>🔔 To do</h2>
+      ${alerts.map(a => `<a class="bell-item lvl-${a.level}" href="${esc(a.link)}"><span>${{ urgent: '⏰', soon: '📌', info: 'ℹ️' }[a.level]}</span><span>${esc(a.text)}</span></a>`).join('')}
+    </div>` : ''}
     <div class="stats">
       ${stat('My evaluation', mine ? statusBadge(mine.status) : '<span class="muted small">Not issued yet</span>',
         mine?.scores?.total != null && ['evaluated', 'acknowledged'].includes(mine.status) ? `Score ${mine.scores.total} · Grade ${mine.scores.grade}` : '',

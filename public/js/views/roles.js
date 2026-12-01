@@ -4,7 +4,7 @@ import { state, PERMISSIONS, BUILTIN_ROLES, roleName, roleDef, rolesMap, isAdmin
 import { esc, toast, confirmBox, openModal, $, $$ } from '../ui.js';
 import { loadUsers } from './staff.js';
 
-const ICONS = { admin: '🛡️', evaluator: '🧑‍🏫', staff: '👤' };
+const ICONS = { admin: '🛡️', head: '🧭', evaluator: '🧑‍🏫', staff: '👤' };
 const slug = s => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'role';
 
 export async function render(el) {
