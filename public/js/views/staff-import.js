@@ -135,7 +135,7 @@ export async function exportStaff(users) {
   const byId = Object.fromEntries(users.map(u => [u.id, u]));
   const rows = [COLS.map(c => c.head), ...users.map(u => [
     u.name, u.email, '', u.employeeId, u.nationality || '', u.position, u.department, u.branch || '', STAFF_TYPES[u.staffType] || '', roleName(u.role) || '',
-    byId[u.evaluatorUid]?.email || byId[u.evaluatorUid]?.employeeId || '', u.startDate || '', u.phone || '', u.active ? 'Yes' : 'No', u.employmentStatus === 'probation' ? 'Probation' : 'Full-time', u.probationEnd || ''
+    byId[u.evaluatorUid]?.email || byId[u.evaluatorUid]?.employeeId || '', u.startDate || '', u.phone || '', u.active ? 'Yes' : 'No', u.employmentStatus === 'probation' ? 'Probation' : u.employmentStatus === 'resigned' ? 'Resigned' : u.employmentStatus === 'probation_failed' ? 'Not passed' : 'Full-time', u.probationEnd || ''
   ])];
   const ws = XLSX.utils.aoa_to_sheet(rows);
   autoWidth(ws, COLS.map(c => c.width));

@@ -6,7 +6,10 @@ import { downloadTemplate, importDialog, exportStaff } from './staff-import.js';
 import { POSITIONS, NATIONALITIES } from '../defaults.js';
 import { loadDepartments } from './departments.js';
 import { loadBranches } from './branches.js';
-import { startProbation, addMonths } from './probation.js';
+import { startProbation, addMonths, closeProbationsFor } from './probation.js';
+
+export const RESIGN_REASONS = ['Personal reasons', 'Better job opportunity', 'Relocation / moving away', 'Further study', 'Health reasons', 'Family reasons', 'End of contract', 'Retirement', 'Other'];
+const FORMER = ['resigned', 'probation_failed'];
 
 export async function loadUsers() {
   const s = await getDocs(collection(db, 'users'));
@@ -26,6 +29,8 @@ export async function render(el) {
         <select id="nat"><option value="">All nationalities</option>
           ${[...new Set(users.map(u => u.nationality).filter(Boolean))].sort().map(n => `<option>${esc(n)}</option>`).join('')}</select>
         <select id="dep"><option value="">All departments</option>${deptNames.map(n => `<option>${esc(n)}</option>`).join('')}</select>
+        <select id="es"><option value="current">Current staff</option><option value="probation">On probation</option>
+          <option value="resigned">Resigned</option><option value="former">Former staff (resigned / not passed)</option><option value="">All staff</option></select>
         ${branchNames.length ? `<select id="br"><option value="">All branches</option>${branchNames.map(n => `<option>${esc(n)}</option>`).join('')}</select>` : ''}
         ${admin ? `<button class="btn" id="xl-tpl" title="Download the Excel template">⬇ Excel template</button>
           <button class="btn" id="xl-import">⬆ Import Excel</button>
@@ -37,7 +42,7 @@ export async function render(el) {
       <table class="table" id="tbl">
         <thead><tr><th>Name</th><th>Employee ID</th><th>Nationality</th><th>Position</th><th>Department</th><th>Type</th><th>Role</th><th>Evaluator</th><th>Start date</th><th>Status</th>${admin ? '<th></th>' : ''}</tr></thead>
         <tbody>${users.map(u => `
-          <tr data-nat="${esc(u.nationality || '')}" data-dep="${esc(u.department || '')}" data-br="${esc(u.branch || '')}" data-search="${esc([u.name, u.email, u.department, u.branch, u.position, u.employeeId, u.nationality].join(' ').toLowerCase())}">
+          <tr data-es="${esc(u.employmentStatus || 'fulltime')}" data-nat="${esc(u.nationality || '')}" data-dep="${esc(u.department || '')}" data-br="${esc(u.branch || '')}" data-search="${esc([u.name, u.email, u.department, u.branch, u.position, u.employeeId, u.nationality].join(' ').toLowerCase())}">
             <td><b>${esc(u.name)}</b><div class="muted small">${u.email ? esc(u.email) : `<span>Signs in with Employee ID</span> ${esc(u.loginId || u.employeeId || '')}`}</div></td>
             <td>${esc(u.employeeId || '-')}</td>
             <td>${esc(u.nationality || '-')}</td>
@@ -49,17 +54,21 @@ export async function render(el) {
             <td>${fmtDate(u.startDate)}</td>
             <td>${u.active ? '<span class="badge b-green">Active</span>' : '<span class="badge b-gray">Inactive</span>'}
               ${u.employmentStatus === 'probation' ? `<div><span class="badge b-amber">Probation</span> <span class="muted small">→ ${fmtDate(u.probationEnd)}</span></div>`
-                : u.employmentStatus === 'probation_failed' ? '<div><span class="badge b-red">Not passed</span></div>' : ''}</td>
-            ${admin ? `<td class="nowrap">${u.role === 'admin' && !isAdmin() ? '' : `<button class="btn btn-sm" data-edit="${u.id}">Edit</button>`}
+                : u.employmentStatus === 'probation_failed' ? '<div><span class="badge b-red">Not passed</span></div>'
+                : u.employmentStatus === 'resigned' ? `<div><span class="badge b-red">Resigned</span> <span class="muted small"><span>last day</span> ${fmtDate(u.lastWorkingDay)}</span></div>` : ''}</td>
+            ${admin ? `<td class="nowrap">${u.role === 'admin' && !isAdmin() ? '' : `<button class="btn btn-sm" data-edit="${u.id}">Edit</button>${u.employmentStatus === 'resigned' || u.id === state.profile.id ? '' : `<button class="btn btn-sm btn-ghost" data-resign="${u.id}">Resign</button>`}`}
               ${u.email ? `<button class="btn btn-sm btn-ghost" data-reset="${esc(u.email)}" title="Send password reset email">Reset pw</button>` : ''}</td>` : ''}
           </tr>`).join('')}</tbody>
       </table>
     </div>`;
 
   const filter = () => {
-    const q = $('#q').value.toLowerCase(), n = $('#nat').value, d = $('#dep').value, br = $('#br')?.value || '';
-    $$('#tbl tbody tr').forEach(tr => tr.hidden = !tr.dataset.search.includes(q) || (n && tr.dataset.nat !== n) || (d && tr.dataset.dep !== d) || (br && tr.dataset.br !== br));
+    const q = $('#q').value.toLowerCase(), n = $('#nat').value, d = $('#dep').value, br = $('#br')?.value || '', es = $('#es').value;
+    const esOk = x => !es || (es === 'current' ? !FORMER.includes(x) : es === 'former' ? FORMER.includes(x) : x === es);
+    $$('#tbl tbody tr').forEach(tr => tr.hidden = !tr.dataset.search.includes(q) || (n && tr.dataset.nat !== n) || (d && tr.dataset.dep !== d) || (br && tr.dataset.br !== br) || !esOk(tr.dataset.es));
   };
+  filter();
+  $('#es').oninput = filter;
   $('#q').oninput = filter;
   $('#nat').oninput = filter;
   $('#dep').oninput = filter;
@@ -69,6 +78,7 @@ export async function render(el) {
   $('#xl-tpl').onclick = () => downloadTemplate(depts, branches).catch(e => toast(e.message, 'err'));
   $('#xl-import').onclick = () => importDialog(users, depts, () => render(el), branches);
   $('#xl-export').onclick = () => exportStaff(users).catch(e => toast(e.message, 'err'));
+  $$('[data-resign]', el).forEach(b => b.onclick = () => resignDialog(users.find(u => u.id === b.dataset.resign), () => render(el)));
   $$('[data-edit]', el).forEach(b => b.onclick = () => editStaff(users.find(u => u.id === b.dataset.edit), users, depts, () => render(el), branchNames));
   $$('[data-reset]', el).forEach(b => b.onclick = async () => {
     try { await sendPasswordResetEmail(auth, b.dataset.reset); toast('Password reset email sent to ' + b.dataset.reset); }
@@ -79,7 +89,7 @@ export async function render(el) {
 function editStaff(u, users, depts, done, branchNames = []) {
   const names = depts.map(d => d.name);
   if (u?.department && !names.includes(u.department)) names.push(u.department);
-  const evaluators = users.filter(x => roleCan(x.role, 'reviewAssigned') && x.active && x.id !== u?.id);
+  const evaluators = users.filter(x => roleCan(x.role, 'reviewAssigned') && x.active && x.employmentStatus !== 'resigned' && x.id !== u?.id);
   // Roles this person may give: role managers (HR Admin role only by an HR Admin). Nobody changes their own role.
   const curRole = u?.role || 'staff';
   const assignable = can('manageRoles') && u?.id !== state.profile.id
@@ -119,7 +129,9 @@ function editStaff(u, users, depts, done, branchNames = []) {
         ${evaluators.map(x => `<option value="${x.id}" ${x.id === u?.evaluatorUid ? 'selected' : ''}>${esc(x.name)} (${esc(x.position || roleName(x.role))})</option>`).join('')}</select></label>
       <label>Start date<input name="startDate" type="date" value="${esc(u?.startDate)}"></label>
     </div>
-    ${u?.employmentStatus === 'probation' ? `<p class="note"><span>On probation until</span> <b>${fmtDate(u.probationEnd)}</b> – <a href="#/probation">Probation</a></p>`
+    ${u?.employmentStatus === 'resigned' ? `<p class="note"><b>Resigned</b> – <span>last working day</span> <b>${fmtDate(u.lastWorkingDay)}</b>${u.resignReason ? ` (${esc(u.resignReason)})` : ''}</p>
+      <label class="check"><input type="checkbox" name="reinstate"> Cancel the resignation (the person stays as full-time staff)</label>`
+    : u?.employmentStatus === 'probation' ? `<p class="note"><span>On probation until</span> <b>${fmtDate(u.probationEnd)}</b> – <a href="#/probation">Probation</a></p>`
       : `<div class="row">
       <label>Employment status<select name="employmentStatus">
         <option value="fulltime" ${u?.employmentStatus !== 'probation' ? 'selected' : ''}>Full-time staff</option>
@@ -137,7 +149,8 @@ function editStaff(u, users, depts, done, branchNames = []) {
         role: f.get('role') || curRole, evaluatorUid: f.get('evaluatorUid'), startDate: f.get('startDate'),
         active: f.get('active') === 'on', updatedAt: serverTimestamp(),
         ...(f.get('employmentStatus') ? { employmentStatus: wantProbation ? 'probation' : 'fulltime' } : {}),
-        ...(wantProbation ? { probationEnd } : {})
+        ...(wantProbation ? { probationEnd } : {}),
+        ...(f.get('reinstate') === 'on' ? { employmentStatus: 'fulltime', resignDate: '', lastWorkingDay: '', resignReason: '', resignNote: '' } : {})
       };
       if (u) {
         if (u.id === state.profile.id && (data.role !== u.role || !data.active)) {
@@ -171,4 +184,34 @@ function editStaff(u, users, depts, done, branchNames = []) {
     es.onchange = sync;
     m.form.querySelector('[name=startDate]').addEventListener('change', () => { const pe = m.form.querySelector('[name=probationEnd]'); if (es.value === 'probation') { pe.value = ''; sync(); } });
   }
+}
+
+// Record a resignation: dates, reason, optional login switch-off. Open probation records are closed.
+function resignDialog(u, done) {
+  const today = new Date().toISOString().slice(0, 10);
+  const m = openModal('Staff resignation', `
+    <p><b>${esc(u.name)}</b> <span class="muted">${esc([u.position, u.department].filter(Boolean).join(' · '))}</span></p>
+    <div class="row">
+      <label>Resignation date <small class="muted">(letter received)</small><input type="date" name="resignDate" value="${today}" required></label>
+      <label>Last working day<input type="date" name="lastWorkingDay" required></label>
+    </div>
+    <label>Reason<select name="resignReason" required><option value="">—</option>${RESIGN_REASONS.map(r => `<option>${esc(r)}</option>`).join('')}</select></label>
+    <label>Note <small class="muted">(optional – notice period, handover, exit interview…)</small><textarea name="resignNote" rows="3"></textarea></label>
+    <label class="check"><input type="checkbox" name="deactivate"> Switch off this person's login now</label>
+    <p class="muted small">Resigned staff are hidden from the current staff list and are not given new evaluation forms. Their records and documents are kept.</p>`, {
+    submitLabel: 'Save resignation',
+    onSubmit: async f => {
+      const data = { resignDate: f.get('resignDate'), lastWorkingDay: f.get('lastWorkingDay'), resignReason: f.get('resignReason'), resignNote: f.get('resignNote').trim() };
+      if (data.lastWorkingDay < data.resignDate) { toast('The last working day cannot be before the resignation date.', 'err'); return false; }
+      try {
+        await updateDoc(doc(db, 'users', u.id), { ...data, employmentStatus: 'resigned', statusBeforeResign: u.employmentStatus || 'fulltime',
+          ...(f.get('deactivate') === 'on' ? { active: false } : {}), updatedAt: serverTimestamp() });
+        await closeProbationsFor(u.id).catch(e => console.warn(e));
+      } catch (e) { toast(errMsg(e), 'err'); return false; }
+      toast(`${u.name} is recorded as resigned.`); done();
+    }
+  });
+  const lw = m.form.querySelector('[name=lastWorkingDay]'), dz = m.form.querySelector('[name=deactivate]');
+  const sync = () => { dz.checked = !!lw.value && lw.value <= today; };
+  lw.onchange = sync;
 }

@@ -52,7 +52,7 @@ export async function openGenerateDialog(year, cycle, existing, done) {
 
   function targets(f) {
     const dept = f.get('dept'), type = f.get('type'), branch = f.get('branch') || '';
-    return users.filter(u => u.active && !have.has(u.id) && u.id !== (all ? '' : state.profile.id)
+    return users.filter(u => u.active && u.employmentStatus !== 'resigned' && !have.has(u.id) && u.id !== (all ? '' : state.profile.id)
       && (dept === '*' ? true : same(u.department, depts.find(d => d.id === dept)?.name))
       && (!type || u.staffType === type) && (!branch || same(u.branch, branch)));
   }

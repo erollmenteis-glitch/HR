@@ -880,3 +880,44 @@ KM_PATTERNS.unshift(
   [/^Extend the probation of (.+) until (.+)\?$/, (n, d) => `បន្តការសាកល្បងរបស់ ${n} រហូតដល់ ${d}?`],
   [/^(.+) is now full-time staff\.?$/, n => `${n} ឥឡូវជាបុគ្គលិកពេញម៉ោង`]
 );
+
+// ---- Resigned staff + probation review rules
+Object.assign(KM, {
+  'Closed – staff resigned': 'បានបិទ – បុគ្គលិកលាលែង', 'Resigned': 'បានលាលែង', 'Resign': 'លាលែង', 'last day': 'ថ្ងៃចុងក្រោយ',
+  'Current staff': 'បុគ្គលិកបច្ចុប្បន្ន', 'On probation': 'កំពុងសាកល្បង', 'Former staff (resigned / not passed)': 'អតីតបុគ្គលិក (លាលែង / មិនជាប់)',
+  'All staff': 'បុគ្គលិកទាំងអស់', 'Staff resignation': 'ការលាលែងរបស់បុគ្គលិក', 'Resignation date': 'ថ្ងៃលាលែង', '(letter received)': '(ថ្ងៃទទួលលិខិត)',
+  'Last working day': 'ថ្ងៃធ្វើការចុងក្រោយ', 'last working day': 'ថ្ងៃធ្វើការចុងក្រោយ', 'Reason': 'មូលហេតុ', 'Note': 'កំណត់សម្គាល់',
+  '(optional – notice period, handover, exit interview…)': '(ស្រេចចិត្ត – រយៈពេលជូនដំណឹង ការប្រគល់ការងារ សម្ភាសន៍ចាកចេញ…)',
+  'Resigned staff are hidden from the current staff list and are not given new evaluation forms. Their records and documents are kept':
+    'បុគ្គលិកដែលលាលែងនឹងមិនបង្ហាញក្នុងបញ្ជីបុគ្គលិកបច្ចុប្បន្ន ហើយមិនទទួលទម្រង់វាយតម្លៃថ្មីទៀតទេ។ កំណត់ត្រា និងឯកសាររបស់ពួកគេត្រូវបានរក្សាទុក',
+  'Save resignation': 'រក្សាទុកការលាលែង', 'The last working day cannot be before the resignation date': 'ថ្ងៃធ្វើការចុងក្រោយមិនអាចមុនថ្ងៃលាលែងបានទេ',
+  'Cancel the resignation (the person stays as full-time staff)': 'លុបចោលការលាលែង (បុគ្គលិកនៅតែជាបុគ្គលិកពេញម៉ោង)',
+  'Personal reasons': 'មូលហេតុផ្ទាល់ខ្លួន', 'Better job opportunity': 'ឱកាសការងារល្អជាង', 'Relocation / moving away': 'ផ្លាស់ទីលំនៅ',
+  'Further study': 'បន្តការសិក្សា', 'Health reasons': 'មូលហេតុសុខភាព', 'Family reasons': 'មូលហេតុគ្រួសារ', 'End of contract': 'ផុតកិច្ចសន្យា',
+  'Retirement': 'ចូលនិវត្តន៍', 'Other': 'ផ្សេងៗ',
+  'Review rules': 'វិធានការពិនិត្យ', 'Probation review rules': 'វិធានការពិនិត្យការសាកល្បង',
+  'Pass needs an average rating of at least': 'ដើម្បីជាប់ ត្រូវមានពិន្ទុមធ្យមយ៉ាងតិច', 'and no criterion rated below': 'ហើយគ្មានលក្ខណៈវិនិច្ឆ័យណាមួយទាបជាង',
+  'Probation can be extended at most': 'ការសាកល្បងអាចបន្តបានច្រើនបំផុត', 'time(s), up to': 'ដង រហូតដល់', 'month(s) each': 'ខែ ក្នុងមួយដង',
+  'Probation cannot be extended': 'ការសាកល្បងមិនអាចបន្តបានទេ', 'used': 'បានប្រើ',
+  'Concerns must be written when recommending Extend or Not pass': 'ត្រូវសរសេរកង្វល់ នៅពេលផ្តល់អនុសាសន៍ បន្ត ឬ មិនជាប់',
+  'The review can be submitted from': 'ការពិនិត្យអាចដាក់ស្នើបានចាប់ពី', 'days before the end of probation': 'ថ្ងៃមុនបញ្ចប់ការសាកល្បង',
+  'Reviewers are reminded': 'អ្នកពិនិត្យនឹងទទួលការរំលឹក',
+  'These rules are shown to reviewers and checked when a review is submitted': 'វិធានទាំងនេះបង្ហាញដល់អ្នកពិនិត្យ ហើយត្រូវបានត្រួតពិនិត្យនៅពេលដាក់ស្នើការពិនិត្យ',
+  'Rating criteria': 'លក្ខណៈវិនិច្ឆ័យវាយតម្លៃ', '(one per line)': '(មួយបន្ទាត់មួយ)',
+  'Pass mark – minimum average (1–5)': 'ពិន្ទុជាប់ – មធ្យមអប្បបរមា (១–៥)', 'No criterion rated below (1–5)': 'គ្មានលក្ខណៈវិនិច្ឆ័យទាបជាង (១–៥)',
+  'Maximum extensions': 'ចំនួនបន្តអតិបរមា', 'Maximum months per extension': 'ចំនួនខែអតិបរមាក្នុងការបន្តម្តង',
+  'Remind reviewer (days before end)': 'រំលឹកអ្នកពិនិត្យ (ថ្ងៃមុនបញ្ចប់)', 'Allow submitting from (days before end, 0 = any time)': 'អនុញ្ញាតដាក់ស្នើចាប់ពី (ថ្ងៃមុនបញ្ចប់, ០ = គ្រប់ពេល)',
+  'Concerns are required for Extend / Not pass': 'ត្រូវការកង្វល់សម្រាប់ បន្ត / មិនជាប់', 'Policy note for reviewers': 'កំណត់គោលនយោបាយសម្រាប់អ្នកពិនិត្យ',
+  'Restore default rules': 'ស្តារវិធានលំនាំដើម', 'Save rules': 'រក្សាទុកវិធាន', 'Rules saved': 'បានរក្សាទុកវិធាន', 'Add at least one criterion': 'សូមបន្ថែមលក្ខណៈវិនិច្ឆ័យយ៉ាងតិចមួយ',
+  'Average': 'មធ្យម', 'Meets the pass rule': 'បំពេញតាមវិធានជាប់', 'Does not meet the pass rule': 'មិនបំពេញតាមវិធានជាប់',
+  'The ratings meet the pass rule': 'ពិន្ទុបំពេញតាមវិធានជាប់', 'The ratings do not meet the pass rule': 'ពិន្ទុមិនបំពេញតាមវិធានជាប់',
+  'This probation cannot be extended again (maximum reached)': 'ការសាកល្បងនេះមិនអាចបន្តទៀតបានទេ (ដល់ចំនួនអតិបរមា)', 'Latest': 'យឺតបំផុត',
+  'The ratings do not meet the pass rule. Choose Extend or Not pass': 'ពិន្ទុមិនបំពេញតាមវិធានជាប់។ សូមជ្រើស បន្ត ឬ មិនជាប់',
+  'Please write the concerns / areas to improve': 'សូមសរសេរកង្វល់ / ចំណុចត្រូវកែលម្អ'
+});
+KM_PATTERNS.unshift(
+  [/^(.+) is recorded as resigned\.?$/, n => `${n} ត្រូវបានកត់ត្រាថាបានលាលែង`],
+  [/^The review can be submitted from (\d+) days before the end of probation\.?$/, n => `ការពិនិត្យអាចដាក់ស្នើបានចាប់ពី ${N(n)} ថ្ងៃមុនបញ្ចប់ការសាកល្បង`],
+  [/^An extension can be at most (\d+) month\(s\)\.?$/, n => `ការបន្តអាចមានរយៈពេលច្រើនបំផុត ${N(n)} ខែ`],
+  [/^The ratings do not meet the pass rule\. (.+)$/, r => `ពិន្ទុមិនបំពេញតាមវិធានជាប់។ ${tr(r)}`]
+);
