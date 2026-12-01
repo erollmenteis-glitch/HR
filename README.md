@@ -9,6 +9,10 @@ No build step: plain HTML/CSS/JavaScript in `public/`.
 - Firebase project: `school-hr-eis2026` (Firestore in `asia-southeast1`, free Spark plan)
 - Redeploy after changes: `firebase deploy --only hosting` (website) or `firebase deploy --only firestore` (rules)
 
+## User manual
+
+Bilingual user manual (English / ខ្មែរ / both side by side) with screenshots: **/manual/** on the website, linked from the menu (❓ User Manual) and the sign-in page. Printable; PDF versions: `public/manual/HR-System-User-Manual-English.pdf` and `-Khmer.pdf`.
+
 ## Language
 
 Every screen has a **ខ្មែរ / EN** button (top bar and sign-in page). Translations live in `public/js/i18n-km.js` – edit the Khmer text there to improve wording. Data people type (names, comments) is not translated.

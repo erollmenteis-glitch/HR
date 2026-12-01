@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>User Manual – School HR System</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📘</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="manual.css">
+</head>
+<body class="lang-en">
+<header class="top">
+  <a href="/" class="back">← <span class="en">Back to the system</span><span class="km">ត្រឡប់ទៅប្រព័ន្ធ</span></a>
+  <div class="title">📘 <span class="en">User Manual</span><span class="km">សៀវភៅណែនាំការប្រើប្រាស់</span></div>
+  <div class="langs" role="group" aria-label="Language">
+    <button data-lang="en">EN</button><button data-lang="km">ខ្មែរ</button><button data-lang="both">EN + ខ្មែរ</button>
+    <a class="pdf" href="HR-System-User-Manual-English.pdf" download title="Download PDF (English)">⬇ PDF EN</a>
+    <a class="pdf" href="HR-System-User-Manual-Khmer.pdf" download title="ទាញយក PDF (ខ្មែរ)">⬇ PDF ខ្មែរ</a>
+    <button onclick="print()" title="Print">🖨</button>
+  </div>
+</header>
+
+<div class="layout">
+<nav class="toc" id="toc"></nav>
+<main>
+
+<!-- ================================================================ COVER -->
+<section class="cover">
+  <div class="pair">
+    <div class="en"><h1>School HR System – User Manual</h1>
+      <p class="lead">Staff documents, KPI and yearly performance evaluation for Elegant International School.</p>
+      <p>Website: <b>https://school-hr-eis2026.web.app</b></p>
+      <p>This manual is organised by role. Everyone should read <b>1. Getting started</b> and <b>2. For all staff</b>.
+      Evaluators and heads of department continue with <b>3</b>, and the HR team with <b>4</b>.</p></div>
+    <div class="km"><h1>ប្រព័ន្ធធនធានមនុស្សសាលា – សៀវភៅណែនាំការប្រើប្រាស់</h1>
+      <p class="lead">ឯកសារបុគ្គលិក KPI និងការវាយតម្លៃលទ្ធផលការងារប្រចាំឆ្នាំ សម្រាប់សាលាអន្តរជាតិ Elegant។</p>
+      <p>គេហទំព័រ៖ <b>https://school-hr-eis2026.web.app</b></p>
+      <p>សៀវភៅនេះរៀបចំតាមតួនាទី។ គ្រប់គ្នាគួរអាន <b>១. ការចាប់ផ្តើម</b> និង <b>២. សម្រាប់បុគ្គលិកទាំងអស់</b>។
+      អ្នកវាយតម្លៃ និងប្រធានផ្នែកអានបន្ត <b>៣</b> ហើយក្រុមធនធានមនុស្សអាន <b>៤</b>។</p></div>
+  </div>
+</section>
+
+<!-- ================================================================ 1 GETTING STARTED -->
+<section id="start">
+  <h2 class="en">1. Getting started</h2><h2 class="km">១. ការចាប់ផ្តើម</h2>
+
+  <h3 id="signin" class="en">1.1 Sign in</h3><h3 class="km">១.១ ចូលប្រព័ន្ធ</h3>
+  <div class="pair">
+    <div class="en"><ol>
+      <li>Open <b>https://school-hr-eis2026.web.app</b> on a computer or phone (Chrome, Edge, Safari or Firefox).</li>
+      <li>Type your <b>email</b> – or your <b>Employee ID</b> if HR created your account without email (for example <code>D001</code>).</li>
+      <li>Type your password and click <b>Sign in</b>. The first time, use the temporary password from HR and change it (see 2.6).</li>
+    </ol>
+    <figure><img loading="lazy" src="img/login-en.jpg" alt="Sign-in page"><figcaption>Sign-in page. Top right: language button.</figcaption></figure></div>
+    <div class="km"><ol>
+      <li>បើក <b>https://school-hr-eis2026.web.app</b> នៅលើកុំព្យូទ័រ ឬទូរស័ព្ទ (Chrome, Edge, Safari ឬ Firefox)។</li>
+      <li>វាយ <b>អ៊ីមែល</b> របស់អ្នក – ឬ <b>លេខសម្គាល់បុគ្គលិក</b> ប្រសិនបើផ្នែកធនធានមនុស្សបង្កើតគណនីដោយគ្មានអ៊ីមែល (ឧ. <code>D001</code>)។</li>
+      <li>វាយពាក្យសម្ងាត់ ហើយចុច <b>ចូលប្រព័ន្ធ</b>។ លើកដំបូង សូមប្រើពាក្យសម្ងាត់បណ្តោះអាសន្នពីផ្នែកធនធានមនុស្ស ហើយប្តូរវា (មើល ២.៦)។</li>
+    </ol>
+    <figure><img loading="lazy" src="img/login-km.jpg" alt="ទំព័រចូលប្រព័ន្ធ"><figcaption>ទំព័រចូលប្រព័ន្ធ។ ខាងស្តាំលើ៖ ប៊ូតុងប្តូរភាសា។</figcaption></figure></div>
+  </div>
+
+  <h3 id="lang" class="en">1.2 Language, menu and notifications</h3><h3 class="km">១.២ ភាសា ម៉ឺនុយ និងការជូនដំណឹង</h3>
+  <div class="pair">
+    <div class="en"><ul>
+      <li><b>ខ្មែរ / EN</b> button (top bar): switches the whole system between Khmer and English. Your choice is remembered.</li>
+      <li><b>Academic year</b> (top bar): choose which year you are working on.</li>
+      <li><b>Menu</b> (left; ☰ on phones): you only see the pages your role allows.</li>
+      <li><b>🔔 Bell</b>: shows what you need to do – deadlines due soon or overdue, forms to review, results to acknowledge, monthly reports – and reminders sent by HR. The red number is how many items need attention. The same list appears as <b>To do</b> on the Dashboard.</li>
+      <li><b>Sign out</b> when you finish, especially on a shared computer.</li>
+    </ul>
+    <figure><img loading="lazy" src="img/bell-en.jpg" alt="Notifications"><figcaption>The bell lists deadlines and reminders.</figcaption></figure></div>
+    <div class="km"><ul>
+      <li>ប៊ូតុង <b>ខ្មែរ / EN</b> (របារខាងលើ)៖ ប្តូរប្រព័ន្ធទាំងមូលរវាងភាសាខ្មែរ និងអង់គ្លេស។ ប្រព័ន្ធចងចាំជម្រើសរបស់អ្នក។</li>
+      <li><b>ឆ្នាំសិក្សា</b> (របារខាងលើ)៖ ជ្រើសរើសឆ្នាំដែលអ្នកកំពុងធ្វើការ។</li>
+      <li><b>ម៉ឺនុយ</b> (ខាងឆ្វេង ឬ ☰ លើទូរស័ព្ទ)៖ អ្នកឃើញតែទំព័រដែលតួនាទីរបស់អ្នកអនុញ្ញាតប៉ុណ្ណោះ។</li>
+      <li><b>🔔 កណ្តឹង</b>៖ បង្ហាញអ្វីដែលអ្នកត្រូវធ្វើ – ថ្ងៃផុតកំណត់ជិតមកដល់ ឬហួសកំណត់ ទម្រង់ដែលត្រូវពិនិត្យ លទ្ធផលដែលត្រូវទទួលស្គាល់ របាយការណ៍ប្រចាំខែ – និងការរំលឹកពីផ្នែកធនធានមនុស្ស។ លេខក្រហមគឺចំនួនការងារដែលត្រូវយកចិត្តទុកដាក់។ បញ្ជីដដែលនេះក៏បង្ហាញជា <b>ការងារត្រូវធ្វើ</b> នៅផ្ទាំងព័ត៌មានដែរ។</li>
+      <li>សូមចុច <b>ចាកចេញ</b> ពេលបញ្ចប់ ជាពិសេសលើកុំព្យូទ័រប្រើរួម។</li>
+    </ul>
+    <figure><img loading="lazy" src="img/bell-km.jpg" alt="ការជូនដំណឹង"><figcaption>កណ្តឹងបង្ហាញថ្ងៃផុតកំណត់ និងការរំលឹក។</figcaption></figure></div>
+  </div>
+
+  <h3 id="roles-intro" class="en">1.3 Who can do what</h3><h3 class="km">១.៣ អ្នកណាអាចធ្វើអ្វី</h3>
+  <div class="pair">
+    <div class="en"><table>
+      <tr><th>Role</th><th>Main tasks</th></tr>
+      <tr><td>Staff</td><td>Self-assessment, monthly KPI reports, acknowledge result, own documents and profile.</td></tr>
+      <tr><td>Evaluator</td><td>Everything staff do + review the staff assigned to them.</td></tr>
+      <tr><td>Head of Department</td><td>Evaluator tasks + generate forms, change evaluators, approve monthly reports and send reminders for their department.</td></tr>
+      <tr><td>HR Admin</td><td>Everything: staff, departments, branches, roles, evaluation setup, reports, school settings.</td></tr>
+    </table><p class="note">HR can create more roles (e.g. “HR Officer”) with their own permissions – see 4.5.</p></div>
+    <div class="km"><table>
+      <tr><th>តួនាទី</th><th>ការងារចម្បង</th></tr>
+      <tr><td>បុគ្គលិក</td><td>វាយតម្លៃខ្លួនឯង របាយការណ៍ KPI ប្រចាំខែ ទទួលស្គាល់លទ្ធផល ឯកសារ និងប្រវត្តិរូបផ្ទាល់ខ្លួន។</td></tr>
+      <tr><td>អ្នកវាយតម្លៃ</td><td>ការងារទាំងអស់របស់បុគ្គលិក + ពិនិត្យបុគ្គលិកដែលបានចាត់ឱ្យ។</td></tr>
+      <tr><td>ប្រធានផ្នែក</td><td>ការងារអ្នកវាយតម្លៃ + បង្កើតទម្រង់ ប្តូរអ្នកវាយតម្លៃ អនុម័តរបាយការណ៍ប្រចាំខែ និងផ្ញើការរំលឹកសម្រាប់ផ្នែករបស់ខ្លួន។</td></tr>
+      <tr><td>អ្នកគ្រប់គ្រងធនធានមនុស្ស</td><td>គ្រប់យ៉ាង៖ បុគ្គលិក ផ្នែក សាខា តួនាទី ការកំណត់ការវាយតម្លៃ របាយការណ៍ ការកំណត់សាលា។</td></tr>
+    </table><p class="note">ផ្នែកធនធានមនុស្សអាចបង្កើតតួនាទីបន្ថែម (ឧ. “មន្ត្រីធនធានមនុស្ស”) ដែលមានសិទ្ធិផ្ទាល់ – មើល ៤.៥។</p></div>
+  </div>
+</section>
+
+<!-- ================================================================ 2 STAFF -->
+<section id="staff">
+  <h2 class="en">2. For all staff</h2><h2 class="km">២. សម្រាប់បុគ្គលិកទាំងអស់</h2>
+
+  <h3 id="dashboard" class="en">2.1 Dashboard</h3><h3 class="km">២.១ ផ្ទាំងព័ត៌មាន</h3>
+  <div class="pair">
+    <div class="en"><p>After signing in you see the <b>Dashboard</b>: your <b>To do</b> list, the status of your yearly evaluation and the deadlines. Click any item to go straight to it.</p>
+    <figure><img loading="lazy" src="img/dashboard-en.jpg" alt="Dashboard"></figure></div>
+    <div class="km"><p>បន្ទាប់ពីចូលប្រព័ន្ធ អ្នកឃើញ <b>ផ្ទាំងព័ត៌មាន</b>៖ បញ្ជី <b>ការងារត្រូវធ្វើ</b> ស្ថានភាពការវាយតម្លៃប្រចាំឆ្នាំ និងថ្ងៃផុតកំណត់។ ចុចលើចំណុចណាមួយដើម្បីទៅដល់ភ្លាម។</p>
+    <figure><img loading="lazy" src="img/dashboard-km.jpg" alt="ផ្ទាំងព័ត៌មាន"></figure></div>
+  </div>
+
+  <h3 id="self" class="en">2.2 Yearly self-assessment</h3><h3 class="km">២.២ ការវាយតម្លៃខ្លួនឯងប្រចាំឆ្នាំ</h3>
+  <div class="pair">
+    <div class="en"><ol>
+      <li>Menu <b>KPI &amp; Evaluations</b> → <b>Fill in self-assessment</b>.</li>
+      <li><b>Part 1 – KPIs:</b> type your <b>Actual result</b> for each indicator. The system shows a <b>Suggested</b> score (1–5) by comparing it with the target, and fills your <b>Self</b> score – change it if needed. If you report monthly KPIs, click <b>Use monthly results as actual results</b> to copy the year total.</li>
+      <li><b>Part 2 – Competencies:</b> rate yourself 1–5 on each criterion (5 = Outstanding, 3 = Meets expectations, 1 = Unsatisfactory).</li>
+      <li><b>Part 3:</b> write your key achievements, challenges and support needed.</li>
+      <li>Click <b>Save draft</b> any time. When finished click <b>Submit self-assessment</b> – after that you cannot change it, and it goes to your evaluator.</li>
+    </ol>
+    <figure><img loading="lazy" src="img/self-assessment-en.jpg" alt="Self-assessment"><figcaption>The yearly form. The Summary at the bottom updates as you type.</figcaption></figure></div>
+    <div class="km"><ol>
+      <li>ម៉ឺនុយ <b>KPI និងការវាយតម្លៃ</b> → <b>បំពេញការវាយតម្លៃខ្លួនឯង</b>។</li>
+      <li><b>ផ្នែកទី ១ – KPI៖</b> វាយ <b>លទ្ធផលជាក់ស្តែង</b> សម្រាប់សូចនាករនីមួយៗ។ ប្រព័ន្ធបង្ហាញពិន្ទុ <b>ណែនាំ</b> (១–៥) ដោយប្រៀបធៀបនឹងគោលដៅ ហើយបំពេញពិន្ទុ <b>ខ្លួនឯង</b> – អាចកែប្រែបាន។ ប្រសិនបើអ្នករាយការណ៍ KPI ប្រចាំខែ ចុច <b>ប្រើលទ្ធផលប្រចាំខែជាលទ្ធផលជាក់ស្តែង</b> ដើម្បីចម្លងសរុបប្រចាំឆ្នាំ។</li>
+      <li><b>ផ្នែកទី ២ – សមត្ថភាព៖</b> វាយតម្លៃខ្លួនឯង ១–៥ លើលក្ខណៈវិនិច្ឆ័យនីមួយៗ (៥ = ឆ្នើម ៣ = បំពេញតាមការរំពឹងទុក ១ = មិនគាប់ចិត្ត)។</li>
+      <li><b>ផ្នែកទី ៣៖</b> សរសេរសមិទ្ធផលសំខាន់ៗ បញ្ហាប្រឈម និងការគាំទ្រដែលត្រូវការ។</li>
+      <li>ចុច <b>រក្សាទុកសេចក្តីព្រាង</b> គ្រប់ពេល។ ពេលរួចរាល់ ចុច <b>ដាក់ស្នើការវាយតម្លៃខ្លួនឯង</b> – បន្ទាប់ពីនោះអ្នកមិនអាចកែប្រែបានទេ ហើយវានឹងទៅដល់អ្នកវាយតម្លៃរបស់អ្នក។</li>
+    </ol>
+    <figure><img loading="lazy" src="img/self-assessment-km.jpg" alt="ការវាយតម្លៃខ្លួនឯង"><figcaption>ទម្រង់ប្រចាំឆ្នាំ។ សេចក្តីសង្ខេបខាងក្រោមធ្វើបច្ចុប្បន្នភាពពេលអ្នកវាយ។</figcaption></figure></div>
+  </div>
+
+  <h3 id="monthly" class="en">2.3 Monthly KPI report</h3><h3 class="km">២.៣ របាយការណ៍ KPI ប្រចាំខែ</h3>
+  <div class="pair">
+    <div class="en"><ol>
+      <li>Menu <b>Monthly KPI</b>. Each month is listed with its due date (by default day 5 of the next month) and status.</li>
+      <li>Click <b>Fill in</b> for the month. Enter <b>this month's result only</b> (not the year total) for each KPI, and an optional note.</li>
+      <li>Click <b>Submit</b>. Your evaluator approves it, or <b>returns</b> it with a comment – then correct it and submit again.</li>
+      <li>The <b>Year to date</b> table shows the running total. Approved months are added up in your yearly evaluation (average, total or latest month – set by HR per KPI).</li>
+    </ol>
+    <figure><img loading="lazy" src="img/monthly-list-en.jpg" alt="Monthly KPI list"></figure>
+    <figure><img loading="lazy" src="img/monthly-form-en.jpg" alt="Monthly KPI form"><figcaption>One month: monthly target (if set), yearly target and this month's result.</figcaption></figure>
+    <p class="note">⬇ <b>Export my monthly KPI</b> downloads your results to Excel.</p></div>
+    <div class="km"><ol>
+      <li>ម៉ឺនុយ <b>KPI ប្រចាំខែ</b>។ ខែនីមួយៗបង្ហាញថ្ងៃផុតកំណត់ (លំនាំដើម ថ្ងៃទី ៥ នៃខែបន្ទាប់) និងស្ថានភាព។</li>
+      <li>ចុច <b>បំពេញ</b> សម្រាប់ខែនោះ។ បញ្ចូល <b>លទ្ធផលតែខែនេះប៉ុណ្ណោះ</b> (មិនមែនសរុបប្រចាំឆ្នាំ) សម្រាប់ KPI នីមួយៗ និងកំណត់សម្គាល់ (ស្រេចចិត្ត)។</li>
+      <li>ចុច <b>ដាក់ស្នើ</b>។ អ្នកវាយតម្លៃនឹងអនុម័ត ឬ <b>ប្រគល់វិញ</b> ជាមួយមតិ – បន្ទាប់មកសូមកែតម្រូវ ហើយដាក់ស្នើម្តងទៀត។</li>
+      <li>តារាង <b>ពីដើមឆ្នាំដល់បច្ចុប្បន្ន</b> បង្ហាញសរុបបន្តបន្ទាប់។ ខែដែលបានអនុម័តត្រូវបានបូកបញ្ចូលក្នុងការវាយតម្លៃប្រចាំឆ្នាំ (មធ្យម សរុប ឬខែចុងក្រោយ – កំណត់ដោយផ្នែកធនធានមនុស្សតាម KPI)។</li>
+    </ol>
+    <figure><img loading="lazy" src="img/monthly-list-km.jpg" alt="បញ្ជី KPI ប្រចាំខែ"></figure>
+    <figure><img loading="lazy" src="img/monthly-form-km.jpg" alt="ទម្រង់ KPI ប្រចាំខែ"><figcaption>មួយខែ៖ គោលដៅប្រចាំខែ (បើមាន) គោលដៅប្រចាំឆ្នាំ និងលទ្ធផលខែនេះ។</figcaption></figure>
+    <p class="note">⬇ <b>នាំចេញ KPI ប្រចាំខែរបស់ខ្ញុំ</b> ទាញយកលទ្ធផលរបស់អ្នកជា Excel។</p></div>
+  </div>
+
+  <h3 id="ack" class="en">2.4 Read and acknowledge your result</h3><h3 class="km">២.៤ អាន និងទទួលស្គាល់លទ្ធផល</h3>
+  <div class="pair">
+    <div class="en"><p>When your evaluator completes the review you get a 🔔 notification. Open the form, read the evaluator's scores and comments (Part 4) and your final score and grade, add an optional comment and click <b>Acknowledge result</b>. Use <b>🖨 Print / PDF</b> to keep a copy – it prints on the school letterhead with signature lines.</p></div>
+    <div class="km"><p>ពេលអ្នកវាយតម្លៃបញ្ចប់ការពិនិត្យ អ្នកនឹងទទួលបានការជូនដំណឹង 🔔។ បើកទម្រង់ អានពិន្ទុ និងមតិរបស់អ្នកវាយតម្លៃ (ផ្នែកទី ៤) និងពិន្ទុ និងនិទ្ទេសចុងក្រោយ បញ្ចូលមតិ (ស្រេចចិត្ត) ហើយចុច <b>ទទួលស្គាល់លទ្ធផល</b>។ ប្រើ <b>🖨 បោះពុម្ព / PDF</b> ដើម្បីរក្សាទុកច្បាប់ចម្លង – វាបោះពុម្ពលើក្បាលលិខិតសាលា ជាមួយបន្ទាត់ហត្ថលេខា។</p></div>
+  </div>
+
+  <h3 id="docs" class="en">2.5 HR documents</h3><h3 class="km">២.៥ ឯកសារធនធានមនុស្ស</h3>
+  <div class="pair">
+    <div class="en"><ul>
+      <li>Menu <b>HR Documents</b> shows your own documents and school-wide documents (handbook, policies, forms). Documents that expire soon are marked in orange, expired ones in red.</li>
+      <li><b>👁 View</b> (or click the title) opens the file inside the system: PDF, pictures, Excel, Word and text. Use ◀ ▶ to move to the next document, <b>Download</b> to save it.</li>
+      <li><b>+ Upload document</b>: add your own certificate, training certificate, etc. (PDF, picture, Word or Excel, max 10 MB). Add an <b>Expiry date</b> for licences and contracts.</li>
+    </ul>
+    <figure><img loading="lazy" src="img/documents-en.jpg" alt="HR documents"></figure>
+    <figure><img loading="lazy" src="img/viewer-en.jpg" alt="Document viewer"><figcaption>Viewing a Word contract inside the system.</figcaption></figure></div>
+    <div class="km"><ul>
+      <li>ម៉ឺនុយ <b>ឯកសារធនធានមនុស្ស</b> បង្ហាញឯកសាររបស់អ្នក និងឯកសារទូទាំងសាលា (សៀវភៅណែនាំ គោលការណ៍ ទម្រង់)។ ឯកសារជិតផុតកំណត់មានសញ្ញាពណ៌ទឹកក្រូច ហើយឯកសារផុតកំណត់ហើយមានពណ៌ក្រហម។</li>
+      <li><b>👁 មើល</b> (ឬចុចលើចំណងជើង) បើកឯកសារក្នុងប្រព័ន្ធ៖ PDF រូបភាព Excel Word និងអត្ថបទ។ ប្រើ ◀ ▶ ដើម្បីទៅឯកសារបន្ទាប់ និង <b>ទាញយក</b> ដើម្បីរក្សាទុក។</li>
+      <li><b>+ ផ្ទុកឯកសារឡើង</b>៖ បន្ថែមសញ្ញាបត្រ វិញ្ញាបនបត្របណ្តុះបណ្តាល ។ល។ របស់អ្នក (PDF រូបភាព Word ឬ Excel អតិបរមា 10 MB)។ បញ្ចូល <b>ថ្ងៃផុតកំណត់</b> សម្រាប់អាជ្ញាប័ណ្ណ និងកិច្ចសន្យា។</li>
+    </ul>
+    <figure><img loading="lazy" src="img/documents-km.jpg" alt="ឯកសារធនធានមនុស្ស"></figure>
+    <figure><img loading="lazy" src="img/viewer-km.jpg" alt="កម្មវិធីមើលឯកសារ"><figcaption>មើលកិច្ចសន្យា Word ក្នុងប្រព័ន្ធ។</figcaption></figure></div>
+  </div>
+
+  <h3 id="profile" class="en">2.6 My profile and password</h3><h3 class="km">២.៦ ប្រវត្តិរូប និងពាក្យសម្ងាត់</h3>
+  <div class="pair">
+    <div class="en"><p>Menu <b>My Profile</b>: see your details, update your phone number and <b>change your password</b> (at least 6 characters). Other details (position, department…) are changed by HR.
+    If the system says “please sign out and sign in again”, do that and try once more.</p></div>
+    <div class="km"><p>ម៉ឺនុយ <b>ប្រវត្តិរូបរបស់ខ្ញុំ</b>៖ មើលព័ត៌មានរបស់អ្នក ធ្វើបច្ចុប្បន្នភាពលេខទូរស័ព្ទ និង <b>ប្តូរពាក្យសម្ងាត់</b> (យ៉ាងតិច ៦ តួអក្សរ)។ ព័ត៌មានផ្សេងទៀត (មុខតំណែង ផ្នែក…) ត្រូវកែប្រែដោយផ្នែកធនធានមនុស្ស។
+    ប្រសិនបើប្រព័ន្ធប្រាប់ថា “សូមចាកចេញ ហើយចូលម្តងទៀត” សូមធ្វើដូច្នោះ រួចព្យាយាមម្តងទៀត។</p></div>
+  </div>
+</section>
+
+<!-- ================================================================ 3 EVALUATORS -->
+<section id="evaluators">
+  <h2 class="en">3. For evaluators and heads of department</h2><h2 class="km">៣. សម្រាប់អ្នកវាយតម្លៃ និងប្រធានផ្នែក</h2>
+
+  <h3 id="review" class="en">3.1 Review a yearly evaluation</h3><h3 class="km">៣.១ ពិនិត្យការវាយតម្លៃប្រចាំឆ្នាំ</h3>
+  <div class="pair">
+    <div class="en"><ol>
+      <li><b>KPI &amp; Evaluations</b> → <b>Staff I evaluate</b>. Forms <i>Awaiting evaluator</i> are ready for you.</li>
+      <li>Open the form. Read the staff member's results and self-ratings; the <b>From monthly reports</b> column shows their monthly totals.</li>
+      <li>Give your rating (1–5) in the <b>Evaluator</b> column for every KPI and competency.</li>
+      <li>Write <b>Strengths</b>, <b>Areas for improvement</b>, <b>Development plan &amp; goals</b> and an overall comment.</li>
+      <li><b>Save draft</b> as you go; click <b>Complete evaluation</b> when finished. The staff member is notified and can see the result.</li>
+    </ol>
+    <figure><img loading="lazy" src="img/review-en.jpg" alt="Evaluator review"></figure></div>
+    <div class="km"><ol>
+      <li><b>KPI និងការវាយតម្លៃ</b> → <b>បុគ្គលិកដែលខ្ញុំវាយតម្លៃ</b>។ ទម្រង់ដែល <i>រង់ចាំអ្នកវាយតម្លៃ</i> គឺរួចរាល់សម្រាប់អ្នក។</li>
+      <li>បើកទម្រង់។ អានលទ្ធផល និងពិន្ទុវាយតម្លៃខ្លួនឯងរបស់បុគ្គលិក។ ជួរឈរ <b>ពីរបាយការណ៍ប្រចាំខែ</b> បង្ហាញសរុបប្រចាំខែ។</li>
+      <li>ផ្តល់ពិន្ទុ (១–៥) ក្នុងជួរឈរ <b>អ្នកវាយតម្លៃ</b> សម្រាប់ KPI និងសមត្ថភាពនីមួយៗ។</li>
+      <li>សរសេរ <b>ចំណុចខ្លាំង</b> <b>ចំណុចដែលត្រូវកែលម្អ</b> <b>ផែនការអភិវឌ្ឍ និងគោលដៅ</b> និងមតិទូទៅ។</li>
+      <li>ចុច <b>រក្សាទុកសេចក្តីព្រាង</b> ជាប្រចាំ ហើយចុច <b>បញ្ចប់ការវាយតម្លៃ</b> ពេលរួចរាល់។ បុគ្គលិកនឹងទទួលដំណឹង ហើយអាចមើលលទ្ធផលបាន។</li>
+    </ol>
+    <figure><img loading="lazy" src="img/review-km.jpg" alt="ការពិនិត្យរបស់អ្នកវាយតម្លៃ"></figure></div>
+  </div>
+
+  <h3 id="approve" class="en">3.2 Approve monthly KPI reports</h3><h3 class="km">៣.២ អនុម័តរបាយការណ៍ KPI ប្រចាំខែ</h3>
+  <div class="pair">
+    <div class="en"><p><b>Monthly KPI</b> → <b>Monthly reports to review</b> → <b>Review</b>. Check the values and click <b>Approve</b>, or write what is wrong and click <b>Return for correction</b>.
+    Heads of department also see the <b>Overview</b>: a 12-month grid for every staff member (✓ approved, • submitted, ↩ returned, ! overdue).</p>
+    <figure><img loading="lazy" src="img/monthly-head-en.jpg" alt="Monthly overview"></figure></div>
+    <div class="km"><p><b>KPI ប្រចាំខែ</b> → <b>របាយការណ៍ប្រចាំខែដែលត្រូវពិនិត្យ</b> → <b>ពិនិត្យ</b>។ ពិនិត្យតម្លៃ ហើយចុច <b>អនុម័ត</b> ឬសរសេរចំណុចមិនត្រឹមត្រូវ ហើយចុច <b>ប្រគល់វិញដើម្បីកែតម្រូវ</b>។
+    ប្រធានផ្នែកក៏ឃើញ <b>ទិដ្ឋភាពទូទៅ</b>៖ តារាង ១២ ខែសម្រាប់បុគ្គលិកម្នាក់ៗ (✓ បានអនុម័ត • បានដាក់ស្នើ ↩ បានប្រគល់វិញ ! ហួសកំណត់)។</p>
+    <figure><img loading="lazy" src="img/monthly-head-km.jpg" alt="ទិដ្ឋភាពទូទៅប្រចាំខែ"></figure></div>
+  </div>
+
+  <h3 id="head" class="en">3.3 Head of department tasks</h3><h3 class="km">៣.៣ ការងាររបស់ប្រធានផ្នែក</h3>
+  <div class="pair">
+    <div class="en"><ul>
+      <li><b>Generate forms for my department</b> (KPI &amp; Evaluations): creates the yearly form for every staff member of your department who does not have one. Choose who evaluates: each person's own evaluator, or you.</li>
+      <li><b>Change evaluator</b> and <b>✏️ Edit KPIs for this staff member</b> (on a form that is still at the self-assessment stage) – for example a different target for one teacher.</li>
+      <li><b>🔔 Send reminders</b> to staff who have not submitted, not acknowledged, or not sent last month's report – in the system, or by email from your own email program.</li>
+      <li><b>⬇ Export Excel / ⬆ Import Excel</b> (Monthly KPI overview): download the monthly sheet, fill in results collected on paper, and import it back (saved as Approved or Submitted).</li>
+    </ul><p class="note">To be a head of department you need the <b>Head of Department</b> role and HR must choose you as head on the <b>Departments</b> page.</p></div>
+    <div class="km"><ul>
+      <li><b>បង្កើតទម្រង់សម្រាប់ផ្នែករបស់ខ្ញុំ</b> (KPI និងការវាយតម្លៃ)៖ បង្កើតទម្រង់ប្រចាំឆ្នាំសម្រាប់បុគ្គលិកទាំងអស់ក្នុងផ្នែករបស់អ្នកដែលមិនទាន់មាន។ ជ្រើសរើសអ្នកវាយតម្លៃ៖ អ្នកវាយតម្លៃផ្ទាល់របស់បុគ្គលិកម្នាក់ៗ ឬអ្នកផ្ទាល់។</li>
+      <li><b>ប្តូរអ្នកវាយតម្លៃ</b> និង <b>✏️ កែសម្រួល KPI សម្រាប់បុគ្គលិកនេះ</b> (លើទម្រង់ដែលនៅដំណាក់កាលវាយតម្លៃខ្លួនឯង) – ឧ. គោលដៅខុសគ្នាសម្រាប់គ្រូម្នាក់។</li>
+      <li><b>🔔 ផ្ញើការរំលឹក</b> ទៅបុគ្គលិកដែលមិនទាន់ដាក់ស្នើ មិនទាន់ទទួលស្គាល់ ឬមិនទាន់ផ្ញើរបាយការណ៍ខែមុន – ក្នុងប្រព័ន្ធ ឬតាមអ៊ីមែលពីកម្មវិធីអ៊ីមែលរបស់អ្នក។</li>
+      <li><b>⬇ នាំចេញ Excel / ⬆ នាំចូល Excel</b> (ទិដ្ឋភាពទូទៅ KPI ប្រចាំខែ)៖ ទាញយកសន្លឹកប្រចាំខែ បំពេញលទ្ធផលដែលប្រមូលលើក្រដាស ហើយនាំចូលវិញ (រក្សាទុកជា បានអនុម័ត ឬ បានដាក់ស្នើ)។</li>
+    </ul><p class="note">ដើម្បីធ្វើជាប្រធានផ្នែក អ្នកត្រូវមានតួនាទី <b>ប្រធានផ្នែក</b> ហើយផ្នែកធនធានមនុស្សត្រូវជ្រើសរើសអ្នកជាប្រធាននៅទំព័រ <b>ផ្នែក</b>។</p></div>
+  </div>
+</section>
+
+<!-- ================================================================ 4 HR ADMIN -->
+<section id="hr">
+  <h2 class="en">4. For the HR team (HR Admin)</h2><h2 class="km">៤. សម្រាប់ក្រុមធនធានមនុស្ស (អ្នកគ្រប់គ្រងធនធានមនុស្ស)</h2>
+
+  <h3 id="settings" class="en">4.1 School settings and logo</h3><h3 class="km">៤.១ ការកំណត់សាលា និងឡូហ្គោ</h3>
+  <div class="pair">
+    <div class="en"><p>Menu <b>School Settings</b>: school name, logo, address, phone, email, main colour, a header note and footer for printed documents, and the signature lines printed on evaluation forms. Click <b>Preview printed header</b>, then <b>Save settings</b>.</p>
+    <figure><img loading="lazy" src="img/settings-en.jpg" alt="School settings"></figure></div>
+    <div class="km"><p>ម៉ឺនុយ <b>ការកំណត់សាលា</b>៖ ឈ្មោះសាលា ឡូហ្គោ អាសយដ្ឋាន ទូរស័ព្ទ អ៊ីមែល ពណ៌ចម្បង កំណត់សម្គាល់ក្បាលទំព័រ និងបាតទំព័រសម្រាប់ឯកសារបោះពុម្ព និងបន្ទាត់ហត្ថលេខាលើទម្រង់វាយតម្លៃ។ ចុច <b>មើលក្បាលទំព័របោះពុម្ពជាមុន</b> រួច <b>រក្សាទុកការកំណត់</b>។</p>
+    <figure><img loading="lazy" src="img/settings-km.jpg" alt="ការកំណត់សាលា"></figure></div>
+  </div>
+
+  <h3 id="org" class="en">4.2 Branches and departments</h3><h3 class="km">៤.២ សាខា និងផ្នែក</h3>
+  <div class="pair">
+    <div class="en"><ul>
+      <li><b>Branches</b>: add each campus (name, code, address, manager). Not needed for a single-campus school.</li>
+      <li><b>Departments</b>: add departments and choose the <b>Head of department</b>. Renaming a branch or department updates all staff in it.</li>
+    </ul></div>
+    <div class="km"><ul>
+      <li><b>សាខា</b>៖ បន្ថែមសាខានីមួយៗ (ឈ្មោះ កូដ អាសយដ្ឋាន អ្នកគ្រប់គ្រង)។ សាលាដែលមានទីតាំងតែមួយមិនចាំបាច់ទេ។</li>
+      <li><b>ផ្នែក</b>៖ បន្ថែមផ្នែក ហើយជ្រើសរើស <b>ប្រធានផ្នែក</b>។ ការប្តូរឈ្មោះសាខា ឬផ្នែក នឹងធ្វើបច្ចុប្បន្នភាពបុគ្គលិកទាំងអស់ក្នុងនោះ។</li>
+    </ul></div>
+  </div>
+
+  <h3 id="staffmgmt" class="en">4.3 Staff and logins</h3><h3 class="km">៤.៣ បុគ្គលិក និងគណនីចូលប្រព័ន្ធ</h3>
+  <div class="pair">
+    <div class="en"><ul>
+      <li><b>+ Add staff</b>: name, employee ID, email (optional), temporary password, nationality, position, department, branch, staff type, system role, evaluator, start date.</li>
+      <li><b>Staff without email</b> (drivers, cleaners…): leave email empty – they sign in with their <b>Employee ID</b>. They cannot reset a forgotten password by email, so ask them to change the temporary password to one they will remember.</li>
+      <li><b>Many staff at once</b>: <b>⬇ Excel template</b> → fill in one row per person → <b>⬆ Import Excel</b>. A preview shows New / Update / errors before saving; then <b>Download login list</b> to hand out the temporary passwords.</li>
+      <li><b>Export Excel</b> downloads the staff list; you can edit it and import it again to update many people.</li>
+      <li><b>Reset pw</b> sends a password-reset email (staff with email only). Untick <b>Active</b> when someone leaves.</li>
+    </ul>
+    <figure><img loading="lazy" src="img/staff-en.jpg" alt="Staff list"></figure>
+    <figure><img loading="lazy" src="img/staff-add-en.jpg" alt="Add staff"></figure></div>
+    <div class="km"><ul>
+      <li><b>+ បន្ថែមបុគ្គលិក</b>៖ ឈ្មោះ លេខសម្គាល់បុគ្គលិក អ៊ីមែល (ស្រេចចិត្ត) ពាក្យសម្ងាត់បណ្តោះអាសន្ន សញ្ជាតិ មុខតំណែង ផ្នែក សាខា ប្រភេទបុគ្គលិក តួនាទីក្នុងប្រព័ន្ធ អ្នកវាយតម្លៃ ថ្ងៃចូលធ្វើការ។</li>
+      <li><b>បុគ្គលិកគ្មានអ៊ីមែល</b> (អ្នកបើកបរ អ្នកសម្អាត…)៖ ទុកអ៊ីមែលទទេ – ពួកគេចូលប្រព័ន្ធដោយ <b>លេខសម្គាល់បុគ្គលិក</b>។ ពួកគេមិនអាចកំណត់ពាក្យសម្ងាត់ឡើងវិញតាមអ៊ីមែលបានទេ ដូច្នេះសូមឱ្យពួកគេប្តូរពាក្យសម្ងាត់បណ្តោះអាសន្នទៅជាពាក្យដែលងាយចាំ។</li>
+      <li><b>បុគ្គលិកច្រើននាក់ក្នុងពេលតែមួយ</b>៖ <b>⬇ គំរូ Excel</b> → បំពេញមួយជួរសម្រាប់ម្នាក់ → <b>⬆ នាំចូល Excel</b>។ ការមើលជាមុនបង្ហាញ ថ្មី / ធ្វើបច្ចុប្បន្នភាព / កំហុស មុនពេលរក្សាទុក។ បន្ទាប់មក <b>ទាញយកបញ្ជីគណនីចូលប្រព័ន្ធ</b> ដើម្បីចែកពាក្យសម្ងាត់បណ្តោះអាសន្ន។</li>
+      <li><b>នាំចេញ Excel</b> ទាញយកបញ្ជីបុគ្គលិក។ អ្នកអាចកែ ហើយនាំចូលវិញ ដើម្បីធ្វើបច្ចុប្បន្នភាពមនុស្សច្រើននាក់។</li>
+      <li><b>កំណត់ពាក្យសម្ងាត់ឡើងវិញ</b> ផ្ញើអ៊ីមែលកំណត់ពាក្យសម្ងាត់ (សម្រាប់អ្នកមានអ៊ីមែលប៉ុណ្ណោះ)។ ដកធីក <b>សកម្ម</b> ពេលបុគ្គលិកឈប់ធ្វើការ។</li>
+    </ul>
+    <figure><img loading="lazy" src="img/staff-km.jpg" alt="បញ្ជីបុគ្គលិក"></figure>
+    <figure><img loading="lazy" src="img/staff-add-km.jpg" alt="បន្ថែមបុគ្គលិក"></figure></div>
+  </div>
+
+  <h3 id="rolesmgmt" class="en">4.4 System roles and permissions</h3><h3 class="km">៤.៤ តួនាទី និងសិទ្ធិក្នុងប្រព័ន្ធ</h3>
+  <div class="pair">
+    <div class="en"><p>Menu <b>System Roles</b>: tick what each role can do – changes save immediately. <b>+ New role</b> creates a role (e.g. Principal, HR Officer, Accountant). Change a person's role in the list at the bottom.
+    HR Admin always has every permission. Give “Manage roles” only to people you trust.</p>
+    <figure><img loading="lazy" src="img/roles-en.jpg" alt="System roles"></figure></div>
+    <div class="km"><p>ម៉ឺនុយ <b>តួនាទីក្នុងប្រព័ន្ធ</b>៖ ធីកអ្វីដែលតួនាទីនីមួយៗអាចធ្វើបាន – រក្សាទុកភ្លាមៗ។ <b>+ តួនាទីថ្មី</b> បង្កើតតួនាទី (ឧ. នាយកសាលា មន្ត្រីធនធានមនុស្ស គណនេយ្យករ)។ ប្តូរតួនាទីបុគ្គលិកក្នុងបញ្ជីខាងក្រោម។
+    អ្នកគ្រប់គ្រងធនធានមនុស្សមានគ្រប់សិទ្ធិជានិច្ច។ សូមផ្តល់សិទ្ធិ “គ្រប់គ្រងតួនាទី” តែអ្នកដែលអ្នកទុកចិត្តប៉ុណ្ណោះ។</p>
+    <figure><img loading="lazy" src="img/roles-km.jpg" alt="តួនាទីក្នុងប្រព័ន្ធ"></figure></div>
+  </div>
+
+  <h3 id="setupyear" class="en">4.5 Evaluation setup (each academic year)</h3><h3 class="km">៤.៥ ការកំណត់ការវាយតម្លៃ (ឆ្នាំសិក្សានីមួយៗ)</h3>
+  <div class="pair">
+    <div class="en"><ul>
+      <li><b>Yearly evaluation settings</b>: KPI / competency weighting (default 60 / 40), self-assessment and review deadlines, first month of the academic year, monthly KPI due day, and how many days before a deadline reminders start.</li>
+      <li><b>KPI templates</b> (one per staff type): indicators with weight (total 100%), yearly target, unit, direction, <b>Report monthly</b>, optional <b>Monthly target</b>, and how months add up to the year (average / total / latest).</li>
+      <li><b>Competency criteria</b>: section, criterion, description and <b>Applies to</b> (all staff, teachers, support staff, management). Use ↑ ↓ to order them and <b>Save criteria</b>.</li>
+    </ul><p class="note">Changes apply to forms generated afterwards. Forms already generated keep their own copy (use “Edit KPIs” for one person).</p>
+    <figure><img loading="lazy" src="img/setup-en.jpg" alt="Evaluation setup"></figure></div>
+    <div class="km"><ul>
+      <li><b>ការកំណត់ការវាយតម្លៃប្រចាំឆ្នាំ</b>៖ ទម្ងន់ KPI / សមត្ថភាព (លំនាំដើម ៦០ / ៤០) ថ្ងៃផុតកំណត់វាយតម្លៃខ្លួនឯង និងពិនិត្យ ខែដំបូងនៃឆ្នាំសិក្សា ថ្ងៃត្រូវដាក់ KPI ប្រចាំខែ និងចំនួនថ្ងៃមុនថ្ងៃផុតកំណត់ដែលចាប់ផ្តើមរំលឹក។</li>
+      <li><b>គំរូ KPI</b> (មួយសម្រាប់ប្រភេទបុគ្គលិកនីមួយៗ)៖ សូចនាករជាមួយទម្ងន់ (សរុប ១០០%) គោលដៅប្រចាំឆ្នាំ ឯកតា ទិសដៅ <b>រាយការណ៍ប្រចាំខែ</b> <b>គោលដៅប្រចាំខែ</b> (ស្រេចចិត្ត) និងរបៀបបូកខែទៅជាឆ្នាំ (មធ្យម / សរុប / ខែចុងក្រោយ)។</li>
+      <li><b>លក្ខណៈវិនិច្ឆ័យសមត្ថភាព</b>៖ ផ្នែក លក្ខណៈវិនិច្ឆ័យ ការពិពណ៌នា និង <b>អនុវត្តចំពោះ</b> (បុគ្គលិកទាំងអស់ គ្រូ បុគ្គលិកគាំទ្រ ថ្នាក់គ្រប់គ្រង)។ ប្រើ ↑ ↓ ដើម្បីរៀបលំដាប់ ហើយចុច <b>រក្សាទុកលក្ខណៈវិនិច្ឆ័យ</b>។</li>
+    </ul><p class="note">ការផ្លាស់ប្តូរអនុវត្តចំពោះទម្រង់ដែលបង្កើតបន្ទាប់។ ទម្រង់ដែលបានបង្កើតរួច រក្សាច្បាប់ចម្លងរបស់វា (ប្រើ “កែសម្រួល KPI” សម្រាប់ម្នាក់)។</p>
+    <figure><img loading="lazy" src="img/setup-km.jpg" alt="ការកំណត់ការវាយតម្លៃ"></figure></div>
+  </div>
+
+  <h3 id="generate" class="en">4.6 Generate forms and send reminders</h3><h3 class="km">៤.៦ បង្កើតទម្រង់ និងផ្ញើការរំលឹក</h3>
+  <div class="pair">
+    <div class="en"><ol>
+      <li><b>KPI &amp; Evaluations</b> → <b>Generate forms…</b>: choose department (or whole school), branch, staff type and who evaluates. The preview shows how many forms will be created.</li>
+      <li>Each person gets the KPI template for their staff type and the competency criteria that apply to them.</li>
+      <li><b>🔔 Send reminders</b>: choose a group (not submitted, waiting for review, not acknowledged, missing monthly report), edit the message and click <b>Send in the system</b> – or <b>Open in my email program</b>.</li>
+    </ol>
+    <figure><img loading="lazy" src="img/generate-en.jpg" alt="Generate forms"></figure>
+    <figure><img loading="lazy" src="img/reminders-en.jpg" alt="Send reminders"></figure></div>
+    <div class="km"><ol>
+      <li><b>KPI និងការវាយតម្លៃ</b> → <b>បង្កើតទម្រង់…</b>៖ ជ្រើសរើសផ្នែក (ឬទូទាំងសាលា) សាខា ប្រភេទបុគ្គលិក និងអ្នកវាយតម្លៃ។ ការមើលជាមុនបង្ហាញចំនួនទម្រង់ដែលនឹងបង្កើត។</li>
+      <li>បុគ្គលិកម្នាក់ៗទទួលបានគំរូ KPI តាមប្រភេទបុគ្គលិក និងលក្ខណៈវិនិច្ឆ័យសមត្ថភាពដែលអនុវត្តចំពោះខ្លួន។</li>
+      <li><b>🔔 ផ្ញើការរំលឹក</b>៖ ជ្រើសរើសក្រុម (មិនទាន់ដាក់ស្នើ រង់ចាំពិនិត្យ មិនទាន់ទទួលស្គាល់ ខ្វះរបាយការណ៍ប្រចាំខែ) កែសារ ហើយចុច <b>ផ្ញើក្នុងប្រព័ន្ធ</b> – ឬ <b>បើកក្នុងកម្មវិធីអ៊ីមែលរបស់ខ្ញុំ</b>។</li>
+    </ol>
+    <figure><img loading="lazy" src="img/generate-km.jpg" alt="បង្កើតទម្រង់"></figure>
+    <figure><img loading="lazy" src="img/reminders-km.jpg" alt="ផ្ញើការរំលឹក"></figure></div>
+  </div>
+
+  <h3 id="reports" class="en">4.7 Reports</h3><h3 class="km">៤.៧ របាយការណ៍</h3>
+  <div class="pair">
+    <div class="en"><p>Menu <b>Reports</b> → <b>⚙️ Customise report</b>: title, columns, filters (branch, department, staff type, status, grade), grouping and sort. Then <b>⬇ Excel</b>, <b>⬇ CSV</b> or <b>🖨 Print / PDF</b> on the school letterhead. Your choices are remembered on that computer.</p>
+    <figure><img loading="lazy" src="img/reports-en.jpg" alt="Reports"></figure></div>
+    <div class="km"><p>ម៉ឺនុយ <b>របាយការណ៍</b> → <b>⚙️ កែតម្រូវរបាយការណ៍</b>៖ ចំណងជើង ជួរឈរ តម្រង (សាខា ផ្នែក ប្រភេទបុគ្គលិក ស្ថានភាព និទ្ទេស) ការដាក់ជាក្រុម និងការតម្រៀប។ បន្ទាប់មក <b>⬇ Excel</b> <b>⬇ CSV</b> ឬ <b>🖨 បោះពុម្ព / PDF</b> លើក្បាលលិខិតសាលា។ ជម្រើសត្រូវបានចងចាំនៅលើកុំព្យូទ័រនោះ។</p>
+    <figure><img loading="lazy" src="img/reports-km.jpg" alt="របាយការណ៍"></figure></div>
+  </div>
+
+  <h3 id="calendar" class="en">4.8 Yearly checklist</h3><h3 class="km">៤.៨ បញ្ជីត្រួតពិនិត្យប្រចាំឆ្នាំ</h3>
+  <div class="pair">
+    <div class="en"><ol class="check">
+      <li>Start of year: update staff (Excel import), departments, heads and evaluators.</li>
+      <li>Evaluation Setup: deadlines, first month, KPI templates, competency criteria.</li>
+      <li>Generate forms (whole school or per department).</li>
+      <li>Every month: staff submit monthly KPI by the due day; evaluators approve; reminders for missing reports.</li>
+      <li>End of year: staff submit self-assessments → evaluators review → staff acknowledge.</li>
+      <li>Reports: export results and print forms for personnel files.</li>
+    </ol></div>
+    <div class="km"><ol class="check">
+      <li>ដើមឆ្នាំ៖ ធ្វើបច្ចុប្បន្នភាពបុគ្គលិក (នាំចូល Excel) ផ្នែក ប្រធានផ្នែក និងអ្នកវាយតម្លៃ។</li>
+      <li>ការកំណត់ការវាយតម្លៃ៖ ថ្ងៃផុតកំណត់ ខែដំបូង គំរូ KPI លក្ខណៈវិនិច្ឆ័យសមត្ថភាព។</li>
+      <li>បង្កើតទម្រង់ (ទូទាំងសាលា ឬតាមផ្នែក)។</li>
+      <li>រៀងរាល់ខែ៖ បុគ្គលិកដាក់ KPI ប្រចាំខែត្រឹមថ្ងៃកំណត់ អ្នកវាយតម្លៃអនុម័ត ផ្ញើការរំលឹកសម្រាប់របាយការណ៍ដែលខ្វះ។</li>
+      <li>ចុងឆ្នាំ៖ បុគ្គលិកដាក់ស្នើការវាយតម្លៃខ្លួនឯង → អ្នកវាយតម្លៃពិនិត្យ → បុគ្គលិកទទួលស្គាល់។</li>
+      <li>របាយការណ៍៖ នាំចេញលទ្ធផល និងបោះពុម្ពទម្រង់សម្រាប់ឯកសារបុគ្គលិក។</li>
+    </ol></div>
+  </div>
+</section>
+
+<!-- ================================================================ 5 SCORES -->
+<section id="scores">
+  <h2 class="en">5. How scores and statuses work</h2><h2 class="km">៥. របៀបគណនាពិន្ទុ និងស្ថានភាព</h2>
+  <div class="pair">
+    <div class="en">
+      <table>
+        <tr><th>Item</th><th>Calculation</th></tr>
+        <tr><td>KPI %</td><td>Σ (weight × score ÷ 5) ÷ Σ weight × 100</td></tr>
+        <tr><td>Competency %</td><td>average competency score ÷ 5 × 100</td></tr>
+        <tr><td>Total</td><td>KPI % × KPI weight + Competency % × competency weight (default 60% / 40%)</td></tr>
+        <tr><td>Suggested KPI score</td><td>actual ÷ target: ≥110% → 5, ≥100% → 4, ≥90% → 3, ≥75% → 2, below → 1 (reversed for “lower is better”)</td></tr>
+      </table>
+      <table>
+        <tr><th>Grade</th><th>Total</th></tr>
+        <tr><td><b>A</b> Excellent</td><td>≥ 90</td></tr><tr><td><b>B</b> Very good</td><td>≥ 80</td></tr><tr><td><b>C</b> Good</td><td>≥ 70</td></tr>
+        <tr><td><b>D</b> Fair</td><td>≥ 60</td></tr><tr><td><b>E</b> Needs improvement</td><td>&lt; 60</td></tr>
+      </table>
+      <table>
+        <tr><th>Status</th><th>Meaning</th></tr>
+        <tr><td>Self-assessment pending</td><td>Staff fills in the form.</td></tr>
+        <tr><td>Awaiting evaluator</td><td>Submitted; the evaluator reviews.</td></tr>
+        <tr><td>Evaluated – awaiting acknowledgement</td><td>Result ready; staff reads and acknowledges.</td></tr>
+        <tr><td>Completed</td><td>Finished.</td></tr>
+      </table>
+    </div>
+    <div class="km">
+      <table>
+        <tr><th>ចំណុច</th><th>ការគណនា</th></tr>
+        <tr><td>KPI %</td><td>Σ (ទម្ងន់ × ពិន្ទុ ÷ ៥) ÷ Σ ទម្ងន់ × ១០០</td></tr>
+        <tr><td>សមត្ថភាព %</td><td>ពិន្ទុសមត្ថភាពមធ្យម ÷ ៥ × ១០០</td></tr>
+        <tr><td>សរុប</td><td>KPI % × ទម្ងន់ KPI + សមត្ថភាព % × ទម្ងន់សមត្ថភាព (លំនាំដើម ៦០% / ៤០%)</td></tr>
+        <tr><td>ពិន្ទុ KPI ណែនាំ</td><td>លទ្ធផល ÷ គោលដៅ៖ ≥១១០% → ៥, ≥១០០% → ៤, ≥៩០% → ៣, ≥៧៥% → ២, ក្រោមនេះ → ១ (បញ្ច្រាសសម្រាប់ “កាន់តែទាបកាន់តែល្អ”)</td></tr>
+      </table>
+      <table>
+        <tr><th>និទ្ទេស</th><th>សរុប</th></tr>
+        <tr><td><b>A</b> ល្អប្រសើរ</td><td>≥ ៩០</td></tr><tr><td><b>B</b> ល្អណាស់</td><td>≥ ៨០</td></tr><tr><td><b>C</b> ល្អ</td><td>≥ ៧០</td></tr>
+        <tr><td><b>D</b> មធ្យម</td><td>≥ ៦០</td></tr><tr><td><b>E</b> ត្រូវកែលម្អ</td><td>&lt; ៦០</td></tr>
+      </table>
+      <table>
+        <tr><th>ស្ថានភាព</th><th>អត្ថន័យ</th></tr>
+        <tr><td>រង់ចាំការវាយតម្លៃខ្លួនឯង</td><td>បុគ្គលិកបំពេញទម្រង់។</td></tr>
+        <tr><td>រង់ចាំអ្នកវាយតម្លៃ</td><td>បានដាក់ស្នើ អ្នកវាយតម្លៃកំពុងពិនិត្យ។</td></tr>
+        <tr><td>បានវាយតម្លៃ – រង់ចាំការទទួលស្គាល់</td><td>លទ្ធផលរួចរាល់ បុគ្គលិកអាន និងទទួលស្គាល់។</td></tr>
+        <tr><td>បានបញ្ចប់</td><td>បានបញ្ចប់។</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ 6 FAQ -->
+<section id="faq">
+  <h2 class="en">6. Questions and problems</h2><h2 class="km">៦. សំណួរ និងបញ្ហា</h2>
+  <div class="pair">
+    <div class="en"><dl>
+      <dt>I forgot my password.</dt><dd>Click <b>Forgot password?</b> on the sign-in page to get an email. Staff who sign in with an Employee ID cannot reset by email – ask HR.</dd>
+      <dt>I don't see a menu item or button that my colleague has.</dt><dd>The menu depends on your role. Ask HR to check your role on <b>System Roles</b>.</dd>
+      <dt>The page looks old after an update.</dt><dd>Press <b>Ctrl + F5</b> (Windows) or <b>Cmd + Shift + R</b> (Mac). On a phone, close and reopen the browser.</dd>
+      <dt>I can't edit my self-assessment.</dt><dd>After you submit, it is locked. Ask HR – they can return the form to you.</dd>
+      <dt>My monthly report was returned.</dt><dd>Read the reviewer's comment at the top, correct the values and click <b>Submit</b> again.</dd>
+      <dt>A document does not open in the viewer.</dt><dd>Some file types (e.g. old .doc, .zip) cannot be previewed – use <b>Download</b>.</dd>
+      <dt>Who do I contact?</dt><dd>The HR office of your school.</dd>
+    </dl></div>
+    <div class="km"><dl>
+      <dt>ខ្ញុំភ្លេចពាក្យសម្ងាត់។</dt><dd>ចុច <b>ភ្លេចពាក្យសម្ងាត់?</b> នៅទំព័រចូលប្រព័ន្ធ ដើម្បីទទួលអ៊ីមែល។ បុគ្គលិកដែលចូលដោយលេខសម្គាល់បុគ្គលិក មិនអាចកំណត់ឡើងវិញតាមអ៊ីមែលបានទេ – សូមសួរផ្នែកធនធានមនុស្ស។</dd>
+      <dt>ខ្ញុំមិនឃើញម៉ឺនុយ ឬប៊ូតុងដែលសហការីរបស់ខ្ញុំមាន។</dt><dd>ម៉ឺនុយអាស្រ័យលើតួនាទីរបស់អ្នក។ សូមស្នើផ្នែកធនធានមនុស្សពិនិត្យតួនាទីរបស់អ្នកនៅ <b>តួនាទីក្នុងប្រព័ន្ធ</b>។</dd>
+      <dt>ទំព័រមើលទៅចាស់បន្ទាប់ពីការធ្វើបច្ចុប្បន្នភាព។</dt><dd>ចុច <b>Ctrl + F5</b> (Windows) ឬ <b>Cmd + Shift + R</b> (Mac)។ លើទូរស័ព្ទ សូមបិទ ហើយបើកកម្មវិធីរុករកឡើងវិញ។</dd>
+      <dt>ខ្ញុំមិនអាចកែការវាយតម្លៃខ្លួនឯងបានទេ។</dt><dd>បន្ទាប់ពីដាក់ស្នើ វាត្រូវបានចាក់សោ។ សូមសួរផ្នែកធនធានមនុស្ស – ពួកគេអាចប្រគល់ទម្រង់មកអ្នកវិញ។</dd>
+      <dt>របាយការណ៍ប្រចាំខែរបស់ខ្ញុំត្រូវបានប្រគល់វិញ។</dt><dd>អានមតិរបស់អ្នកពិនិត្យនៅខាងលើ កែតម្លៃ ហើយចុច <b>ដាក់ស្នើ</b> ម្តងទៀត។</dd>
+      <dt>ឯកសារមិនបើកក្នុងកម្មវិធីមើល។</dt><dd>ប្រភេទឯកសារខ្លះ (ឧ. .doc ចាស់ .zip) មិនអាចមើលជាមុនបានទេ – សូមប្រើ <b>ទាញយក</b>។</dd>
+      <dt>តើខ្ញុំទាក់ទងអ្នកណា?</dt><dd>ការិយាល័យធនធានមនុស្សរបស់សាលាអ្នក។</dd>
+    </dl></div>
+  </div>
+</section>
+
+<footer class="foot"><span class="en">School HR System – User Manual</span><span class="km">ប្រព័ន្ធធនធានមនុស្សសាលា – សៀវភៅណែនាំ</span></footer>
+</main>
+</div>
+<script src="manual.js"></script>
+</body>
+</html>

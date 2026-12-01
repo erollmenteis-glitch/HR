@@ -110,6 +110,7 @@ async function renderLogin() {
             <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
             <button class="btn btn-primary" type="submit">Sign in</button>
             <button class="link" type="button" id="forgot">Forgot password?</button>
+            <a class="link small" href="/manual/" target="_blank" rel="noopener">📘 User Manual</a>
           </form>`}
       </div>
     </div>`;
@@ -178,6 +179,7 @@ function renderShell() {
     <div class="layout">
       <nav class="sidebar no-print" id="sidebar">
         ${navItems().map(([r, i, l]) => `<a href="#/${r}" data-route="${r}"><span>${i}</span>${l}</a>`).join('')}
+        <a href="/manual/" target="_blank" rel="noopener" class="nav-help"><span>❓</span>User Manual</a>
       </nav>
       <main id="view" class="view"></main>
     </div>`;

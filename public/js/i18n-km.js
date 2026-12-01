@@ -832,3 +832,4 @@ Object.assign(KM, {
 });
 KM_PATTERNS.unshift([/^Could not show this file: (.*)$/, e => `មិនអាចបង្ហាញឯកសារនេះបានទេ៖ ${tr(e)}`]);
 Object.assign(KM, { 'pages': 'ទំព័រ', 'Zoom in': 'ពង្រីក', 'Zoom out': 'បង្រួម', 'Only the first pages are shown – download the file to see all': 'បង្ហាញតែទំព័រដំបូងៗប៉ុណ្ណោះ – សូមទាញយកដើម្បីមើលទាំងអស់' });
+Object.assign(KM, { 'User Manual': 'សៀវភៅណែនាំការប្រើប្រាស់' });
