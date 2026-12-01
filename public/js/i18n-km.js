@@ -833,3 +833,50 @@ Object.assign(KM, {
 KM_PATTERNS.unshift([/^Could not show this file: (.*)$/, e => `មិនអាចបង្ហាញឯកសារនេះបានទេ៖ ${tr(e)}`]);
 Object.assign(KM, { 'pages': 'ទំព័រ', 'Zoom in': 'ពង្រីក', 'Zoom out': 'បង្រួម', 'Only the first pages are shown – download the file to see all': 'បង្ហាញតែទំព័រដំបូងៗប៉ុណ្ណោះ – សូមទាញយកដើម្បីមើលទាំងអស់' });
 Object.assign(KM, { 'User Manual': 'សៀវភៅណែនាំការប្រើប្រាស់' });
+
+// ---- Probation
+Object.assign(KM, {
+  'Probation': 'ការសាកល្បងការងារ', 'On probation': 'កំពុងសាកល្បងការងារ', 'Waiting for HR decision': 'រង់ចាំការសម្រេចពីធនធានមនុស្ស',
+  'Returned to reviewer': 'បានប្រគល់ទៅអ្នកពិនិត្យវិញ', 'Passed – full-time staff': 'ជាប់ – បុគ្គលិកពេញម៉ោង', 'Not passed': 'មិនជាប់',
+  'Pass – confirm as full-time staff': 'ជាប់ – បញ្ជាក់ជាបុគ្គលិកពេញម៉ោង', 'Extend probation': 'បន្តការសាកល្បង', 'Not pass – end employment': 'មិនជាប់ – បញ្ចប់ការងារ',
+  'Quality of work': 'គុណភាពការងារ', 'Attendance and punctuality': 'វត្តមាន និងការគោរពពេលវេលា', 'Attitude and professionalism': 'ឥរិយាបថ និងវិជ្ជាជីវៈ',
+  'Teamwork and communication': 'ការងារជាក្រុម និងការទំនាក់ទំនង', 'Follows school policies and code of conduct': 'គោរពគោលការណ៍ និងក្រមសីលធម៌សាលា',
+  'Willingness to learn and take feedback': 'ឆន្ទៈរៀនសូត្រ និងទទួលមតិកែលម្អ',
+  'Start probation': 'ចាប់ផ្តើមការសាកល្បង', '+ Start probation': '+ ចាប់ផ្តើមការសាកល្បង', 'My probation': 'ការសាកល្បងរបស់ខ្ញុំ', 'Staff I review': 'បុគ្គលិកដែលខ្ញុំពិនិត្យ',
+  'All probation records': 'កំណត់ត្រាសាកល្បងទាំងអស់', 'My department': 'ផ្នែករបស់ខ្ញុំ', 'Probation period': 'រយៈពេលសាកល្បង', 'Reviewer': 'អ្នកពិនិត្យ',
+  'Recommendation': 'អនុសាសន៍', 'Decide': 'សម្រេច', 'Review': 'ពិនិត្យ', 'Nobody here': 'គ្មាននរណាម្នាក់ទេ', 'days left': 'ថ្ងៃទៀត', 'Extended': 'បានបន្ត',
+  'New staff start on probation. Before the end date, their reviewer recommends Pass, Extend or Not pass, and HR approves. A pass promotes the person to full-time staff':
+    'បុគ្គលិកថ្មីចាប់ផ្តើមដោយការសាកល្បងការងារ។ មុនថ្ងៃបញ្ចប់ អ្នកពិនិត្យផ្តល់អនុសាសន៍ ជាប់ បន្ត ឬមិនជាប់ ហើយផ្នែកធនធានមនុស្សអនុម័ត។ ការជាប់នឹងតម្លើងបុគ្គលិកជាបុគ្គលិកពេញម៉ោង',
+  'Staff member': 'បុគ្គលិក', 'End of probation': 'ថ្ងៃបញ្ចប់ការសាកល្បង', 'Default length': 'រយៈពេលលំនាំដើម',
+  'months (change it in School Settings)': 'ខែ (ប្តូរបាននៅក្នុងការកំណត់សាលា)', 'The reviewer is the person\'s evaluator, or the head of their department': 'អ្នកពិនិត្យគឺជាអ្នកវាយតម្លៃរបស់បុគ្គលិក ឬប្រធានផ្នែក',
+  'The end date must be after the start date': 'ថ្ងៃបញ្ចប់ត្រូវតែក្រោយថ្ងៃចាប់ផ្តើម', 'Probation started': 'បានចាប់ផ្តើមការសាកល្បង',
+  'Back to probation': 'ត្រឡប់ទៅការសាកល្បង', 'Confirmation letter': 'លិខិតបញ្ជាក់', 'Probation review': 'ការពិនិត្យការសាកល្បងការងារ',
+  'Probation start': 'ថ្ងៃចាប់ផ្តើមសាកល្បង', 'Probation end': 'ថ្ងៃបញ្ចប់សាកល្បង', 'Probation extended': 'បានបន្តការសាកល្បង', 'Returned by HR': 'បានប្រគល់វិញដោយធនធានមនុស្ស',
+  'Rate the staff member, write your comments and choose a recommendation, then click': 'វាយតម្លៃបុគ្គលិក សរសេរមតិ និងជ្រើសរើសអនុសាសន៍ រួចចុច',
+  'Submit to HR': 'ដាក់ស្នើទៅធនធានមនុស្ស', "Reviewer's assessment": 'ការវាយតម្លៃរបស់អ្នកពិនិត្យ', 'Rating': 'ពិន្ទុ', 'Concerns / areas to improve': 'កង្វល់ / ចំណុចត្រូវកែលម្អ',
+  'Extend probation until': 'បន្តការសាកល្បងរហូតដល់', 'Comment to HR': 'មតិទៅធនធានមនុស្ស', 'Submitted by': 'ដាក់ស្នើដោយ',
+  'Your reviewer will assess your probation before the end date. You will be notified of the result': 'អ្នកពិនិត្យនឹងវាយតម្លៃការសាកល្បងរបស់អ្នកមុនថ្ងៃបញ្ចប់។ អ្នកនឹងទទួលដំណឹងអំពីលទ្ធផល',
+  'HR decision': 'ការសម្រេចរបស់ធនធានមនុស្ស', 'HR comment': 'មតិធនធានមនុស្ស', 'Full-time from': 'បុគ្គលិកពេញម៉ោងចាប់ពី',
+  "Switch off this person's login now": 'បិទគណនីចូលប្រព័ន្ធរបស់បុគ្គលិកនេះឥឡូវ', 'Return to reviewer': 'ប្រគល់ទៅអ្នកពិនិត្យវិញ',
+  'Please rate every criterion': 'សូមវាយតម្លៃគ្រប់លក្ខណៈវិនិច្ឆ័យ', 'Please choose a recommendation': 'សូមជ្រើសរើសអនុសាសន៍',
+  'The new end date must be after the current end date': 'ថ្ងៃបញ្ចប់ថ្មីត្រូវតែក្រោយថ្ងៃបញ្ចប់បច្ចុប្បន្ន',
+  'Submit this probation review to HR for a decision': 'ដាក់ស្នើការពិនិត្យការសាកល្បងនេះទៅធនធានមនុស្សដើម្បីសម្រេច',
+  'Sent to HR for a decision': 'បានផ្ញើទៅធនធានមនុស្សដើម្បីសម្រេច', 'Please write why the review is returned': 'សូមសរសេរមូលហេតុដែលប្រគល់ការពិនិត្យវិញ',
+  'Returned to the reviewer': 'បានប្រគល់ទៅអ្នកពិនិត្យវិញ', 'Decision saved': 'បានរក្សាទុកការសម្រេច', 'Probation record not found': 'រកមិនឃើញកំណត់ត្រាសាកល្បង',
+  'Please allow pop-ups to print the letter': 'សូមអនុញ្ញាតផ្ទាំងលោតឡើង ដើម្បីបោះពុម្ពលិខិត',
+  'Employment status': 'ស្ថានភាពការងារ', 'Full-time staff': 'បុគ្គលិកពេញម៉ោង', 'On probation (new staff)': 'កំពុងសាកល្បងការងារ (បុគ្គលិកថ្មី)',
+  'On probation until': 'កំពុងសាកល្បងការងាររហូតដល់', 'since': 'ចាប់ពី', 'Please choose the end of probation': 'សូមជ្រើសរើសថ្ងៃបញ្ចប់ការសាកល្បង',
+  'Default probation length (months)': 'រយៈពេលសាកល្បងលំនាំដើម (ខែ)',
+  'Probation: start probation and approve pass / extend / not pass': 'ការសាកល្បង៖ ចាប់ផ្តើមការសាកល្បង និងអនុម័ត ជាប់ / បន្ត / មិនជាប់'
+});
+KM_PATTERNS.unshift(
+  [/^Approve: (.+)$/, r => `អនុម័ត៖ ${tr(r)}`],
+  [/^Probation review for (.+) is due on (.+?) \((\d+) days left\)\.?$/, (n, d, x) => `ការពិនិត្យការសាកល្បងសម្រាប់ ${n} ត្រូវធ្វើត្រឹមថ្ងៃ ${d} (នៅសល់ ${N(x)} ថ្ងៃ)`],
+  [/^Probation review for (.+) was due on (.+?) \(overdue\)\.?$/, (n, d) => `ការពិនិត្យការសាកល្បងសម្រាប់ ${n} ផុតកំណត់ថ្ងៃ ${d} (ហួសកំណត់)`],
+  [/^Probation review for (.+) was returned by HR\.?$/, n => `ការពិនិត្យការសាកល្បងសម្រាប់ ${n} ត្រូវបានប្រគល់វិញដោយធនធានមនុស្ស`],
+  [/^(\d+) probation request\(s\) are waiting for your decision\.?$/, n => `មានសំណើសាកល្បង ${N(n)} កំពុងរង់ចាំការសម្រេចរបស់អ្នក`],
+  [/^Confirm (.+) as full-time staff\?$/, n => `បញ្ជាក់ ${n} ជាបុគ្គលិកពេញម៉ោង?`],
+  [/^End the probation of (.+) as not passed\?$/, n => `បញ្ចប់ការសាកល្បងរបស់ ${n} ថាមិនជាប់?`],
+  [/^Extend the probation of (.+) until (.+)\?$/, (n, d) => `បន្តការសាកល្បងរបស់ ${n} រហូតដល់ ${d}?`],
+  [/^(.+) is now full-time staff\.?$/, n => `${n} ឥឡូវជាបុគ្គលិកពេញម៉ោង`]
+);

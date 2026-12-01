@@ -18,6 +18,8 @@ export async function render(el) {
         <div><dt>Staff type</dt><dd>${esc(STAFF_TYPES[p.staffType] || '-')}</dd></div>
         <div><dt>System role</dt><dd>${esc(roleName(p.role))}</dd></div>
         <div><dt>Start date</dt><dd>${fmtDate(p.startDate)}</dd></div>
+        <div><dt>Employment status</dt><dd>${p.employmentStatus === 'probation' ? `<span>On probation until</span> ${fmtDate(p.probationEnd)}`
+          : p.employmentStatus === 'probation_failed' ? '<span>Not passed</span>' : `<span>Full-time staff</span>${p.confirmedDate ? ` (<span>since</span> ${fmtDate(p.confirmedDate)})` : ''}`}</dd></div>
       </dl><p class="muted small">To change other details, please contact HR.</p></div>
       <div class="stack">
         <form class="card stack" id="phone-form"><h2>Contact</h2>

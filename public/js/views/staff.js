@@ -1,11 +1,12 @@
 // Staff directory. Admin can add/edit staff and create their logins; evaluators can view.
 import { db, auth, createLoginForStaff, loginEmailFor, normalizeEmployeeId, sendPasswordResetEmail, doc, getDocs, setDoc, updateDoc, collection, serverTimestamp } from '../firebase.js';
-import { state, STAFF_TYPES, can, isAdmin, roleName, roleCan, rolesMap } from '../state.js';
+import { state, STAFF_TYPES, can, isAdmin, roleName, roleCan, rolesMap, school } from '../state.js';
 import { $, $$, esc, toast, openModal, options, fmtDate, errMsg } from '../ui.js';
 import { downloadTemplate, importDialog, exportStaff } from './staff-import.js';
 import { POSITIONS, NATIONALITIES } from '../defaults.js';
 import { loadDepartments } from './departments.js';
 import { loadBranches } from './branches.js';
+import { startProbation, addMonths } from './probation.js';
 
 export async function loadUsers() {
   const s = await getDocs(collection(db, 'users'));
@@ -46,7 +47,9 @@ export async function render(el) {
             <td>${esc(roleName(u.role))}</td>
             <td>${esc(users.find(x => x.id === u.evaluatorUid)?.name || '-')}</td>
             <td>${fmtDate(u.startDate)}</td>
-            <td>${u.active ? '<span class="badge b-green">Active</span>' : '<span class="badge b-gray">Inactive</span>'}</td>
+            <td>${u.active ? '<span class="badge b-green">Active</span>' : '<span class="badge b-gray">Inactive</span>'}
+              ${u.employmentStatus === 'probation' ? `<div><span class="badge b-amber">Probation</span> <span class="muted small">→ ${fmtDate(u.probationEnd)}</span></div>`
+                : u.employmentStatus === 'probation_failed' ? '<div><span class="badge b-red">Not passed</span></div>' : ''}</td>
             ${admin ? `<td class="nowrap">${u.role === 'admin' && !isAdmin() ? '' : `<button class="btn btn-sm" data-edit="${u.id}">Edit</button>`}
               ${u.email ? `<button class="btn btn-sm btn-ghost" data-reset="${esc(u.email)}" title="Send password reset email">Reset pw</button>` : ''}</td>` : ''}
           </tr>`).join('')}</tbody>
@@ -82,7 +85,7 @@ function editStaff(u, users, depts, done, branchNames = []) {
   const assignable = can('manageRoles') && u?.id !== state.profile.id
     ? Object.fromEntries(Object.entries(rolesMap()).filter(([k]) => k !== 'admin' || isAdmin()))
     : { [curRole]: roleName(curRole) };
-  openModal(u ? 'Edit staff' : 'Add staff', `
+  const m = openModal(u ? 'Edit staff' : 'Add staff', `
     <div class="row">
       <label>Full name<input name="name" value="${esc(u?.name)}" required></label>
       <label>Employee ID<input name="employeeId" value="${esc(u?.employeeId)}"></label>
@@ -116,19 +119,32 @@ function editStaff(u, users, depts, done, branchNames = []) {
         ${evaluators.map(x => `<option value="${x.id}" ${x.id === u?.evaluatorUid ? 'selected' : ''}>${esc(x.name)} (${esc(x.position || roleName(x.role))})</option>`).join('')}</select></label>
       <label>Start date<input name="startDate" type="date" value="${esc(u?.startDate)}"></label>
     </div>
+    ${u?.employmentStatus === 'probation' ? `<p class="note"><span>On probation until</span> <b>${fmtDate(u.probationEnd)}</b> – <a href="#/probation">Probation</a></p>`
+      : `<div class="row">
+      <label>Employment status<select name="employmentStatus">
+        <option value="fulltime" ${u?.employmentStatus !== 'probation' ? 'selected' : ''}>Full-time staff</option>
+        <option value="probation">On probation (new staff)</option></select></label>
+      <label id="pe-wrap" hidden>End of probation<input name="probationEnd" type="date"></label>
+    </div>`}
     <label class="check"><input type="checkbox" name="active" ${u?.active === false ? '' : 'checked'}> Active (can sign in)</label>`, {
     onSubmit: async f => {
+      const wantProbation = f.get('employmentStatus') === 'probation' && u?.employmentStatus !== 'probation';
+      const probationEnd = f.get('probationEnd');
+      if (wantProbation && !probationEnd) { toast('Please choose the end of probation.', 'err'); return false; }
       const data = {
         name: f.get('name').trim(), employeeId: f.get('employeeId').trim(), phone: (f.get('phone') || '').trim(),
         position: f.get('position').trim(), nationality: f.get('nationality').trim(), department: f.get('department').trim(), branch: (f.get('branch') ?? u?.branch ?? '').trim(), staffType: f.get('staffType'),
         role: f.get('role') || curRole, evaluatorUid: f.get('evaluatorUid'), startDate: f.get('startDate'),
-        active: f.get('active') === 'on', updatedAt: serverTimestamp()
+        active: f.get('active') === 'on', updatedAt: serverTimestamp(),
+        ...(f.get('employmentStatus') ? { employmentStatus: wantProbation ? 'probation' : 'fulltime' } : {}),
+        ...(wantProbation ? { probationEnd } : {})
       };
       if (u) {
         if (u.id === state.profile.id && (data.role !== u.role || !data.active)) {
           toast('You cannot change your own role or deactivate yourself.', 'err'); return false;
         }
         await updateDoc(doc(db, 'users', u.id), data);
+        if (wantProbation) await startProbation(u.id, { ...u, ...data }, { startDate: data.startDate || new Date().toISOString().slice(0, 10), endDate: probationEnd });
       } else {
         const email = f.get('email').trim().toLowerCase();
         const loginId = email ? '' : normalizeEmployeeId(data.employeeId);
@@ -139,9 +155,20 @@ function editStaff(u, users, depts, done, branchNames = []) {
         const loginEmail = loginEmailFor(email || loginId);
         const uid = await createLoginForStaff(loginEmail, f.get('password'));
         await setDoc(doc(db, 'users', uid), { ...data, email, loginEmail, loginId, createdAt: serverTimestamp() });
+        if (wantProbation) await startProbation(uid, data, { startDate: data.startDate || new Date().toISOString().slice(0, 10), endDate: probationEnd });
         if (loginId) { toast(`Saved. ${data.name} signs in with Employee ID "${data.employeeId}" and the temporary password.`); return done(); }
       }
       toast('Staff saved.'); done();
     }
   });
+  const es = m.form.querySelector('[name=employmentStatus]');
+  if (es) {
+    const sync = () => {
+      const on = es.value === 'probation', pe = m.form.querySelector('[name=probationEnd]');
+      m.form.querySelector('#pe-wrap').hidden = !on;
+      if (on && !pe.value) pe.value = addMonths(m.form.querySelector('[name=startDate]').value || new Date().toISOString().slice(0, 10), school().probationMonths);
+    };
+    es.onchange = sync;
+    m.form.querySelector('[name=startDate]').addEventListener('change', () => { const pe = m.form.querySelector('[name=probationEnd]'); if (es.value === 'probation') { pe.value = ''; sync(); } });
+  }
 }

@@ -3,7 +3,8 @@ rules_version = '2';
 // Security rules for the School HR system.
 // users/{uid}.role is a role id. 'admin' (HR Admin) has every permission. Other roles are documents in
 // roles/{id} with permissions: { viewStaff, manageStaff, manageDepartments, manageRoles, reviewAssigned,
-// evaluationSetup, manageEvaluations, manageDeptEvaluations, viewReports, viewAllDocuments, manageDocuments, manageSettings }
+// evaluationSetup, manageEvaluations, manageDeptEvaluations, viewReports, viewAllDocuments, manageDocuments, manageSettings,
+// manageProbation }
 // (see public/js/state.js).
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -65,6 +66,9 @@ service cloud.firestore {
             && newRole() == 'admin' && request.resource.data.active == true);
       allow update: if (can('manageStaff') && notAdminTarget() && roleOk())
         || (can('manageRoles') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'updatedAt']) && roleOk())
+        // HR probation decision: full-time / not passed / new end date
+        || (can('manageProbation') && notAdminTarget() && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['employmentStatus', 'confirmedDate', 'probationEnd', 'active', 'updatedAt']))
         // renaming a branch / department updates the staff in it
         || (can('manageSettings') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['branch', 'updatedAt']))
         || (can('manageDepartments') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['department', 'updatedAt']))
@@ -178,10 +182,27 @@ service cloud.firestore {
       allow delete: if can('manageEvaluations');
     }
 
+    // Probation: HR starts it; the reviewer (evaluator / head of department) recommends pass / extend / fail;
+    // HR (manageProbation) decides. A pass makes the person full-time staff.
+    match /probations/{id} {
+      function pr() { return resource.data; }
+      function reviewerOf() {
+        return pr().reviewerUid == request.auth.uid || (pr().get('deptHeadUid', '') == request.auth.uid && can('manageDeptEvaluations'));
+      }
+      allow read: if isActive() && (pr().uid == request.auth.uid || reviewerOf() || can('manageProbation'));
+      allow create: if can('manageProbation') || can('manageStaff');
+      allow delete: if can('manageProbation');
+      allow update: if can('manageProbation')
+        || (isActive() && reviewerOf() && pr().uid != request.auth.uid && pr().status in ['in_probation', 'returned']
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['review', 'recommendation', 'extendTo', 'headComment', 'status',
+                 'requestedAt', 'requestedBy', 'requestedByName', 'updatedAt'])
+            && request.resource.data.status in ['in_probation', 'returned', 'requested']);
+    }
+
     // In-app notifications / reminders. HR and heads of department can send them.
     match /notifications/{id} {
       allow read: if isActive() && resource.data.uid == request.auth.uid;
-      allow create: if (can('manageEvaluations') || can('manageDeptEvaluations'))
+      allow create: if (can('manageEvaluations') || can('manageDeptEvaluations') || can('manageProbation'))
         && request.resource.data.fromUid == request.auth.uid && request.resource.data.read == false;
       allow update: if isActive() && resource.data.uid == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'readAt']);

@@ -2,11 +2,12 @@
 import { db, createLoginForStaff, loginEmailFor, normalizeEmployeeId, doc, setDoc, updateDoc, serverTimestamp } from '../firebase.js';
 // A person is identified by email, or by Employee ID when they have no email.
 const refKey = v => { v = String(v ?? '').trim(); return !v ? '' : v.includes('@') ? v.toLowerCase() : 'id:' + normalizeEmployeeId(v); };
-import { STAFF_TYPES, state, can, isAdmin, roleName, roleCan, rolesMap } from '../state.js';
+import { STAFF_TYPES, state, can, isAdmin, roleName, roleCan, rolesMap, school } from '../state.js';
 import { $, esc, toast, openModal, errMsg } from '../ui.js';
 import { POSITIONS, NATIONALITIES } from '../defaults.js';
 import { ensureDepartments } from './departments.js';
 import { ensureBranches } from './branches.js';
+import { startProbation, addMonths } from './probation.js';
 
 let xlsxPromise;
 export function loadXLSX() {
@@ -35,7 +36,9 @@ const COLS = [
   { key: 'evaluatorEmail', head: 'Evaluator email or Employee ID', width: 30 },
   { key: 'startDate', head: 'Start date (YYYY-MM-DD)', width: 22 },
   { key: 'phone', head: 'Phone', width: 16 },
-  { key: 'active', head: 'Active (Yes/No)', width: 14 }
+  { key: 'active', head: 'Active (Yes/No)', width: 14 },
+  { key: 'employmentStatus', head: 'Employment status', width: 16 },
+  { key: 'probationEnd', head: 'Probation end (YYYY-MM-DD)', width: 22 }
 ];
 
 const norm = s => String(s ?? '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -107,6 +110,8 @@ export async function downloadTemplate(depts = [], branches = []) {
     ['Start date', 'No', 'YYYY-MM-DD (e.g. 2024-05-16), DD/MM/YYYY, or an Excel date. Thai years (e.g. 2567) are converted.'],
     ['Phone', 'No', ''],
     ['Active', 'No', 'Yes | No   (default: Yes)'],
+    ['Employment status', 'No', 'Full-time | Probation   (default: Full-time). For Probation a probation record is started.'],
+    ['Probation end', 'No', 'End of probation (YYYY-MM-DD). Default: start date + the probation length in School Settings.'],
     [''],
     ['Delete the two example rows before importing.']
   ];
@@ -130,7 +135,7 @@ export async function exportStaff(users) {
   const byId = Object.fromEntries(users.map(u => [u.id, u]));
   const rows = [COLS.map(c => c.head), ...users.map(u => [
     u.name, u.email, '', u.employeeId, u.nationality || '', u.position, u.department, u.branch || '', STAFF_TYPES[u.staffType] || '', roleName(u.role) || '',
-    byId[u.evaluatorUid]?.email || byId[u.evaluatorUid]?.employeeId || '', u.startDate || '', u.phone || '', u.active ? 'Yes' : 'No'
+    byId[u.evaluatorUid]?.email || byId[u.evaluatorUid]?.employeeId || '', u.startDate || '', u.phone || '', u.active ? 'Yes' : 'No', u.employmentStatus === 'probation' ? 'Probation' : 'Full-time', u.probationEnd || ''
   ])];
   const ws = XLSX.utils.aoa_to_sheet(rows);
   autoWidth(ws, COLS.map(c => c.width));
@@ -178,6 +183,8 @@ async function parseFile(file, users, depts, branches = []) {
     const act = norm(o.active);
     row.active = !['no', 'n', 'false', '0', 'inactive'].includes(act);
     row.startDate = toISODate(o.startDate);
+    row.probation = /^prob/i.test(String(o.employmentStatus ?? '').trim());
+    row.probationEnd = toISODate(o.probationEnd);
 
     if (!row.name) row.errors.push('Full name is missing');
     const idKey = row.employeeId ? 'id:' + normalizeEmployeeId(row.employeeId) : '';
@@ -199,6 +206,7 @@ async function parseFile(file, users, depts, branches = []) {
     } else if (row.role === 'admin' && current !== 'admin' && !isAdmin()) row.errors.push('Only an HR Admin can give the HR Admin role');
     if (current === 'admin' && !isAdmin()) row.errors.push('Only an HR Admin can change an HR Admin');
     if (row.startDate === null) row.errors.push(`Start date "${o.startDate}" not understood`);
+    if (row.probationEnd === null) row.errors.push(`Probation end "${o.probationEnd}" not understood`);
     if (row.branch) { const kb = branches.find(b => b.name.toLowerCase() === row.branch.toLowerCase()); if (kb) row.branch = kb.name; }
     if (row.department) {
       const key = row.department.toLowerCase();
@@ -327,6 +335,11 @@ async function runImport(rows, users, depts, form, branches = []) {
         await setDoc(doc(db, 'users', uid), { ...data, email: r.email, loginEmail, loginId: r.loginId || '', evaluatorUid: '', createdAt: serverTimestamp() });
         if (r.email) uidByEmail[r.email] = uid;
         if (r.employeeId) uidByEmail['id:' + normalizeEmployeeId(r.employeeId)] = uid;
+        if (r.probation) {
+          const end = r.probationEnd || addMonths(r.startDate || new Date().toISOString().slice(0, 10), school().probationMonths);
+          await updateDoc(doc(db, 'users', uid), { employmentStatus: 'probation', probationEnd: end });
+          await startProbation(uid, { ...data, email: r.email }, { startDate: r.startDate || new Date().toISOString().slice(0, 10), endDate: end });
+        }
         results.push({ r, ok: true, msg: 'Created', password: r.password });
       }
     } catch (e) {

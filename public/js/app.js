@@ -16,6 +16,7 @@ const routes = {
   evaluations: () => import('./views/evaluations.js'),
   evaluation: () => import('./views/evaluation-form.js'),
   monthly: () => import('./views/monthly.js'),
+  probation: () => import('./views/probation.js'),
   setup: () => import('./views/setup.js'),
   departments: () => import('./views/departments.js'),
   branches: () => import('./views/branches.js'),
@@ -30,6 +31,7 @@ function navItems() {
     ['dashboard', '📊', 'Dashboard'],
     ['evaluations', '📝', 'KPI & Evaluations'],
     ['monthly', '🗓️', 'Monthly KPI'],
+    ...(can('manageProbation') || can('manageDeptEvaluations') || can('reviewAssigned') || state.profile?.employmentStatus === 'probation' ? [['probation', '🌱', 'Probation']] : []),
     ['documents', '📁', 'HR Documents'],
   ];
   if (can('viewStaff')) items.push(['staff', '👥', 'Staff']);

@@ -69,6 +69,7 @@ export async function render(el) {
         mine?.scores?.total != null && ['evaluated', 'acknowledged'].includes(mine.status) ? `Score ${mine.scores.total} · Grade ${mine.scores.grade}` : '',
         mine ? `#/evaluation/${encodeURIComponent(mine.id)}` : '#/evaluations')}
       ${toReview.length ? stat('Waiting for my review', pending.length, `${toReview.length} staff assigned to me`, '#/evaluations') : ''}
+      ${p.employmentStatus === 'probation' ? stat('On probation until', fmtDate(p.probationEnd), '', '#/probation') : ''}
       ${cycle?.selfDeadline ? stat('Self-assessment deadline', fmtDate(cycle.selfDeadline)) : ''}
       ${cycle?.reviewDeadline ? stat('Review deadline', fmtDate(cycle.reviewDeadline)) : ''}
     </div>

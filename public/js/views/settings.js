@@ -83,6 +83,7 @@ export async function render(el) {
         </div>
         <label>Website<input name="website" value="${esc(s.website)}"></label>
         <label>Main colour<input name="color" type="color" value="${esc(s.color || '#1f5fbf')}" class="w-color"></label>
+        <label>Default probation length (months)<input name="probationMonths" type="number" min="1" max="24" value="${esc(s.probationMonths)}" class="w-num"></label>
       </div>
       <div class="stack">
         <div class="card stack">
@@ -115,7 +116,7 @@ export async function render(el) {
     return {
       name: f.get('name').trim(), subtitle: f.get('subtitle').trim(), address: f.get('address').trim(), phone: f.get('phone').trim(),
       email: f.get('email').trim(), website: f.get('website').trim(), color: f.get('color'), logo,
-      reportHeader: f.get('reportHeader').trim(), reportFooter: f.get('reportFooter').trim(),
+      reportHeader: f.get('reportHeader').trim(), reportFooter: f.get('reportFooter').trim(), probationMonths: Number(f.get('probationMonths')) || 3,
       signatures: f.get('signatures').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 4)
     };
   };

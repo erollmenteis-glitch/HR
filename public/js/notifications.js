@@ -65,6 +65,7 @@ export async function computeAlerts() {
   }
   const mWaiting = monthReview.filter(m => m.status === 'submitted' && m.year === year);
   if (mWaiting.length) alerts.push({ level: 'soon', text: `${mWaiting.length} monthly KPI report(s) are waiting for your approval.`, link: '#/monthly' });
+  try { const { probationAlerts } = await import('./views/probation.js'); alerts.push(...await probationAlerts()); } catch (e) { console.warn(e); }
   return alerts;
 }
 
