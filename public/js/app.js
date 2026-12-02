@@ -26,7 +26,8 @@ const routes = {
   profile: () => import('./views/profile.js'),
   announcements: () => import('./views/announcements.js'),
   requests: () => import('./views/requests.js'),
-  history: () => import('./views/history.js')
+  history: () => import('./views/history.js'),
+  finance: () => import('./views/finance.js')
 };
 
 function navItems() {
@@ -46,6 +47,7 @@ function navItems() {
   if (can('evaluationSetup')) items.push(['setup', '⚙️', 'Evaluation Setup']);
   if (can('viewReports')) items.push(['reports', '📈', 'Reports']);
   if (can('viewStaff')) items.push(['history', '🕘', 'Staff history']);
+  if (can('viewSalary') || can('manageSalary')) items.push(['finance', '💵', 'Finance']);
   if (can('manageSettings')) items.push(['settings', '🎨', 'School Settings']);
   items.push(['profile', '👤', 'My Profile']);
   return items;
@@ -65,7 +67,7 @@ async function loadRoles() {
   const snap = await getDocs(collection(db, 'roles'));
   state.roles = Object.fromEntries(snap.docs.map(d => [d.id, d.data()]));
   if (!can('manageRoles')) return;
-  for (const id of ['head', 'evaluator', 'staff']) {
+  for (const id of ['head', 'evaluator', 'finance', 'staff']) {
     if (state.roles[id]) continue;
     const { name, description, permissions } = BUILTIN_ROLES[id];
     const data = { name, description, permissions, builtin: true, updatedAt: serverTimestamp() };

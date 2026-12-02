@@ -37,7 +37,7 @@ export async function collectHistory(uid) {
     me || can('manageProbation') ? q('probations') : null,
     me || can('manageEvaluations') || can('viewReports') ? q('evaluations') : null,
     me || can('manageEvaluations') || can('viewReports') ? q('monthlyKpis') : null,
-    me || can('manageSalary') ? q('careerChanges') : null,
+    me || can('manageSalary') || can('viewSalary') ? q('careerChanges') : null,
     me || can('manageRequests') ? q('requests') : null,
     me || can('viewAllDocuments') || can('manageDocuments') ? q('documents', 'ownerUid') : null,
     can('manageStaff') ? q('suspensions') : null
@@ -162,7 +162,7 @@ async function renderMovements(el) {
   const from = pref.from || `${y}-01-01`, to = pref.to || `${y}-12-31`;
   const { loadUsers } = await import('./staff.js');
   const [users, career, probs, susp] = await Promise.all([loadUsers(),
-    can('manageSalary') ? settled(getDocs(collection(db, 'careerChanges')).then(rows)) : null,
+    can('manageSalary') || can('viewSalary') ? settled(getDocs(collection(db, 'careerChanges')).then(rows)) : null,
     can('manageProbation') ? settled(getDocs(collection(db, 'probations')).then(rows)) : null,
     can('manageStaff') ? settled(getDocs(collection(db, 'suspensions')).then(rows)) : null]);
   const byId = Object.fromEntries(users.map(u => [u.id, u]));

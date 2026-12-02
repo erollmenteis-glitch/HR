@@ -47,6 +47,7 @@ export const PERMISSIONS = [
   { key: 'manageDocuments', group: 'Documents', label: 'Upload / delete documents for anyone', needs: ['viewAllDocuments', 'viewStaff'] },
   { key: 'manageRequests', group: 'Staff', label: 'Requests: issue recommendation letters, employment and salary certificates', needs: ['viewStaff'] },
   { key: 'manageSalary', group: 'Staff', label: 'Promotions and salary: change positions, see and update salaries', needs: ['viewStaff'] },
+  { key: 'viewSalary', group: 'Staff', label: 'Finance: see salaries, promotions and salary certificate requests (read only)', needs: ['viewStaff'] },
   { key: 'manageProbation', group: 'Staff', label: 'Probation: start probation and approve pass / extend / not pass', needs: ['viewStaff'] },
   { key: 'manageAnnouncements', group: 'School', label: 'Post, edit and delete announcements' },
   { key: 'manageSettings', group: 'School', label: 'School settings: name, logo, report layout, branches' }
@@ -60,6 +61,8 @@ export const BUILTIN_ROLES = {
     permissions: { viewStaff: true, reviewAssigned: true, manageDeptEvaluations: true } },
   evaluator: { name: 'Evaluator', description: 'Principal or head of department. Reviews the staff assigned to them.', builtin: true,
     permissions: { viewStaff: true, reviewAssigned: true } },
+  finance: { name: 'Finance', description: 'Finance office. Sees salaries, promotions and salary certificate requests (read only).', builtin: true,
+    permissions: { viewStaff: true, viewSalary: true } },
   staff: { name: 'Staff', description: 'Teachers and other employees. Own profile, documents and evaluation.', builtin: true, permissions: {} }
 };
 
@@ -73,7 +76,7 @@ export const isAdmin = () => state.profile?.role === 'admin';
 export function rolesMap() {
   const ids = Object.keys(state.roles).filter(id => !BUILTIN_ROLES[id])
     .sort((a, b) => roleName(a).localeCompare(roleName(b)));
-  return Object.fromEntries(['admin', 'head', 'evaluator', 'staff', ...ids].map(id => [id, roleName(id)]));
+  return Object.fromEntries(['admin', 'head', 'evaluator', 'finance', 'staff', ...ids].map(id => [id, roleName(id)]));
 }
 
 // ---- Academic-year months ------------------------------------------------------------

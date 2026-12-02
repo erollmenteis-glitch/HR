@@ -369,3 +369,10 @@ body.no-scroll { overflow: hidden; }
 .mv-promotion, .mv-salary { background: var(--blue-l); color: var(--blue); }
 @media (max-width: 640px) { .timeline li { grid-template-columns: 1fr; } }
 @media print { .timeline li[hidden] { display: grid !important; } }
+
+/* Finance */
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.tab { padding: 8px 14px; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--text); text-decoration: none; display: inline-flex; gap: 6px; align-items: center; }
+.tab.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+.tab.on .badge { background: #fff; }
+.row-new td { background: #f1f6ff; }

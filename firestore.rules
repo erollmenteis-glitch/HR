@@ -52,7 +52,7 @@ service cloud.firestore {
     match /roles/{id} {
       allow read: if isActive();
       allow create, update: if can('manageRoles') && id != 'admin';
-      allow delete: if can('manageRoles') && !(id in ['admin', 'head', 'evaluator', 'staff']);
+      allow delete: if can('manageRoles') && !(id in ['admin', 'head', 'evaluator', 'finance', 'staff']);
     }
 
     // Staff profiles
@@ -81,7 +81,7 @@ service cloud.firestore {
         || (can('manageSettings') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['branch', 'updatedAt']))
         || (can('manageDepartments') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['department', 'updatedAt']))
         || (isActive() && request.auth.uid == uid
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phone', 'updatedAt', 'termsAcceptedVersion', 'termsAcceptedAt', 'orientationViewed', 'lang', 'annSeenAt']));
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phone', 'updatedAt', 'termsAcceptedVersion', 'termsAcceptedAt', 'orientationViewed', 'lang', 'annSeenAt', 'finSeenAt']));
       allow delete: if can('manageStaff') && notAdminTarget();
     }
 
@@ -111,7 +111,7 @@ service cloud.firestore {
     // Letter requests: recommendation letter, employment / salary certificate.
     match /requests/{id} {
       function rq() { return resource.data; }
-      allow read: if isActive() && (rq().uid == request.auth.uid || can('manageRequests'));
+      allow read: if isActive() && (rq().uid == request.auth.uid || can('manageRequests') || (can('viewSalary') && rq().type == 'salary'));
       allow create: if isActive() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'pending'
         && request.resource.data.type in ['recommendation', 'employment', 'salary']
         && request.resource.data.keys().hasOnly(['uid', 'staffName', 'employeeId', 'department', 'position', 'type', 'purpose',
@@ -135,12 +135,12 @@ service cloud.firestore {
 
     // Salary (private): only the staff member and people with manageSalary.
     match /compensation/{uid} {
-      allow read: if isActive() && (request.auth.uid == uid || can('manageSalary'));
+      allow read: if isActive() && (request.auth.uid == uid || can('manageSalary') || can('viewSalary'));
       allow write: if can('manageSalary') && request.auth.uid != uid;
     }
     // Promotions / salary changes history (private, same as above)
     match /careerChanges/{id} {
-      allow read: if isActive() && (resource.data.uid == request.auth.uid || can('manageSalary'));
+      allow read: if isActive() && (resource.data.uid == request.auth.uid || can('manageSalary') || can('viewSalary'));
       allow create: if can('manageSalary') && request.resource.data.uid != request.auth.uid;
       allow update, delete: if can('manageSalary') && resource.data.uid != request.auth.uid;
     }

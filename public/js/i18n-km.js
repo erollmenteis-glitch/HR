@@ -1077,3 +1077,18 @@ KM_PATTERNS.unshift(
   [/^Letter issued: (.+)$/, t => `បានចេញលិខិត៖ ${tr(t)}`],
   [/^Document added: (.+)$/, t => `បានបន្ថែមឯកសារ៖ ${t}`]
 );
+
+// ---- Finance
+Object.assign(KM, {
+  'Finance': 'ហិរញ្ញវត្ថុ', 'Promotions & salary changes': 'ការដំឡើងតួនាទី និងការផ្លាស់ប្តូរប្រាក់បៀវត្ស', 'Salary certificate requests': 'សំណើលិខិតបញ្ជាក់ប្រាក់បៀវត្ស',
+  'Current salaries': 'ប្រាក់បៀវត្សបច្ចុប្បន្ន', 'new': 'ថ្មី', 'Salaries, promotions and salary certificate requests': 'ប្រាក់បៀវត្ស ការដំឡើងតួនាទី និងសំណើលិខិតបញ្ជាក់ប្រាក់បៀវត្ស',
+  'Read only – changes are made by HR': 'សម្រាប់មើលប៉ុណ្ណោះ – ការកែប្រែធ្វើដោយធនធានមនុស្ស', 'Staff with a recorded salary': 'បុគ្គលិកដែលមានកត់ត្រាប្រាក់បៀវត្ស',
+  'Monthly salary': 'ប្រាក់បៀវត្សប្រចាំខែ', 'Since': 'ចាប់ពី', 'Salary': 'ប្រាក់បៀវត្ស', 'No salary certificate requests yet': 'មិនទាន់មានសំណើលិខិតបញ្ជាក់ប្រាក់បៀវត្ស',
+  'No promotions or salary changes recorded yet': 'មិនទាន់មានការដំឡើងតួនាទី ឬការផ្លាស់ប្តូរប្រាក់បៀវត្ស', 'You do not have access to Finance': 'អ្នកមិនមានសិទ្ធិចូលផ្នែកហិរញ្ញវត្ថុទេ',
+  'Finance office. Sees salaries, promotions and salary certificate requests (read only).': 'ការិយាល័យហិរញ្ញវត្ថុ។ មើលប្រាក់បៀវត្ស ការដំឡើងតួនាទី និងសំណើលិខិតបញ្ជាក់ប្រាក់បៀវត្ស (មើលប៉ុណ្ណោះ)។',
+  'Finance: see salaries, promotions and salary certificate requests (read only)': 'ហិរញ្ញវត្ថុ៖ មើលប្រាក់បៀវត្ស ការដំឡើងតួនាទី និងសំណើលិខិតបញ្ជាក់ប្រាក់បៀវត្ស (មើលប៉ុណ្ណោះ)'
+});
+KM_PATTERNS.unshift(
+  [/^Monthly total \((\w+)\)$/, c => `សរុបប្រចាំខែ (${c})`],
+  [/^(\d+) new salary \/ promotion update\(s\) for Finance\.?$/, n => `មានព័ត៌មានថ្មីអំពីប្រាក់បៀវត្ស / ការដំឡើងតួនាទី ${N(n)} សម្រាប់ហិរញ្ញវត្ថុ`]
+);
