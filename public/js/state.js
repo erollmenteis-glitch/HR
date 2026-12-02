@@ -46,6 +46,7 @@ export const PERMISSIONS = [
   { key: 'viewAllDocuments', group: 'Documents', label: 'View all staff documents' },
   { key: 'manageDocuments', group: 'Documents', label: 'Upload / delete documents for anyone', needs: ['viewAllDocuments', 'viewStaff'] },
   { key: 'manageRequests', group: 'Staff', label: 'Requests: issue recommendation letters, employment and salary certificates', needs: ['viewStaff'] },
+  { key: 'manageSalary', group: 'Staff', label: 'Promotions and salary: change positions, see and update salaries', needs: ['viewStaff'] },
   { key: 'manageProbation', group: 'Staff', label: 'Probation: start probation and approve pass / extend / not pass', needs: ['viewStaff'] },
   { key: 'manageAnnouncements', group: 'School', label: 'Post, edit and delete announcements' },
   { key: 'manageSettings', group: 'School', label: 'School settings: name, logo, report layout, branches' }

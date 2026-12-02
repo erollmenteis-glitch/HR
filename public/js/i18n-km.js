@@ -1030,3 +1030,28 @@ KM_PATTERNS.unshift(
   [/^Your account is suspended until (.+)\. Please contact HR\.?$/, d => `គណនីរបស់អ្នកត្រូវបានព្យួររហូតដល់ ${d}។ សូមទាក់ទងធនធានមនុស្ស`],
   [/^Your account is suspended\. Please contact HR\.?$/, () => 'គណនីរបស់អ្នកត្រូវបានព្យួរ។ សូមទាក់ទងធនធានមនុស្ស']
 );
+
+// ---- Promotions & salary
+Object.assign(KM, {
+  'Career': 'អាជីព', 'Promotion / salary': 'ដំឡើងតួនាទី / ប្រាក់បៀវត្ស', 'Career & salary': 'អាជីព និងប្រាក់បៀវត្ស', 'Current salary': 'ប្រាក់បៀវត្សបច្ចុប្បន្ន',
+  'Not recorded': 'មិនទាន់កត់ត្រា', 'Last evaluation': 'ការវាយតម្លៃចុងក្រោយ', 'History': 'ប្រវត្តិ', 'New change': 'ការផ្លាស់ប្តូរថ្មី', 'Effective date': 'កាលបរិច្ឆេទចូលជាធរមាន',
+  'Effective': 'ចូលជាធរមាន', 'Change': 'ការផ្លាស់ប្តូរ', 'New position': 'តួនាទីថ្មី', '(empty = no change)': '(ទទេ = មិនផ្លាស់ប្តូរ)', '— no change —': '— មិនផ្លាស់ប្តូរ —',
+  'New monthly salary': 'ប្រាក់បៀវត្សប្រចាំខែថ្មី', '(auto)': '(ស្វ័យប្រវត្តិ)',
+  'Issue a letter (promotion / salary adjustment) with a reference number': 'ចេញលិខិត (ដំឡើងតួនាទី / កែសម្រួលប្រាក់បៀវត្ស) ដែលមានលេខលិខិត',
+  'Notify the staff member in the HR system': 'ជូនដំណឹងបុគ្គលិកក្នុងប្រព័ន្ធ', 'Announce the new position in the Telegram group (the salary is never sent)': 'ប្រកាសតួនាទីថ្មីក្នុងក្រុម Telegram (មិនផ្ញើប្រាក់បៀវត្សទេ)',
+  'Save change': 'រក្សាទុកការផ្លាស់ប្តូរ', 'Enter a new position, department or salary': 'សូមបញ្ចូលតួនាទី ផ្នែក ឬប្រាក់បៀវត្សថ្មី', 'The salary is not a valid number': 'ប្រាក់បៀវត្សមិនមែនជាលេខត្រឹមត្រូវ',
+  'Salary updated': 'បានធ្វើបច្ចុប្បន្នភាពប្រាក់បៀវត្ស', 'No changes recorded yet': 'មិនទាន់មានការផ្លាស់ប្តូរ', 'Only you and HR can see this': 'មានតែអ្នក និងធនធានមនុស្សអាចមើលឃើញ',
+  'Promotion': 'ដំឡើងតួនាទី', 'Annual salary increase': 'ដំឡើងប្រាក់បៀវត្សប្រចាំឆ្នាំ', 'Performance-based increase': 'ដំឡើងតាមលទ្ធផលការងារ',
+  'Transfer / change of duties': 'ផ្ទេរ / ប្តូរភារកិច្ច', 'Salary adjustment': 'កែសម្រួលប្រាក់បៀវត្ស', 'Starting salary': 'ប្រាក់បៀវត្សចាប់ផ្តើម',
+  'Promotion letter': 'លិខិតដំឡើងតួនាទី', 'Salary adjustment letter': 'លិខិតកែសម្រួលប្រាក់បៀវត្ស',
+  'Congratulations on your promotion 🎉': 'សូមអបអរសាទរចំពោះការដំឡើងតួនាទី 🎉', 'Your salary has been updated': 'ប្រាក់បៀវត្សរបស់អ្នកត្រូវបានធ្វើបច្ចុប្បន្នភាព',
+  'Filled in from the salary recorded on': 'បំពេញពីប្រាក់បៀវត្សដែលបានកត់ត្រានៅ',
+  'Promotions and salary: change positions, see and update salaries': 'ដំឡើងតួនាទី និងប្រាក់បៀវត្ស៖ ប្តូរតួនាទី មើល និងកែប្រាក់បៀវត្ស',
+  'Promotions (when HR ticks "announce" – the salary is never sent)': 'ការដំឡើងតួនាទី (ពេលធនធានមនុស្សធីក "ប្រកាស" – មិនផ្ញើប្រាក់បៀវត្សទេ)'
+});
+KM_PATTERNS.unshift(
+  [/^Career & salary – (.+)$/, n => `អាជីព និងប្រាក់បៀវត្ស – ${n}`],
+  [/^(.+) is now (?!full-time staff)(.+)\.$/, (n, p) => `${n} ឥឡូវជា ${p}`],
+  [/^You are now (.+), effective (.+)\.$/, (p, d) => `អ្នកឥឡូវជា ${p} ចាប់ពី ${d}`],
+  [/^Your new salary is effective (.+)\. See My Profile\.$/, d => `ប្រាក់បៀវត្សថ្មីរបស់អ្នកចូលជាធរមានចាប់ពី ${d}។ សូមមើលប្រវត្តិរូបរបស់ខ្ញុំ`]
+);

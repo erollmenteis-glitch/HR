@@ -70,7 +70,7 @@ export async function render(el) {
                 : u.employmentStatus === 'probation_failed' ? '<div><span class="badge b-red">Not passed</span></div>'
                 : u.employmentStatus === 'suspended' ? `<div><span class="badge b-red">Suspended</span> <span class="muted small">${u.suspension?.until ? `<span>until</span> ${fmtDate(u.suspension.until)}` : '<span>until further notice</span>'}</span></div>`
                 : u.employmentStatus === 'resigned' ? `<div><span class="badge b-red">Resigned</span> <span class="muted small"><span>last day</span> ${fmtDate(u.lastWorkingDay)}</span></div>` : ''}</td>
-            ${admin ? `<td class="nowrap">${u.role === 'admin' && !isAdmin() ? '' : `<button class="btn btn-sm" data-edit="${u.id}">Edit</button>${u.employmentStatus === 'resigned' || u.id === state.profile.id ? '' : `<button class="btn btn-sm btn-ghost" data-resign="${u.id}">Resign</button>`}
+            ${admin ? `<td class="nowrap">${u.role === 'admin' && !isAdmin() ? '' : `<button class="btn btn-sm" data-edit="${u.id}">Edit</button>${can('manageSalary') && u.id !== state.profile.id ? `<button class="btn btn-sm" data-career="${u.id}" title="Promotion / salary">💼 Career</button>` : ''}${u.employmentStatus === 'resigned' || u.id === state.profile.id ? '' : `<button class="btn btn-sm btn-ghost" data-resign="${u.id}">Resign</button>`}
               ${u.id === state.profile.id || u.employmentStatus === 'resigned' ? '' : u.employmentStatus === 'suspended'
                 ? `<button class="btn btn-sm btn-ghost" data-lift="${u.id}">Lift suspension</button>` : `<button class="btn btn-sm btn-danger-ghost" data-suspend="${u.id}">Suspend</button>`}`}
               ${u.email ? `<button class="btn btn-sm btn-ghost" data-reset="${esc(u.email)}" title="Send password reset email">Reset pw</button>` : ''}</td>` : ''}
@@ -94,6 +94,10 @@ export async function render(el) {
   $('#xl-tpl').onclick = () => downloadTemplate(depts, branches).catch(e => toast(e.message, 'err'));
   $('#xl-import').onclick = () => importDialog(users, depts, () => render(el), branches);
   $('#xl-export').onclick = () => exportStaff(users).catch(e => toast(e.message, 'err'));
+  $$('[data-career]', el).forEach(b => b.onclick = async () => {
+    const { careerDialog } = await import('./career.js');
+    careerDialog(users.find(u => u.id === b.dataset.career), depts, () => render(el));
+  });
   $$('[data-suspend]', el).forEach(b => b.onclick = () => suspendDialog(users.find(u => u.id === b.dataset.suspend), () => render(el)));
   $$('[data-lift]', el).forEach(b => b.onclick = () => liftDialog(users.find(u => u.id === b.dataset.lift), () => render(el)));
   $$('[data-resign]', el).forEach(b => b.onclick = () => resignDialog(users.find(u => u.id === b.dataset.resign), () => render(el)));

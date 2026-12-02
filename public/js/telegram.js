@@ -13,7 +13,8 @@ export const TG_EVENTS = {
   probation: 'Probation (started, review sent to HR, HR decision)',
   evaluation: 'Evaluation (forms generated, self-assessment, completed, acknowledged)',
   announcement: 'Announcements (when HR ticks "post to Telegram")',
-  request: 'Letter requests (new request, letter issued – the salary is never sent)'
+  request: 'Letter requests (new request, letter issued – the salary is never sent)',
+  promotion: 'Promotions (when HR ticks "announce" – the salary is never sent)'
 };
 const SENDER_PERMS = ['manageSettings', 'manageStaff', 'manageProbation', 'manageEvaluations', 'manageDeptEvaluations', 'reviewAssigned'];
 export const canSendTg = () => SENDER_PERMS.some(p => can(p));
@@ -90,6 +91,10 @@ const T = {
     return { en: [`📢 <b>${h(x.title || x.titleKm)}</b>`, h(cut(x.body || x.bodyKm)), x.audience ? `For: <b>${h(x.audience)}</b>` : ''],
       km: [`📢 <b>${h(x.titleKm || x.title)}</b>`, h(cut(x.bodyKm || x.body)), x.audience ? `សម្រាប់: <b>${h(x.audience)}</b>` : ''] };
   },
+  promotion: x => ({
+    en: ['🎉 <b>Congratulations!</b>', `<b>${h(x.name)}</b> has been promoted${x.from ? ` from ${h(x.from)}` : ''} to <b>${h(x.to)}</b>${x.department ? ` (${h(x.department)})` : ''}.`, line('Effective', d(x.date))],
+    km: ['🎉 <b>សូមអបអរសាទរ!</b>', `<b>${h(x.name)}</b> ត្រូវបានដំឡើងតួនាទី${x.from ? `ពី ${h(x.from)}` : ''} ទៅជា <b>${h(x.to)}</b>${x.department ? ` (${h(x.department)})` : ''}។`, line('ចាប់ពី', d(x.date))]
+  }),
   requestNew: x => ({
     en: ['📄 <b>New letter request</b>', line('Name', x.name), line('Letter', x.letter), line('Purpose', x.purpose)],
     km: ['📄 <b>សំណើលិខិតថ្មី</b>', line('ឈ្មោះ', x.name), line('លិខិត', x.letter), line('គោលបំណង', x.purpose)]

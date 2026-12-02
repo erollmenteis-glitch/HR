@@ -132,7 +132,9 @@ async function renderOne(el, id) {
   const canIssue = hr && r.status === 'pending' && !mine;
   const T = REQ_TYPES[r.type] || { label: r.type };
   let u = {};
+  let pay = null;
   if (canIssue) { try { u = (await getDoc(doc(db, 'users', r.uid))).data() || {}; } catch { /* ignore */ } }
+  if (canIssue && r.type === 'salary' && can('manageSalary')) { try { pay = (await getDoc(doc(db, 'compensation', r.uid))).data() || null; } catch { /* ignore */ } }
   const langs = r.lang === 'both' ? ['en', 'km'] : [r.lang || 'en'];
   el.innerHTML = `
     <div class="page-head no-print"><a href="#/requests" class="link">← Back to requests</a>
@@ -152,14 +154,15 @@ async function renderOne(el, id) {
     </div>
     ${canIssue ? `<form class="card stack" id="issue-form">
       <h2>Prepare the letter</h2>
-      ${r.type === 'salary' ? `<div class="row"><label>Gross monthly salary<input name="salary" type="number" min="0" step="0.01" required></label>
-        <label>Currency<select name="currency"><option>USD</option><option>KHR</option></select></label></div>
+      ${r.type === 'salary' ? `<div class="row"><label>Gross monthly salary<input name="salary" type="number" min="0" step="0.01" required value="${esc(pay?.salary ?? '')}"></label>
+        <label>Currency<select name="currency"><option>USD</option><option ${pay?.currency === 'KHR' ? 'selected' : ''}>KHR</option></select></label></div>
+        ${pay ? `<p class="muted small"><span>Filled in from the salary recorded on</span> ${fmtDate(pay.effectiveDate)}.</p>` : ''}
         <p class="muted small">The salary is only written in this letter. It is not shown anywhere else or sent to Telegram.</p>` : ''}
       <div class="row"><label>Letter date<input type="date" name="issueDate" value="${new Date().toISOString().slice(0, 10)}" required></label>
         <label>Signed by (name)<input name="signerName" value="${esc(school().signerName || '')}" data-no-i18n></label>
         <label>Title<input name="signerTitle" value="${esc(school().signerTitle || 'School Director')}" data-no-i18n></label></div>
       ${langs.map(l => `<label>${l === 'km' ? 'Letter text (Khmer)' : 'Letter text (English)'}
-        <textarea name="body_${l}" rows="12" data-no-i18n class="${l === 'km' ? 'km-input' : ''}">${esc(draftLetter(r.type, l, u, r))}</textarea></label>`).join('')}
+        <textarea name="body_${l}" rows="12" data-no-i18n class="${l === 'km' ? 'km-input' : ''}">${esc(draftLetter(r.type, l, u, r, pay ? { salary: pay.salary, currency: pay.currency } : {}))}</textarea></label>`).join('')}
       <p class="muted small">The text is pre-filled from the staff profile – check and change anything before issuing.</p>
       <div class="btn-row"><button type="button" class="btn" id="preview">Preview</button><button type="button" class="btn btn-danger-ghost" id="reject">Reject</button>
         <button class="btn btn-primary">Issue letter</button></div>
@@ -215,7 +218,7 @@ async function renderOne(el, id) {
 
 // Printable letter on the school letterhead (one page per language).
 export function printLetter(r) {
-  const s = school(), L = r.letter || {}, T = REQ_TYPES[r.type] || { label: r.type, km: '' };
+  const s = school(), L = r.letter || {}, T = r.letterTitle || REQ_TYPES[r.type] || { label: r.type, km: '' };
   const w = window.open('', '_blank');
   if (!w) return toast('Please allow pop-ups to print the letter.', 'err');
   const page = (l, body) => `<section class="page">

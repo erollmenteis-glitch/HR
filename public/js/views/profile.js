@@ -7,6 +7,8 @@ export async function render(el) {
   const p = state.profile;
   const { profileTermsLine, showTerms } = await import('../terms.js');
   const termsLine = await profileTermsLine(p);
+  const career = await import('./career.js');
+  const careerHtml = await career.profileCareerCard(p.id);
   el.innerHTML = `
     <h1>My Profile</h1>
     <div class="grid-2">
@@ -28,6 +30,7 @@ export async function render(el) {
         ${termsLine}
       </dl><p class="muted small">To change other details, please contact HR.</p></div>
       <div class="stack">
+        ${careerHtml}
         <div class="card stack"><h2>Language</h2>
           <label>Language of the HR system<select id="my-lang" data-no-i18n>
             <option value="en" ${lang() === 'en' ? 'selected' : ''}>English</option><option value="km" ${lang() === 'km' ? 'selected' : ''}>ខ្មែរ (Khmer)</option></select></label>
@@ -41,6 +44,7 @@ export async function render(el) {
       </div>
     </div>`;
   $('#view-terms')?.addEventListener('click', showTerms);
+  if ($('#my-career')) career.bindLetters($('#my-career'), await career.loadCareer(p.id));
   $('#my-lang').onchange = e => setLang(e.target.value, l => updateDoc(doc(db, 'users', p.id), { lang: l }));
   $('#phone-form').onsubmit = async e => {
     e.preventDefault();

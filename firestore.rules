@@ -71,6 +71,9 @@ service cloud.firestore {
             && newRole() == 'admin' && request.resource.data.active == true);
       allow update: if (can('manageStaff') && notAdminTarget() && roleOk())
         || (can('manageRoles') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'updatedAt']) && roleOk())
+        // promotion: new position / department
+        || (can('manageSalary') && notAdminTarget() && request.auth.uid != uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['position', 'department', 'updatedAt']))
         // HR probation decision: full-time / not passed / new end date
         || (can('manageProbation') && notAdminTarget() && request.resource.data.diff(resource.data).affectedKeys()
               .hasOnly(['employmentStatus', 'confirmedDate', 'probationEnd', 'active', 'updatedAt']))
@@ -100,7 +103,7 @@ service cloud.firestore {
     match /telegramOutbox/{id} {
       allow create: if isActive() && request.resource.data.fromUid == request.auth.uid
         && request.resource.data.keys().hasOnly(['event', 'type', 'data', 'link', 'fromUid', 'createdAt'])
-        && request.resource.data.type in ['evalSelf', 'evalAck', 'evalCompleted', 'probationRequested', 'newStaff', 'newStaffBatch', 'resigned', 'probationStarted', 'probationDecision', 'evalGenerated', 'announcement', 'requestNew', 'requestIssued'];
+        && request.resource.data.type in ['evalSelf', 'evalAck', 'evalCompleted', 'probationRequested', 'newStaff', 'newStaffBatch', 'resigned', 'probationStarted', 'probationDecision', 'evalGenerated', 'announcement', 'requestNew', 'requestIssued', 'promotion'];
       allow read, delete: if tgSender();
       allow update: if tgSender() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claimedBy', 'claimedAt']);
     }
@@ -122,7 +125,19 @@ service cloud.firestore {
     }
     // Letter reference-number counters
     match /counters/{id} {
-      allow read, write: if can('manageRequests');
+      allow read, write: if can('manageRequests') || can('manageSalary');
+    }
+
+    // Salary (private): only the staff member and people with manageSalary.
+    match /compensation/{uid} {
+      allow read: if isActive() && (request.auth.uid == uid || can('manageSalary'));
+      allow write: if can('manageSalary') && request.auth.uid != uid;
+    }
+    // Promotions / salary changes history (private, same as above)
+    match /careerChanges/{id} {
+      allow read: if isActive() && (resource.data.uid == request.auth.uid || can('manageSalary'));
+      allow create: if can('manageSalary') && request.resource.data.uid != request.auth.uid;
+      allow update, delete: if can('manageSalary') && resource.data.uid != request.auth.uid;
     }
 
     // Announcements to staff (English / Khmer)
@@ -244,7 +259,7 @@ service cloud.firestore {
     // In-app notifications / reminders. HR and heads of department can send them.
     match /notifications/{id} {
       allow read: if isActive() && resource.data.uid == request.auth.uid;
-      allow create: if (can('manageEvaluations') || can('manageDeptEvaluations') || can('manageProbation') || can('manageRequests'))
+      allow create: if (can('manageEvaluations') || can('manageDeptEvaluations') || can('manageProbation') || can('manageRequests') || can('manageSalary'))
         && request.resource.data.fromUid == request.auth.uid && request.resource.data.read == false;
       allow update: if isActive() && resource.data.uid == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'readAt']);
