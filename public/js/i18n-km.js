@@ -1095,3 +1095,5 @@ KM_PATTERNS.unshift(
 
 // ---- Menu groups
 Object.assign(KM, { 'KPI & Evaluation': 'KPI និងការវាយតម្លៃ', 'Evaluations': 'ការវាយតម្លៃ', 'Staff list': 'បញ្ជីបុគ្គលិក', 'Settings': 'ការកំណត់' });
+
+Object.assign(KM, { 'no change': 'មិនផ្លាស់ប្តូរ', 'Welcome,': 'សូមស្វាគមន៍', 'Salaries, promotions and salary certificate requests.': 'ប្រាក់បៀវត្ស ការដំឡើងតួនាទី និងសំណើលិខិតបញ្ជាក់ប្រាក់បៀវត្ស។' });

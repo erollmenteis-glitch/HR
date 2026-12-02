@@ -86,7 +86,7 @@ export async function careerDialog(u, depts = [], done = () => {}) {
     <h3>History</h3><div id="car-hist">${historyTable(list)}</div>
     <h3>New change</h3>
     <div class="row">
-      <label>Reason<select name="reason">${CHANGE_REASONS.map(r => `<option>${esc(r)}</option>`).join('')}</select></label>
+      <label>Reason<select name="reason">${CHANGE_REASONS.map(r => `<option value="${esc(r)}">${esc(r)}</option>`).join('')}</select></label>
       <label>Effective date<input type="date" name="effectiveDate" value="${new Date().toISOString().slice(0, 10)}" required></label>
     </div>
     <div class="row">

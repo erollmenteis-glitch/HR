@@ -59,6 +59,8 @@ function translateNode(node) {
     if (!p || SKIP.has(p.tagName) || p.closest('[data-no-i18n]')) return;
     const v = node.nodeValue;
     if (!/[A-Za-z]/.test(v)) return;
+    // an <option> without value="" submits its text – keep the original (English) value before translating the label
+    if (p.tagName === 'OPTION' && !p.hasAttribute('value')) p.setAttribute('value', p.textContent);
     const out = t(v.trim());
     if (out !== v.trim()) node.nodeValue = v.replace(v.trim(), out);
     return;

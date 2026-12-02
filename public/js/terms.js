@@ -47,7 +47,7 @@ function renderGate(t, files, done) {
           <button class="btn btn-ghost btn-sm" id="t-out">Sign out</button></div></div>
         <h1>${esc(t.title || 'Terms and conditions')}</h1>
         <p class="muted">${again ? 'The terms and conditions have been updated. Please read and accept them again to continue.'
-          : `Welcome, <b data-no-i18n>${esc(state.profile.name)}</b>! Before you start, please read the staff orientation and accept the terms and conditions.`}</p>
+          : `<span>Welcome,</span> <b data-no-i18n>${esc(state.profile.name)}</b>! <span>Before you start, please read the staff orientation and accept the terms and conditions.</span>`}</p>
         ${files.length ? `<section><h2>📘 Staff orientation</h2>
           ${t.requireOpen !== false ? '<p class="muted small">Open each file to continue. ✓ shows the files you have opened.</p>' : ''}
           <ul class="orient-list">${files.map(f => `<li><button type="button" class="orient-item" data-f="${f.id}">

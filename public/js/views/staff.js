@@ -219,7 +219,7 @@ function resignDialog(u, done) {
       <label>Resignation date <small class="muted">(letter received)</small><input type="date" name="resignDate" value="${today}" required></label>
       <label>Last working day<input type="date" name="lastWorkingDay" required></label>
     </div>
-    <label>Reason<select name="resignReason" required><option value="">—</option>${RESIGN_REASONS.map(r => `<option>${esc(r)}</option>`).join('')}</select></label>
+    <label>Reason<select name="resignReason" required><option value="">—</option>${RESIGN_REASONS.map(r => `<option value="${esc(r)}">${esc(r)}</option>`).join('')}</select></label>
     <label>Note <small class="muted">(optional – notice period, handover, exit interview…)</small><textarea name="resignNote" rows="3"></textarea></label>
     <label class="check"><input type="checkbox" name="deactivate"> Switch off this person's login now</label>
     <p class="muted small">Resigned staff are hidden from the current staff list and are not given new evaluation forms. Their records and documents are kept.</p>`, {
@@ -247,7 +247,7 @@ function suspendDialog(u, done) {
     <p><b>${esc(u.name)}</b> <span class="muted">${esc([u.position, u.department].filter(Boolean).join(' · '))}</span></p>
     <div class="row"><label>From<input type="date" name="from" value="${todayIso()}" required></label>
       <label>Until <small class="muted">(empty = until further notice)</small><input type="date" name="until"></label></div>
-    <label>Reason<select name="reason" required><option value="">—</option>${SUSPEND_REASONS.map(r => `<option>${esc(r)}</option>`).join('')}</select></label>
+    <label>Reason<select name="reason" required><option value="">—</option>${SUSPEND_REASONS.map(r => `<option value="${esc(r)}">${esc(r)}</option>`).join('')}</select></label>
     <label>Details <small class="muted">(only HR can see this)</small><textarea name="note" rows="3"></textarea></label>
     <label class="check"><input type="checkbox" name="block" checked> Block this person's login during the suspension</label>
     <p class="muted small">The suspension is not lifted automatically – HR gets a reminder when the end date has passed.</p>`, {

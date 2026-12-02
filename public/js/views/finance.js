@@ -44,7 +44,7 @@ export async function render(el, tab = 'changes') {
   const { REQ_STATUS } = await import('./requests.js');
   el.innerHTML = `
     <div class="page-head"><h1>Finance</h1><div class="btn-row"><button class="btn" id="xl">⬇ Excel</button></div></div>
-    <p class="muted">Salaries, promotions and salary certificate requests. ${can('manageSalary') ? '' : 'Read only – changes are made by HR.'}</p>
+    <p class="muted"><span>Salaries, promotions and salary certificate requests.</span> ${can('manageSalary') ? '' : '<span>Read only – changes are made by HR.</span>'}</p>
     <div class="tabs">
       <a href="#/finance/changes" class="tab ${tab === 'changes' ? 'on' : ''}">💼 <span>Promotions &amp; salary changes</span>${nNew ? ` <span class="badge b-blue">${nNew} <span>new</span></span>` : ''}</a>
       <a href="#/finance/requests" class="tab ${tab === 'requests' ? 'on' : ''}">💵 <span>Salary certificate requests</span>${rNew ? ` <span class="badge b-blue">${rNew} <span>new</span></span>` : ''}</a>
