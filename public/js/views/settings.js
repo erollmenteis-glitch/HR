@@ -96,6 +96,9 @@ export async function render(el) {
           <h2>Printed forms & reports</h2>
           <label>Header note <small class="muted">(under the school name, e.g. licence no. or slogan)</small><input name="reportHeader" value="${esc(s.reportHeader)}"></label>
           <label>Footer <small class="muted">(e.g. "Confidential – HR use only")</small><input name="reportFooter" value="${esc(s.reportFooter)}"></label>
+          <div class="row"><label>Letters signed by (name)<input name="signerName" value="${esc(s.signerName)}"></label>
+            <label>Signer's title<input name="signerTitle" value="${esc(s.signerTitle)}" placeholder="School Director"></label></div>
+          <label>Letter reference prefix <small class="muted">(e.g. EIS/HR → EIS/HR/2026/0001)</small><input name="letterPrefix" value="${esc(s.letterPrefix)}"></label>
           <label>Signature lines on evaluation forms <small class="muted">(one per line, max 4)</small>
             <textarea name="signatures" rows="4">${esc(s.signatures.join('\n'))}</textarea></label>
         </div>
@@ -121,6 +124,7 @@ export async function render(el) {
       name: f.get('name').trim(), subtitle: f.get('subtitle').trim(), address: f.get('address').trim(), phone: f.get('phone').trim(),
       email: f.get('email').trim(), website: f.get('website').trim(), color: f.get('color'), logo,
       reportHeader: f.get('reportHeader').trim(), reportFooter: f.get('reportFooter').trim(), probationMonths: Number(f.get('probationMonths')) || 3,
+      signerName: f.get('signerName').trim(), signerTitle: f.get('signerTitle').trim(), letterPrefix: f.get('letterPrefix').trim() || 'EIS/HR',
       signatures: f.get('signatures').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 4)
     };
   };

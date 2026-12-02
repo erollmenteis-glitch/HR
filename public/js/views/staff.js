@@ -1,5 +1,5 @@
 // Staff directory. Admin can add/edit staff and create their logins; evaluators can view.
-import { db, auth, createLoginForStaff, loginEmailFor, normalizeEmployeeId, sendPasswordResetEmail, doc, getDocs, setDoc, updateDoc, collection, serverTimestamp } from '../firebase.js';
+import { db, auth, createLoginForStaff, loginEmailFor, normalizeEmployeeId, sendPasswordResetEmail, doc, getDocs, setDoc, updateDoc, collection, query, where, serverTimestamp } from '../firebase.js';
 import { state, STAFF_TYPES, can, isAdmin, roleName, roleCan, rolesMap, school } from '../state.js';
 import { $, $$, esc, toast, openModal, options, fmtDate, errMsg } from '../ui.js';
 import { downloadTemplate, importDialog, exportStaff } from './staff-import.js';
@@ -11,6 +11,18 @@ import { notifyTelegram } from '../telegram.js';
 
 export const RESIGN_REASONS = ['Personal reasons', 'Better job opportunity', 'Relocation / moving away', 'Further study', 'Health reasons', 'Family reasons', 'End of contract', 'Retirement', 'Other'];
 const FORMER = ['resigned', 'probation_failed'];
+export const SUSPEND_REASONS = ['Disciplinary investigation', 'Breach of school policy', 'Misconduct', 'Pending legal / police matter', 'Absence without leave', 'Other'];
+const todayIso = () => new Date().toISOString().slice(0, 10);
+
+// HR alerts: suspensions whose end date has passed (they are not lifted automatically).
+export async function suspensionAlerts() {
+  if (!can('manageStaff')) return [];
+  try {
+    const s = await getDocs(query(collection(db, 'users'), where('employmentStatus', '==', 'suspended')));
+    return s.docs.map(d => ({ id: d.id, ...d.data() })).filter(u => u.suspension?.until && u.suspension.until < todayIso())
+      .map(u => ({ level: 'urgent', text: `Suspension of ${u.name} ended on ${fmtDate(u.suspension.until)} – lift it in Staff.`, link: '#/staff' }));
+  } catch { return []; }
+}
 
 export async function loadUsers() {
   const s = await getDocs(collection(db, 'users'));
@@ -31,7 +43,7 @@ export async function render(el) {
           ${[...new Set(users.map(u => u.nationality).filter(Boolean))].sort().map(n => `<option>${esc(n)}</option>`).join('')}</select>
         <select id="dep"><option value="">All departments</option>${deptNames.map(n => `<option>${esc(n)}</option>`).join('')}</select>
         <select id="es"><option value="current">Current staff</option><option value="probation">On probation</option>
-          <option value="resigned">Resigned</option><option value="former">Former staff (resigned / not passed)</option><option value="">All staff</option></select>
+          <option value="suspended">Suspended</option><option value="resigned">Resigned</option><option value="former">Former staff (resigned / not passed)</option><option value="">All staff</option></select>
         ${branchNames.length ? `<select id="br"><option value="">All branches</option>${branchNames.map(n => `<option>${esc(n)}</option>`).join('')}</select>` : ''}
         ${admin ? `<button class="btn" id="xl-tpl" title="Download the Excel template">⬇ Excel template</button>
           <button class="btn" id="xl-import">⬆ Import Excel</button>
@@ -56,8 +68,11 @@ export async function render(el) {
             <td>${u.active ? '<span class="badge b-green">Active</span>' : '<span class="badge b-gray">Inactive</span>'}
               ${u.employmentStatus === 'probation' ? `<div><span class="badge b-amber">Probation</span> <span class="muted small">→ ${fmtDate(u.probationEnd)}</span></div>`
                 : u.employmentStatus === 'probation_failed' ? '<div><span class="badge b-red">Not passed</span></div>'
+                : u.employmentStatus === 'suspended' ? `<div><span class="badge b-red">Suspended</span> <span class="muted small">${u.suspension?.until ? `<span>until</span> ${fmtDate(u.suspension.until)}` : '<span>until further notice</span>'}</span></div>`
                 : u.employmentStatus === 'resigned' ? `<div><span class="badge b-red">Resigned</span> <span class="muted small"><span>last day</span> ${fmtDate(u.lastWorkingDay)}</span></div>` : ''}</td>
-            ${admin ? `<td class="nowrap">${u.role === 'admin' && !isAdmin() ? '' : `<button class="btn btn-sm" data-edit="${u.id}">Edit</button>${u.employmentStatus === 'resigned' || u.id === state.profile.id ? '' : `<button class="btn btn-sm btn-ghost" data-resign="${u.id}">Resign</button>`}`}
+            ${admin ? `<td class="nowrap">${u.role === 'admin' && !isAdmin() ? '' : `<button class="btn btn-sm" data-edit="${u.id}">Edit</button>${u.employmentStatus === 'resigned' || u.id === state.profile.id ? '' : `<button class="btn btn-sm btn-ghost" data-resign="${u.id}">Resign</button>`}
+              ${u.id === state.profile.id || u.employmentStatus === 'resigned' ? '' : u.employmentStatus === 'suspended'
+                ? `<button class="btn btn-sm btn-ghost" data-lift="${u.id}">Lift suspension</button>` : `<button class="btn btn-sm btn-danger-ghost" data-suspend="${u.id}">Suspend</button>`}`}
               ${u.email ? `<button class="btn btn-sm btn-ghost" data-reset="${esc(u.email)}" title="Send password reset email">Reset pw</button>` : ''}</td>` : ''}
           </tr>`).join('')}</tbody>
       </table>
@@ -79,6 +94,8 @@ export async function render(el) {
   $('#xl-tpl').onclick = () => downloadTemplate(depts, branches).catch(e => toast(e.message, 'err'));
   $('#xl-import').onclick = () => importDialog(users, depts, () => render(el), branches);
   $('#xl-export').onclick = () => exportStaff(users).catch(e => toast(e.message, 'err'));
+  $$('[data-suspend]', el).forEach(b => b.onclick = () => suspendDialog(users.find(u => u.id === b.dataset.suspend), () => render(el)));
+  $$('[data-lift]', el).forEach(b => b.onclick = () => liftDialog(users.find(u => u.id === b.dataset.lift), () => render(el)));
   $$('[data-resign]', el).forEach(b => b.onclick = () => resignDialog(users.find(u => u.id === b.dataset.resign), () => render(el)));
   $$('[data-edit]', el).forEach(b => b.onclick = () => editStaff(users.find(u => u.id === b.dataset.edit), users, depts, () => render(el), branchNames));
   $$('[data-reset]', el).forEach(b => b.onclick = async () => {
@@ -132,6 +149,7 @@ function editStaff(u, users, depts, done, branchNames = []) {
     </div>
     ${u?.employmentStatus === 'resigned' ? `<p class="note"><b>Resigned</b> – <span>last working day</span> <b>${fmtDate(u.lastWorkingDay)}</b>${u.resignReason ? ` (${esc(u.resignReason)})` : ''}</p>
       <label class="check"><input type="checkbox" name="reinstate"> Cancel the resignation (the person stays as full-time staff)</label>`
+    : u?.employmentStatus === 'suspended' ? `<p class="note err-note"><b>Suspended</b> <span>from</span> ${fmtDate(u.suspension?.from)}${u.suspension?.until ? ` <span>until</span> ${fmtDate(u.suspension.until)}` : ''} – <span data-no-i18n>${esc(u.suspension?.reason || '')}</span>. <span>Use "Lift suspension" in the staff list to end it.</span></p>`
     : u?.employmentStatus === 'probation' ? `<p class="note"><span>On probation until</span> <b>${fmtDate(u.probationEnd)}</b> – <a href="#/probation">Probation</a></p>`
       : `<div class="row">
       <label>Employment status<select name="employmentStatus">
@@ -217,4 +235,45 @@ function resignDialog(u, done) {
   const lw = m.form.querySelector('[name=lastWorkingDay]'), dz = m.form.querySelector('[name=deactivate]');
   const sync = () => { dz.checked = !!lw.value && lw.value <= today; };
   lw.onchange = sync;
+}
+
+// Suspend a staff member: dates, reason, note; optionally block their login for the suspension.
+function suspendDialog(u, done) {
+  openModal('Suspend staff member', `
+    <p><b>${esc(u.name)}</b> <span class="muted">${esc([u.position, u.department].filter(Boolean).join(' · '))}</span></p>
+    <div class="row"><label>From<input type="date" name="from" value="${todayIso()}" required></label>
+      <label>Until <small class="muted">(empty = until further notice)</small><input type="date" name="until"></label></div>
+    <label>Reason<select name="reason" required><option value="">—</option>${SUSPEND_REASONS.map(r => `<option>${esc(r)}</option>`).join('')}</select></label>
+    <label>Details <small class="muted">(only HR can see this)</small><textarea name="note" rows="3"></textarea></label>
+    <label class="check"><input type="checkbox" name="block" checked> Block this person's login during the suspension</label>
+    <p class="muted small">The suspension is not lifted automatically – HR gets a reminder when the end date has passed.</p>`, {
+    submitLabel: 'Suspend',
+    onSubmit: async f => {
+      const sp = { from: f.get('from'), until: f.get('until') || '', reason: f.get('reason'), note: f.get('note').trim(), blockLogin: f.get('block') === 'on',
+        by: state.profile.id, byName: state.profile.name, at: new Date().toISOString() };
+      if (sp.until && sp.until < sp.from) { toast('The end date cannot be before the start date.', 'err'); return false; }
+      try {
+        await updateDoc(doc(db, 'users', u.id), { employmentStatus: 'suspended', statusBeforeSuspend: u.employmentStatus || 'fulltime',
+          activeBeforeSuspend: u.active !== false, suspension: sp, ...(sp.blockLogin ? { active: false } : {}), updatedAt: serverTimestamp() });
+      } catch (e) { toast(errMsg(e), 'err'); return false; }
+      toast(`${u.name} is suspended.`); done();
+    }
+  });
+}
+function liftDialog(u, done) {
+  const sp = u.suspension || {};
+  openModal('Lift suspension', `
+    <p><b>${esc(u.name)}</b> – <span>suspended from</span> ${fmtDate(sp.from)}${sp.until ? ` <span>until</span> ${fmtDate(sp.until)}` : ''} (${esc(sp.reason || '')})</p>
+    <label>Outcome / note <small class="muted">(optional, kept in the history)</small><textarea name="outcome" rows="3"></textarea></label>
+    <label class="check"><input type="checkbox" name="restore" ${u.activeBeforeSuspend === false ? '' : 'checked'}> Allow this person to sign in again</label>`, {
+    submitLabel: 'Lift suspension',
+    onSubmit: async f => {
+      const history = [...(u.suspensionHistory || []), { ...sp, liftedAt: new Date().toISOString(), liftedBy: state.profile.name, outcome: f.get('outcome').trim() }];
+      try {
+        await updateDoc(doc(db, 'users', u.id), { employmentStatus: u.statusBeforeSuspend || 'fulltime', suspension: null, suspensionHistory: history,
+          ...(f.get('restore') === 'on' ? { active: true } : {}), updatedAt: serverTimestamp() });
+      } catch (e) { toast(errMsg(e), 'err'); return false; }
+      toast(`Suspension of ${u.name} lifted.`); done();
+    }
+  });
 }

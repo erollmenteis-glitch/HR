@@ -12,7 +12,8 @@ export const TG_EVENTS = {
   resigned: 'Staff resigned',
   probation: 'Probation (started, review sent to HR, HR decision)',
   evaluation: 'Evaluation (forms generated, self-assessment, completed, acknowledged)',
-  announcement: 'Announcements (when HR ticks "post to Telegram")'
+  announcement: 'Announcements (when HR ticks "post to Telegram")',
+  request: 'Letter requests (new request, letter issued – the salary is never sent)'
 };
 const SENDER_PERMS = ['manageSettings', 'manageStaff', 'manageProbation', 'manageEvaluations', 'manageDeptEvaluations', 'reviewAssigned'];
 export const canSendTg = () => SENDER_PERMS.some(p => can(p));
@@ -89,6 +90,14 @@ const T = {
     return { en: [`📢 <b>${h(x.title || x.titleKm)}</b>`, h(cut(x.body || x.bodyKm)), x.audience ? `For: <b>${h(x.audience)}</b>` : ''],
       km: [`📢 <b>${h(x.titleKm || x.title)}</b>`, h(cut(x.bodyKm || x.body)), x.audience ? `សម្រាប់: <b>${h(x.audience)}</b>` : ''] };
   },
+  requestNew: x => ({
+    en: ['📄 <b>New letter request</b>', line('Name', x.name), line('Letter', x.letter), line('Purpose', x.purpose)],
+    km: ['📄 <b>សំណើលិខិតថ្មី</b>', line('ឈ្មោះ', x.name), line('លិខិត', x.letter), line('គោលបំណង', x.purpose)]
+  }),
+  requestIssued: x => ({
+    en: ['✅ <b>Letter issued</b>', line('Name', x.name), line('Letter', x.letter), line('Ref. No.', x.refNo)],
+    km: ['✅ <b>បានចេញលិខិត</b>', line('ឈ្មោះ', x.name), line('លិខិត', x.letter), line('លេខ', x.refNo)]
+  }),
   evalAck: x => ({
     en: ['✔️ <b>Evaluation acknowledged by staff</b>', line('Name', x.name), line('Year', x.year)],
     km: ['✔️ <b>បុគ្គលិកបានទទួលស្គាល់លទ្ធផលវាយតម្លៃ</b>', line('ឈ្មោះ', x.name), line('ឆ្នាំ', x.year)]

@@ -986,3 +986,47 @@ Object.assign(KM, {
   'Announcements (when HR ticks "post to Telegram")': 'សេចក្តីជូនដំណឹង (ពេលធនធានមនុស្សធីក "ផ្សាយទៅ Telegram")'
 });
 KM_PATTERNS.unshift([/^(\d+) new announcement\(s\)\.?$/, n => `មានសេចក្តីជូនដំណឹងថ្មី ${N(n)}`]);
+
+// ---- Letter requests + suspension
+Object.assign(KM, {
+  'Requests': 'សំណើ', 'Recommendation letter': 'លិខិតណែនាំ', 'Employment certificate': 'លិខិតបញ្ជាក់ការងារ', 'Salary certificate': 'លិខិតបញ្ជាក់ប្រាក់បៀវត្ស',
+  'Waiting for HR': 'រង់ចាំធនធានមនុស្ស', 'Issued': 'បានចេញ', 'Rejected': 'បានបដិសេធ', 'Cancelled': 'បានលុបចោល',
+  'New request': 'សំណើថ្មី', 'Ask HR for an official letter. You will be notified when it is ready, and you can print it here': 'ស្នើសុំលិខិតផ្លូវការពីធនធានមនុស្ស។ អ្នកនឹងទទួលដំណឹងពេលលិខិតរួចរាល់ ហើយអាចបោះពុម្ពនៅទីនេះ',
+  'My requests': 'សំណើរបស់ខ្ញុំ', 'All requests': 'សំណើទាំងអស់', 'All letters': 'លិខិតទាំងអស់', 'Letter': 'លិខិត', 'Purpose': 'គោលបំណង',
+  'Requested': 'ថ្ងៃស្នើ', 'Needed by': 'ត្រូវការត្រឹម', 'Review': 'ពិនិត្យ', 'View letter': 'មើលលិខិត', 'Nothing here': 'គ្មានអ្វីនៅទីនេះ',
+  'Addressed to': 'ជូនចំពោះ', '(optional – organisation or person)': '(ស្រេចចិត្ត – ស្ថាប័ន ឬបុគ្គល)', 'Letter language': 'ភាសាលិខិត',
+  'Note to HR': 'កំណត់សម្គាល់ទៅធនធានមនុស្ស', 'Send request': 'ផ្ញើសំណើ', 'Please write the purpose': 'សូមសរសេរគោលបំណង', 'Request sent to HR': 'បានផ្ញើសំណើទៅធនធានមនុស្ស',
+  'Back to requests': 'ត្រឡប់ទៅសំណើ', 'Open / print letter': 'បើក / បោះពុម្ពលិខិត', 'Staff': 'បុគ្គលិក', 'Reference no.': 'លេខលិខិត',
+  'HR will prepare your letter. You will get a notification when it is ready': 'ធនធានមនុស្សនឹងរៀបចំលិខិតរបស់អ្នក។ អ្នកនឹងទទួលដំណឹងពេលរួចរាល់',
+  'Cancel request': 'លុបចោលសំណើ', 'Cancel this request': 'លុបចោលសំណើនេះ', 'Request cancelled': 'បានលុបចោលសំណើ', 'Request not found': 'រកមិនឃើញសំណើ',
+  'Prepare the letter': 'រៀបចំលិខិត', 'Gross monthly salary': 'ប្រាក់បៀវត្សសរុបប្រចាំខែ', 'Currency': 'រូបិយប័ណ្ណ',
+  'The salary is only written in this letter. It is not shown anywhere else or sent to Telegram': 'ប្រាក់បៀវត្សត្រូវបានសរសេរតែក្នុងលិខិតនេះប៉ុណ្ណោះ។ មិនបង្ហាញនៅកន្លែងផ្សេង ឬផ្ញើទៅ Telegram ទេ',
+  'Letter date': 'កាលបរិច្ឆេទលិខិត', 'Signed by (name)': 'ចុះហត្ថលេខាដោយ (ឈ្មោះ)', 'Letter text (English)': 'អត្ថបទលិខិត (អង់គ្លេស)', 'Letter text (Khmer)': 'អត្ថបទលិខិត (ខ្មែរ)',
+  'The text is pre-filled from the staff profile – check and change anything before issuing': 'អត្ថបទត្រូវបានបំពេញពីប្រវត្តិរូបបុគ្គលិក – សូមពិនិត្យ និងកែប្រែមុនពេលចេញ',
+  'Reject': 'បដិសេធ', 'Issue letter': 'ចេញលិខិត', 'Reject request': 'បដិសេធសំណើ', 'Reason (the staff member will see it)': 'មូលហេតុ (បុគ្គលិកនឹងឃើញ)',
+  'Please write the reason': 'សូមសរសេរមូលហេតុ', 'Request rejected': 'បានបដិសេធសំណើ', 'Please enter the monthly salary': 'សូមបញ្ចូលប្រាក់បៀវត្សប្រចាំខែ',
+  'Please complete the letter text (replace every "…")': 'សូមបំពេញអត្ថបទលិខិត (ជំនួស "…" ទាំងអស់)',
+  'Letters signed by (name)': 'លិខិតចុះហត្ថលេខាដោយ (ឈ្មោះ)', "Signer's title": 'តួនាទីអ្នកចុះហត្ថលេខា', 'Letter reference prefix': 'បុព្វបទលេខលិខិត',
+  'Requests: issue recommendation letters, employment and salary certificates': 'សំណើ៖ ចេញលិខិតណែនាំ លិខិតបញ្ជាក់ការងារ និងប្រាក់បៀវត្ស',
+  'Letter requests (new request, letter issued – the salary is never sent)': 'សំណើលិខិត (សំណើថ្មី ការចេញលិខិត – មិនផ្ញើប្រាក់បៀវត្សទេ)',
+  'Your letter is ready': 'លិខិតរបស់អ្នករួចរាល់ហើយ',
+  'Suspended': 'ត្រូវបានព្យួរការងារ', 'Suspend': 'ព្យួរការងារ', 'Lift suspension': 'បញ្ចប់ការព្យួរការងារ', 'until further notice': 'រហូតមានការជូនដំណឹងថ្មី',
+  'Suspend staff member': 'ព្យួរការងារបុគ្គលិក', 'From': 'ចាប់ពី', 'Until': 'រហូតដល់', '(empty = until further notice)': '(ទទេ = រហូតមានការជូនដំណឹងថ្មី)',
+  'Details': 'ព័ត៌មានលម្អិត', '(only HR can see this)': '(មានតែធនធានមនុស្សអាចមើលឃើញ)', "Block this person's login during the suspension": 'បិទការចូលប្រព័ន្ធរបស់បុគ្គលិកនេះ ក្នុងអំឡុងពេលព្យួរ',
+  'The suspension is not lifted automatically – HR gets a reminder when the end date has passed': 'ការព្យួរមិនបញ្ចប់ដោយស្វ័យប្រវត្តិទេ – ធនធានមនុស្សនឹងទទួលការរំលឹកពេលផុតថ្ងៃបញ្ចប់',
+  'The end date cannot be before the start date': 'ថ្ងៃបញ្ចប់មិនអាចមុនថ្ងៃចាប់ផ្តើមបានទេ', 'suspended from': 'ព្យួរការងារចាប់ពី',
+  'Outcome / note': 'លទ្ធផល / កំណត់សម្គាល់', '(optional, kept in the history)': '(ស្រេចចិត្ត រក្សាទុកក្នុងប្រវត្តិ)', 'Allow this person to sign in again': 'អនុញ្ញាតឱ្យបុគ្គលិកនេះចូលប្រព័ន្ធវិញ',
+  'Use "Lift suspension" in the staff list to end it': 'ប្រើ "បញ្ចប់ការព្យួរការងារ" ក្នុងបញ្ជីបុគ្គលិកដើម្បីបញ្ចប់',
+  'Disciplinary investigation': 'ការស៊ើបអង្កេតវិន័យ', 'Breach of school policy': 'ការរំលោភគោលនយោបាយសាលា', 'Misconduct': 'ការប្រព្រឹត្តខុស',
+  'Pending legal / police matter': 'រង់ចាំរឿងក្តី / នគរបាល', 'Absence without leave': 'អវត្តមានដោយគ្មានច្បាប់'
+});
+KM_PATTERNS.unshift(
+  [/^(\d+) letter request\(s\) are waiting for HR\.?$/, n => `មានសំណើលិខិត ${N(n)} កំពុងរង់ចាំធនធានមនុស្ស`],
+  [/^Letter issued: (.+)$/, r => `បានចេញលិខិត៖ ${r}`],
+  [/^Issue this (.+) to (.+)\?$/, (t, n) => `ចេញ${tr(t.charAt(0).toUpperCase() + t.slice(1))}ជូន ${n}?`],
+  [/^(.+) is suspended\.?$/, n => `${n} ត្រូវបានព្យួរការងារ`],
+  [/^Suspension of (.+) lifted\.?$/, n => `បានបញ្ចប់ការព្យួរការងាររបស់ ${n}`],
+  [/^Suspension of (.+) ended on (.+) – lift it in Staff\.?$/, (n, d) => `ការព្យួរការងាររបស់ ${n} បានផុតនៅ ${d} – សូមបញ្ចប់ក្នុងទំព័របុគ្គលិក`],
+  [/^Your account is suspended until (.+)\. Please contact HR\.?$/, d => `គណនីរបស់អ្នកត្រូវបានព្យួររហូតដល់ ${d}។ សូមទាក់ទងធនធានមនុស្ស`],
+  [/^Your account is suspended\. Please contact HR\.?$/, () => 'គណនីរបស់អ្នកត្រូវបានព្យួរ។ សូមទាក់ទងធនធានមនុស្ស']
+);

@@ -348,3 +348,9 @@ body.no-scroll { overflow: hidden; }
 .ann-meta { margin-top: 4px; }
 .ann-actions { margin-top: 8px; }
 .nav-badge { margin-left: auto; background: var(--red); color: #fff; border-radius: 999px; font-size: .72rem; padding: 1px 7px; font-weight: 700; }
+
+/* Letter requests */
+.req-types { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 12px 0 16px; }
+.req-type { display: flex; align-items: center; gap: 12px; text-align: left; cursor: pointer; font: inherit; border: 1px solid var(--border); }
+.req-type:hover { border-color: var(--primary); }
+.req-icon { font-size: 1.6rem; }

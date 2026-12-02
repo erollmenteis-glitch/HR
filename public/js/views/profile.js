@@ -23,6 +23,7 @@ export async function render(el) {
         <div><dt>Start date</dt><dd>${fmtDate(p.startDate)}</dd></div>
         <div><dt>Employment status</dt><dd>${p.employmentStatus === 'probation' ? `<span>On probation until</span> ${fmtDate(p.probationEnd)}`
           : p.employmentStatus === 'probation_failed' ? '<span>Not passed</span>'
+          : p.employmentStatus === 'suspended' ? `<span>Suspended</span>${p.suspension?.until ? ` – <span>until</span> ${fmtDate(p.suspension.until)}` : ''}`
           : p.employmentStatus === 'resigned' ? `<span>Resigned</span> – <span>last working day</span> ${fmtDate(p.lastWorkingDay)}` : `<span>Full-time staff</span>${p.confirmedDate ? ` (<span>since</span> ${fmtDate(p.confirmedDate)})` : ''}`}</dd></div>
         ${termsLine}
       </dl><p class="muted small">To change other details, please contact HR.</p></div>

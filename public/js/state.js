@@ -16,6 +16,7 @@ export function school() {
     name: s.name || SCHOOL.name, subtitle: s.subtitle || SCHOOL.subtitle, logo: s.logo || '',
     address: s.address || '', phone: s.phone || '', email: s.email || '', website: s.website || '',
     reportHeader: s.reportHeader || '', reportFooter: s.reportFooter || '', color: s.color || '', probationMonths: Number(s.probationMonths) || 3,
+    signerName: s.signerName || '', signerTitle: s.signerTitle || '', letterPrefix: s.letterPrefix || 'EIS/HR',
     signatures: (s.signatures?.length ? s.signatures : DEFAULT_SIGNATURES).filter(Boolean)
   };
 }
@@ -44,6 +45,7 @@ export const PERMISSIONS = [
   { key: 'viewReports', group: 'Evaluation', label: 'Reports, CSV export & whole-school dashboard' },
   { key: 'viewAllDocuments', group: 'Documents', label: 'View all staff documents' },
   { key: 'manageDocuments', group: 'Documents', label: 'Upload / delete documents for anyone', needs: ['viewAllDocuments', 'viewStaff'] },
+  { key: 'manageRequests', group: 'Staff', label: 'Requests: issue recommendation letters, employment and salary certificates', needs: ['viewStaff'] },
   { key: 'manageProbation', group: 'Staff', label: 'Probation: start probation and approve pass / extend / not pass', needs: ['viewStaff'] },
   { key: 'manageAnnouncements', group: 'School', label: 'Post, edit and delete announcements' },
   { key: 'manageSettings', group: 'School', label: 'School settings: name, logo, report layout, branches' }

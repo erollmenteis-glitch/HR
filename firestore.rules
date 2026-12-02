@@ -100,9 +100,29 @@ service cloud.firestore {
     match /telegramOutbox/{id} {
       allow create: if isActive() && request.resource.data.fromUid == request.auth.uid
         && request.resource.data.keys().hasOnly(['event', 'type', 'data', 'link', 'fromUid', 'createdAt'])
-        && request.resource.data.type in ['evalSelf', 'evalAck', 'evalCompleted', 'probationRequested', 'newStaff', 'newStaffBatch', 'resigned', 'probationStarted', 'probationDecision', 'evalGenerated', 'announcement'];
+        && request.resource.data.type in ['evalSelf', 'evalAck', 'evalCompleted', 'probationRequested', 'newStaff', 'newStaffBatch', 'resigned', 'probationStarted', 'probationDecision', 'evalGenerated', 'announcement', 'requestNew', 'requestIssued'];
       allow read, delete: if tgSender();
       allow update: if tgSender() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claimedBy', 'claimedAt']);
+    }
+
+    // Letter requests: recommendation letter, employment / salary certificate.
+    match /requests/{id} {
+      function rq() { return resource.data; }
+      allow read: if isActive() && (rq().uid == request.auth.uid || can('manageRequests'));
+      allow create: if isActive() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'pending'
+        && request.resource.data.type in ['recommendation', 'employment', 'salary']
+        && request.resource.data.keys().hasOnly(['uid', 'staffName', 'employeeId', 'department', 'position', 'type', 'purpose',
+             'addressedTo', 'lang', 'neededBy', 'note', 'status', 'createdAt']);
+      // HR decides; the staff member can cancel their own pending request
+      allow update: if (can('manageRequests') && rq().uid != request.auth.uid)
+        || (isActive() && rq().uid == request.auth.uid && rq().status == 'pending'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+            && request.resource.data.status == 'cancelled');
+      allow delete: if can('manageRequests');
+    }
+    // Letter reference-number counters
+    match /counters/{id} {
+      allow read, write: if can('manageRequests');
     }
 
     // Announcements to staff (English / Khmer)
@@ -224,7 +244,7 @@ service cloud.firestore {
     // In-app notifications / reminders. HR and heads of department can send them.
     match /notifications/{id} {
       allow read: if isActive() && resource.data.uid == request.auth.uid;
-      allow create: if (can('manageEvaluations') || can('manageDeptEvaluations') || can('manageProbation'))
+      allow create: if (can('manageEvaluations') || can('manageDeptEvaluations') || can('manageProbation') || can('manageRequests'))
         && request.resource.data.fromUid == request.auth.uid && request.resource.data.read == false;
       allow update: if isActive() && resource.data.uid == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'readAt']);

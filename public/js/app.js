@@ -6,7 +6,7 @@ import { loadSchoolSettings, logoImg } from './views/settings.js';
 import { state, can, roleName, yearOptions, BUILTIN_ROLES, school } from './state.js';
 import { lang, toggleLang, setLang, startTranslator } from './i18n.js';
 import { bellButton, initBell, refreshBell } from './notifications.js';
-import { $, esc, toast, errMsg } from './ui.js';
+import { $, esc, toast, errMsg, fmtDate } from './ui.js';
 import { seedDefaults } from './views/setup.js';
 
 const routes = {
@@ -24,7 +24,8 @@ const routes = {
   roles: () => import('./views/roles.js'),
   reports: () => import('./views/reports.js'),
   profile: () => import('./views/profile.js'),
-  announcements: () => import('./views/announcements.js')
+  announcements: () => import('./views/announcements.js'),
+  requests: () => import('./views/requests.js')
 };
 
 function navItems() {
@@ -35,6 +36,7 @@ function navItems() {
     ['monthly', '🗓️', 'Monthly KPI'],
     ...(can('manageProbation') || can('manageDeptEvaluations') || can('reviewAssigned') || state.profile?.employmentStatus === 'probation' ? [['probation', '🌱', 'Probation']] : []),
     ['documents', '📁', 'HR Documents'],
+    ['requests', '📄', 'Requests'],
   ];
   if (can('viewStaff')) items.push(['staff', '👥', 'Staff']);
   if (can('manageDepartments')) items.push(['departments', '🏢', 'Departments']);
@@ -80,6 +82,8 @@ onAuthStateChanged(auth, async user => {
   try {
     const snap = await getDoc(doc(db, 'users', user.uid));
     if (!snap.exists() || !snap.data().active) {
+      const sp = snap.exists() && snap.data().employmentStatus === 'suspended' ? snap.data().suspension || {} : null;
+      if (sp) return renderBlocked(`Your account is suspended${sp.until ? ` until ${fmtDate(sp.until)}` : ''}. Please contact HR.`);
       return renderBlocked(snap.exists() ? 'Your account is inactive. Please contact HR.' :
         'Your login has no staff profile yet. Please contact HR.');
     }
