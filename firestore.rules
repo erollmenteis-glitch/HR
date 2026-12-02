@@ -128,6 +128,11 @@ service cloud.firestore {
       allow read, write: if can('manageRequests') || can('manageSalary');
     }
 
+    // Suspension records: reason, details, outcome (HR only – the staff profile keeps only the dates).
+    match /suspensions/{id} {
+      allow read, write: if can('manageStaff');
+    }
+
     // Salary (private): only the staff member and people with manageSalary.
     match /compensation/{uid} {
       allow read: if isActive() && (request.auth.uid == uid || can('manageSalary'));

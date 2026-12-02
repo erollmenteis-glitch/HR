@@ -354,3 +354,18 @@ body.no-scroll { overflow: hidden; }
 .req-type { display: flex; align-items: center; gap: 12px; text-align: left; cursor: pointer; font: inherit; border: 1px solid var(--border); }
 .req-type:hover { border-color: var(--primary); }
 .req-icon { font-size: 1.6rem; }
+
+/* Staff history */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 3px 10px; font: inherit; font-size: .82rem; cursor: pointer; }
+.chip.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+.timeline { list-style: none; margin: 8px 0 0; padding: 0 0 0 4px; border-left: 2px solid var(--border); }
+.timeline li { display: grid; grid-template-columns: 110px 28px 1fr; gap: 6px; align-items: start; padding: 8px 0 8px 12px; position: relative; }
+.timeline li::before { content: ''; position: absolute; left: -7px; top: 14px; width: 10px; height: 10px; border-radius: 50%; background: var(--primary); }
+.tl-date { color: var(--muted); font-size: .85rem; white-space: nowrap; }
+.tl-icon { font-size: 1.05rem; }
+.mv-joined, .mv-passed { background: var(--green-l); color: var(--green); }
+.mv-left, .mv-failed, .mv-suspended { background: var(--red-l); color: var(--red); }
+.mv-promotion, .mv-salary { background: var(--blue-l); color: var(--blue); }
+@media (max-width: 640px) { .timeline li { grid-template-columns: 1fr; } }
+@media print { .timeline li[hidden] { display: grid !important; } }

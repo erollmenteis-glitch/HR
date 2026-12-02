@@ -25,7 +25,8 @@ const routes = {
   reports: () => import('./views/reports.js'),
   profile: () => import('./views/profile.js'),
   announcements: () => import('./views/announcements.js'),
-  requests: () => import('./views/requests.js')
+  requests: () => import('./views/requests.js'),
+  history: () => import('./views/history.js')
 };
 
 function navItems() {
@@ -44,6 +45,7 @@ function navItems() {
   if (can('manageRoles')) items.push(['roles', '🔐', 'System Roles']);
   if (can('evaluationSetup')) items.push(['setup', '⚙️', 'Evaluation Setup']);
   if (can('viewReports')) items.push(['reports', '📈', 'Reports']);
+  if (can('viewStaff')) items.push(['history', '🕘', 'Staff history']);
   if (can('manageSettings')) items.push(['settings', '🎨', 'School Settings']);
   items.push(['profile', '👤', 'My Profile']);
   return items;

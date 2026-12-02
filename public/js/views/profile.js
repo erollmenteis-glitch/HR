@@ -10,7 +10,7 @@ export async function render(el) {
   const career = await import('./career.js');
   const careerHtml = await career.profileCareerCard(p.id);
   el.innerHTML = `
-    <h1>My Profile</h1>
+    <div class="page-head"><h1>My Profile</h1><a class="btn" href="#/history/${p.id}">🕘 My history</a></div>
     <div class="grid-2">
       <div class="card"><dl class="info-grid one-col">
         <div><dt>Name</dt><dd>${esc(p.name)}</dd></div>

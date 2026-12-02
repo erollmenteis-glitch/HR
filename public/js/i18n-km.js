@@ -1055,3 +1055,25 @@ KM_PATTERNS.unshift(
   [/^You are now (.+), effective (.+)\.$/, (p, d) => `អ្នកឥឡូវជា ${p} ចាប់ពី ${d}`],
   [/^Your new salary is effective (.+)\. See My Profile\.$/, d => `ប្រាក់បៀវត្សថ្មីរបស់អ្នកចូលជាធរមានចាប់ពី ${d}។ សូមមើលប្រវត្តិរូបរបស់ខ្ញុំ`]
 );
+
+// ---- Staff history
+Object.assign(KM, {
+  'Staff history': 'ប្រវត្តិបុគ្គលិក', 'My history': 'ប្រវត្តិរបស់ខ្ញុំ', 'Staff history report': 'របាយការណ៍ប្រវត្តិបុគ្គលិក', 'printed': 'បោះពុម្ពថ្ងៃ',
+  'Years of service': 'រយៈពេលបម្រើការងារ', 'login off': 'បិទការចូលប្រព័ន្ធ', 'Evaluation results': 'លទ្ធផលវាយតម្លៃ', 'Timeline': 'ប្រវត្តិតាមកាលបរិច្ឆេទ', 'All': 'ទាំងអស់',
+  'Employment': 'ការងារ', 'Career & salary': 'អាជីព និងប្រាក់បៀវត្ស', 'Evaluation': 'ការវាយតម្លៃ', 'Letters': 'លិខិត', 'Documents': 'ឯកសារ', 'Suspension': 'ការព្យួរការងារ',
+  'Joined the school': 'ចូលបម្រើការងារនៅសាលា', 'Confirmed as full-time staff': 'បញ្ជាក់ជាបុគ្គលិកពេញម៉ោង', 'Accepted the terms and conditions': 'បានយល់ព្រមលើលក្ខខណ្ឌ',
+  'Resignation received': 'បានទទួលលិខិតលាលែង', 'Last working day': 'ថ្ងៃធ្វើការចុងក្រោយ', 'Probation started': 'ចាប់ផ្តើមការសាកល្បង', 'Probation passed': 'ជាប់ការសាកល្បង',
+  'Probation not passed': 'មិនជាប់ការសាកល្បង', 'Probation closed': 'បានបិទការសាកល្បង', 'Suspension lifted': 'បានបញ្ចប់ការព្យួរការងារ',
+  'Nothing recorded yet': 'មិនទាន់មានកំណត់ត្រា', 'No evaluations yet': 'មិនទាន់មានការវាយតម្លៃ', 'You do not have permission to see evaluations': 'អ្នកមិនមានសិទ្ធិមើលការវាយតម្លៃទេ',
+  'You can only see your own history': 'អ្នកអាចមើលតែប្រវត្តិរបស់អ្នកប៉ុណ្ណោះ', 'Staff member not found': 'រកមិនឃើញបុគ្គលិក',
+  'Find a staff member': 'ស្វែងរកបុគ្គលិក', 'Type a name…': 'វាយឈ្មោះ…', 'Staff movements report': 'របាយការណ៍ចលនាបុគ្គលិក', 'Current staff': 'បុគ្គលិកបច្ចុប្បន្ន',
+  'Joined': 'ចូលបម្រើការងារ', 'Left the school': 'ចាកចេញពីសាលា', 'Promotion / transfer': 'ដំឡើងតួនាទី / ផ្ទេរ', 'Salary change': 'ការផ្លាស់ប្តូរប្រាក់បៀវត្ស',
+  'Event': 'ព្រឹត្តិការណ៍', 'No staff movements in this period': 'គ្មានចលនាបុគ្គលិកក្នុងរយៈពេលនេះ'
+});
+KM_PATTERNS.unshift(
+  [/^Self-assessment (\d{4}) submitted$/, y => `បានដាក់ការវាយតម្លៃខ្លួនឯងឆ្នាំ ${N(y)}`],
+  [/^Evaluation (\d{4}) completed$/, y => `បានបញ្ចប់ការវាយតម្លៃឆ្នាំ ${N(y)}`],
+  [/^Evaluation (\d{4}) acknowledged$/, y => `បានទទួលស្គាល់ការវាយតម្លៃឆ្នាំ ${N(y)}`],
+  [/^Letter issued: (.+)$/, t => `បានចេញលិខិត៖ ${tr(t)}`],
+  [/^Document added: (.+)$/, t => `បានបន្ថែមឯកសារ៖ ${t}`]
+);
