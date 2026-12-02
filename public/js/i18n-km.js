@@ -1092,3 +1092,6 @@ KM_PATTERNS.unshift(
   [/^Monthly total \((\w+)\)$/, c => `សរុបប្រចាំខែ (${c})`],
   [/^(\d+) new salary \/ promotion update\(s\) for Finance\.?$/, n => `មានព័ត៌មានថ្មីអំពីប្រាក់បៀវត្ស / ការដំឡើងតួនាទី ${N(n)} សម្រាប់ហិរញ្ញវត្ថុ`]
 );
+
+// ---- Menu groups
+Object.assign(KM, { 'KPI & Evaluation': 'KPI និងការវាយតម្លៃ', 'Evaluations': 'ការវាយតម្លៃ', 'Staff list': 'បញ្ជីបុគ្គលិក', 'Settings': 'ការកំណត់' });

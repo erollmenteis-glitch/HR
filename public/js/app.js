@@ -30,27 +30,31 @@ const routes = {
   finance: () => import('./views/finance.js')
 };
 
+// Menu groups: one menu item, with tabs at the top of the page for the pages inside it.
+const GROUPS = {
+  kpi: { icon: '📝', label: 'KPI & Evaluation', tabs: [['evaluations', '📝', 'Evaluations'], ['monthly', '🗓️', 'Monthly KPI']] },
+  people: { icon: '👥', label: 'Staff', tabs: [['staff', '👥', 'Staff list'], ['probation', '🌱', 'Probation'], ['requests', '📄', 'Requests']] },
+  config: { icon: '🛠️', label: 'Settings', tabs: [['departments', '🏢', 'Departments'], ['roles', '🔐', 'System Roles'], ['settings', '🎨', 'School Settings'], ['branches', '🏫', 'Branches']] }
+};
+const GROUP_OF = { evaluation: 'kpi', ...Object.fromEntries(Object.entries(GROUPS).flatMap(([g, x]) => x.tabs.map(([r]) => [r, g]))) };
+function canSee(r) {
+  return ({
+    staff: can('viewStaff'), departments: can('manageDepartments'), roles: can('manageRoles'), settings: can('manageSettings'), branches: can('manageSettings'),
+    probation: can('manageProbation') || can('manageDeptEvaluations') || can('reviewAssigned') || state.profile?.employmentStatus === 'probation',
+    setup: can('evaluationSetup'), reports: can('viewReports'), history: can('viewStaff'), finance: can('viewSalary') || can('manageSalary')
+  })[r] ?? true;
+}
+const groupTabs = g => GROUPS[g].tabs.filter(([r]) => canSee(r));
 function navItems() {
-  const items = [
-    ['dashboard', '📊', 'Dashboard'],
-    ['announcements', '📢', 'Announcements'],
-    ['evaluations', '📝', 'KPI & Evaluations'],
-    ['monthly', '🗓️', 'Monthly KPI'],
-    ...(can('manageProbation') || can('manageDeptEvaluations') || can('reviewAssigned') || state.profile?.employmentStatus === 'probation' ? [['probation', '🌱', 'Probation']] : []),
-    ['documents', '📁', 'HR Documents'],
-    ['requests', '📄', 'Requests'],
-  ];
-  if (can('viewStaff')) items.push(['staff', '👥', 'Staff']);
-  if (can('manageDepartments')) items.push(['departments', '🏢', 'Departments']);
-  if (can('manageSettings')) items.push(['branches', '🏫', 'Branches']);
-  if (can('manageRoles')) items.push(['roles', '🔐', 'System Roles']);
-  if (can('evaluationSetup')) items.push(['setup', '⚙️', 'Evaluation Setup']);
-  if (can('viewReports')) items.push(['reports', '📈', 'Reports']);
-  if (can('viewStaff')) items.push(['history', '🕘', 'Staff history']);
-  if (can('viewSalary') || can('manageSalary')) items.push(['finance', '💵', 'Finance']);
-  if (can('manageSettings')) items.push(['settings', '🎨', 'School Settings']);
-  items.push(['profile', '👤', 'My Profile']);
-  return items;
+  const items = [['dashboard', '📊', 'Dashboard'], ['announcements', '📢', 'Announcements'], ['@kpi'], ['documents', '📁', 'HR Documents'], ['@people'],
+    ['setup', '⚙️', 'Evaluation Setup'], ['reports', '📈', 'Reports'], ['history', '🕘', 'Staff history'], ['finance', '💵', 'Finance'], ['@config'], ['profile', '👤', 'My Profile']];
+  return items.flatMap(([r, i, l]) => {
+    if (r[0] !== '@') return canSee(r) ? [[r, i, l, '']] : [];
+    const g = r.slice(1), tabs = groupTabs(g);
+    if (!tabs.length) return [];
+    // only one page of the group is open to this person → show that page's own name
+    return tabs.length === 1 ? [[tabs[0][0], tabs[0][1], tabs[0][2], g]] : [[tabs[0][0], GROUPS[g].icon, GROUPS[g].label, g]];
+  });
 }
 
 state.year = localStorage.getItem('hr.year') || String(new Date().getFullYear());
@@ -196,7 +200,7 @@ function renderShell() {
     </header>
     <div class="layout">
       <nav class="sidebar no-print" id="sidebar">
-        ${navItems().map(([r, i, l]) => `<a href="#/${r}" data-route="${r}"><span>${i}</span>${l}</a>`).join('')}
+        ${navItems().map(([r, i, l, g]) => `<a href="#/${r}" ${g ? `data-group="${g}"` : `data-route="${r}"`}><span>${i}</span>${l}</a>`).join('')}
         <a href="/manual/" target="_blank" rel="noopener" class="nav-help"><span>❓</span>User Manual</a>
       </nav>
       <main id="view" class="view"></main>
@@ -218,24 +222,28 @@ let routeToken = 0;
 async function route() {
   if (!state.profile) return;
   let [name, ...args] = (location.hash.replace(/^#\/?/, '') || 'dashboard').split('/');
-  const allowed = { staff: can('viewStaff'), setup: can('evaluationSetup'), reports: can('viewReports'),
-    departments: can('manageDepartments'), roles: can('manageRoles'), branches: can('manageSettings'), settings: can('manageSettings') };
-  if (allowed[name] === false) { name = 'dashboard'; args = []; history.replaceState(null, '', '#/dashboard'); }
-  const loader = routes[name] || routes.dashboard;
+  if (routes[name] && !canSee(name)) { name = 'dashboard'; args = []; history.replaceState(null, '', '#/dashboard'); }
+  if (!routes[name]) name = 'dashboard';
+  const loader = routes[name], group = GROUP_OF[name];
   document.querySelectorAll('.sidebar a').forEach(a =>
-    a.classList.toggle('active', a.dataset.route === (name === 'evaluation' ? 'evaluations' : name)));
+    a.classList.toggle('active', group ? a.dataset.group === group : a.dataset.route === name));
   $('#sidebar')?.classList.remove('open');
   const view = $('#view');
   if (!view) return; // layout not drawn yet (still signing in)
   const token = ++routeToken;
-  view.innerHTML = '<div class="loading">Loading…</div>';
+  const tabs = group ? groupTabs(group) : [];
+  const active = name === 'evaluation' ? 'evaluations' : name;
+  view.innerHTML = tabs.length > 1
+    ? `<nav class="subtabs no-print">${tabs.map(([r, i, l]) => `<a href="#/${r}" class="${r === active ? 'on' : ''}"><span>${i}</span>${l}</a>`).join('')}</nav><div id="subview"><div class="loading">Loading…</div></div>`
+    : '<div class="loading">Loading…</div>';
+  const target = $('#subview') || view;
   try {
     const mod = await loader();
     if (token !== routeToken) return;
-    await mod.render(view, ...args.map(decodeURIComponent));
+    await mod.render(target, ...args.map(decodeURIComponent));
   } catch (e) {
     console.error(e);
-    if (token === routeToken) view.innerHTML = `<div class="card error">Error: ${esc(errMsg(e))}</div>`;
+    if (token === routeToken) target.innerHTML = `<div class="card error">Error: ${esc(errMsg(e))}</div>`;
   }
 }
 window.addEventListener('hashchange', route);
