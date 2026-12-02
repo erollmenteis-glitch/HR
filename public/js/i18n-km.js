@@ -1097,3 +1097,28 @@ KM_PATTERNS.unshift(
 Object.assign(KM, { 'KPI & Evaluation': 'KPI និងការវាយតម្លៃ', 'Evaluations': 'ការវាយតម្លៃ', 'Staff list': 'បញ្ជីបុគ្គលិក', 'Settings': 'ការកំណត់' });
 
 Object.assign(KM, { 'no change': 'មិនផ្លាស់ប្តូរ', 'Welcome,': 'សូមស្វាគមន៍', 'Salaries, promotions and salary certificate requests.': 'ប្រាក់បៀវត្ស ការដំឡើងតួនាទី និងសំណើលិខិតបញ្ជាក់ប្រាក់បៀវត្ស។' });
+
+// ---- KPI / competency Excel
+Object.assign(KM, {
+  'Excel template': 'គំរូ Excel', 'Empty Excel file with an example and instructions': 'ឯកសារ Excel ទទេ មានឧទាហរណ៍ និងការណែនាំ',
+  'Import KPI templates': 'នាំចូលគំរូ KPI', 'Import competency criteria': 'នាំចូលលក្ខណៈវិនិច្ឆ័យសមត្ថភាព', 'Excel file': 'ឯកសារ Excel',
+  'Use the Excel template from this page (⬇ Excel template or ⬇ Export). One row per indicator; rows with the same template name form one template.':
+    'សូមប្រើគំរូ Excel ពីទំព័រនេះ (⬇ គំរូ Excel ឬ ⬇ នាំចេញ)។ មួយជួរសម្រាប់សូចនាករមួយ ជួរដែលមានឈ្មោះគំរូដូចគ្នាបង្កើតបានជាគំរូមួយ។',
+  'Use the Excel template from this page (⬇ Excel template or ⬇ Export). One row per criterion, in the order of the form.':
+    'សូមប្រើគំរូ Excel ពីទំព័រនេះ (⬇ គំរូ Excel ឬ ⬇ នាំចេញ)។ មួយជួរសម្រាប់លក្ខណៈវិនិច្ឆ័យមួយ តាមលំដាប់នៃទម្រង់។',
+  'Replace templates with the same name, keep the other templates': 'ជំនួសគំរូដែលមានឈ្មោះដូចគ្នា រក្សាគំរូផ្សេងទៀត',
+  'Replace the whole list with the file': 'ជំនួសបញ្ជីទាំងមូលដោយឯកសារ', 'Only add criteria that are not in the list yet': 'បន្ថែមតែលក្ខណៈវិនិច្ឆ័យដែលមិនទាន់មានក្នុងបញ្ជី',
+  'Import': 'នាំចូល', 'Template': 'គំរូ', 'Indicators': 'សូចនាករ', 'Total weight': 'ទម្ងន់សរុប', 'Action': 'សកម្មភាព', 'Replace': 'ជំនួស', 'Error': 'កំហុស', 'Existing': 'មានស្រាប់',
+  'template(s) ready to import.': 'គំរូរួចរាល់សម្រាប់នាំចូល។', 'with errors will be skipped.': 'ដែលមានកំហុសនឹងត្រូវរំលង។', 'new criteria will be added.': 'លក្ខណៈវិនិច្ឆ័យថ្មីនឹងត្រូវបន្ថែម។',
+  'criteria': 'លក្ខណៈវិនិច្ឆ័យ', 'removed from the current list': 'ដកចេញពីបញ្ជីបច្ចុប្បន្ន', 'No rows found in the file': 'រកមិនឃើញជួរក្នុងឯកសារ',
+  'No criteria found in the file': 'រកមិនឃើញលក្ខណៈវិនិច្ឆ័យក្នុងឯកសារ', 'Nothing to import': 'គ្មានអ្វីត្រូវនាំចូល',
+  'Nothing to import – please fix the errors in the file': 'គ្មានអ្វីត្រូវនាំចូល – សូមកែកំហុសក្នុងឯកសារ',
+  'The header row was not found. Please use the Excel template from this page': 'រកមិនឃើញជួរក្បាល។ សូមប្រើគំរូ Excel ពីទំព័រនេះ'
+});
+KM_PATTERNS.unshift(
+  [/^Replace all KPI templates of (\d{4}) with the file$/, y => `ជំនួសគំរូ KPI ទាំងអស់នៃឆ្នាំ ${N(y)} ដោយឯកសារ`],
+  [/^(\d+) KPI template\(s\) imported\.?$/, n => `បាននាំចូលគំរូ KPI ${N(n)}`],
+  [/^(\d+) criteria imported\.?$/, n => `បាននាំចូលលក្ខណៈវិនិច្ឆ័យ ${N(n)}`],
+  [/^(\d+) criteria added\.?$/, n => `បានបន្ថែមលក្ខណៈវិនិច្ឆ័យ ${N(n)}`]
+);
+Object.assign(KM, { 'Export': 'នាំចេញ' });

@@ -72,6 +72,8 @@ export async function render(el) {
 
       <div class="card">
         <div class="card-head"><h2>KPI templates</h2><button class="btn btn-sm btn-primary" id="add-tpl">+ New template</button></div>
+        <div class="btn-row xl-row"><button class="btn btn-sm" id="kpi-tpl" title="Empty Excel file with an example and instructions">⬇ Excel template</button>
+          <button class="btn btn-sm" id="kpi-exp">⬇ Export</button><button class="btn btn-sm" id="kpi-imp">⬆ Import</button></div>
         <p class="muted small">When forms are generated, each staff member gets the template matching their staff type (or an "All staff" template).</p>
         ${templates.length ? templates.map(t => `
           <div class="tpl">
@@ -97,6 +99,8 @@ export async function render(el) {
       <div class="card-head"><h2>Competency criteria</h2>
         <div class="btn-row">
           <button type="button" class="btn btn-sm" id="comp-extra">+ Add suggested criteria for support staff & management</button>
+          <button type="button" class="btn btn-sm" id="comp-tpl" title="Empty Excel file with an example and instructions">⬇ Excel template</button>
+          <button type="button" class="btn btn-sm" id="comp-exp">⬇ Export</button><button type="button" class="btn btn-sm" id="comp-imp">⬆ Import</button>
           <button type="button" class="btn btn-sm" id="comp-add">+ Add criterion</button>
           <button type="button" class="btn btn-sm btn-primary" id="comp-save">Save criteria</button>
         </div></div>
@@ -172,6 +176,14 @@ export async function render(el) {
   };
 
   $('#add-tpl').onclick = () => editTemplate(null, () => render(el));
+  const X = () => import('./setup-excel.js');
+  const fail = e => toast(e.message || String(e), 'err');
+  $('#kpi-tpl').onclick = () => X().then(m => m.kpiTemplateFile()).catch(fail);
+  $('#kpi-exp').onclick = () => X().then(m => m.exportKpi(templates, year)).catch(fail);
+  $('#kpi-imp').onclick = () => X().then(m => m.importKpiDialog(templates, year, () => render(el))).catch(fail);
+  $('#comp-tpl').onclick = () => X().then(m => m.compTemplateFile()).catch(fail);
+  $('#comp-exp').onclick = () => X().then(m => m.exportComp(cycle, year)).catch(fail);
+  $('#comp-imp').onclick = () => X().then(m => m.importCompDialog(cycle, year, () => render(el))).catch(fail);
   $$('[data-edit]', el).forEach(b => b.onclick = () => editTemplate(templates.find(t => t.id === b.dataset.edit), () => render(el)));
   $$('[data-del]', el).forEach(b => b.onclick = async () => {
     if (!await confirmBox('Delete this KPI template?')) return;
