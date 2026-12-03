@@ -31,7 +31,18 @@ export function guessLevel(pos, max = 5) {
 export async function loadLevels() {
   let d = {};
   try { const s = await getDoc(doc(db, 'settings', 'positionLevels')); if (s.exists()) d = s.data(); } catch { /* defaults */ }
-  return { levels: d.levels?.length ? d.levels : DEFAULT_LEVELS, positions: d.positions || {} };
+  return { levels: d.levels?.length ? d.levels : DEFAULT_LEVELS, positions: d.positions || {}, auto: d.auto || {} };
+}
+// Give every position that has no level yet the suggested level and save it (marked "auto" until HR checks it).
+export async function fillSuggestedLevels(positionNames, lv) {
+  lv ||= await loadLevels();
+  const max = Math.max(...lv.levels.map(l => l.n)), add = {};
+  for (const p of positionNames) { const k = key(p); if (k && lv.positions[k] == null && add[k] == null) add[k] = guessLevel(p, max); }
+  if (!Object.keys(add).length || !can('manageStaff')) return lv;
+  const positions = { ...lv.positions, ...add }, auto = { ...lv.auto, ...Object.fromEntries(Object.keys(add).map(k => [k, true])) };
+  try { await setDoc(doc(db, 'settings', 'positionLevels'), { levels: lv.levels, positions, auto, updatedAt: serverTimestamp() }); }
+  catch (e) { console.warn(e); return lv; }
+  return { ...lv, positions, auto };
 }
 export function levelOf(lv, position) {
   const set = lv.positions[key(position)];
@@ -64,6 +75,8 @@ export async function buildSnapshot() {
   if (other.length) departments.push({ name: '', head: null, members: other });
   const snap = { leaders, departments, count: cur.length, updatedAt: serverTimestamp() };
   await setDoc(doc(db, 'settings', 'orgchart'), snap);
+  // new positions get their suggested level straight away
+  await fillSuggestedLevels(cur.map(u => u.position).filter(Boolean)).catch(e => console.warn(e));
   return { ...snap, updatedAt: new Date() };
 }
 export async function loadSnapshot({ refresh = false } = {}) {
@@ -167,7 +180,8 @@ export async function dashboardCard() {
   return { html, bind: root => bindChart(root, s, jds) };
 }
 export async function render(el) {
-  const [s, jds, lv] = await Promise.all([loadSnapshot(), loadJDs(), loadLevels()]);
+  const [s, jds] = await Promise.all([loadSnapshot(), loadJDs()]);
+  const lv = await loadLevels();
   let view = 'level'; try { view = localStorage.getItem('hr.orgview') || 'level'; } catch { /* ignore */ }
   el.innerHTML = `<div class="page-head no-print"><h1>Organisation chart</h1><div class="btn-row" id="org-tools">
       ${can('manageStaff') ? '<button class="btn" id="org-refresh">↻ Refresh</button><a class="btn" href="#/jobs">📄 Job descriptions</a>' : ''}

@@ -1198,3 +1198,10 @@ Object.assign(KM, {
   'Save your information? After this you cannot change it yourself – only HR can open it again': 'រក្សាទុកព័ត៌មានរបស់អ្នក? បន្ទាប់ពីនេះ អ្នកមិនអាចកែដោយខ្លួនឯងបានទេ – មានតែធនធានមនុស្សអាចបើកម្តងទៀត',
   'Please check and save your information (one time)': 'សូមពិនិត្យ និងរក្សាទុកព័ត៌មានរបស់អ្នក (តែម្តង)'
 });
+
+Object.assign(KM, {
+  'Every position has been given a level suggested from its name (marked “suggested”). Change any level that is wrong and click Save – the levels are then marked ✓ checked.':
+    'តួនាទីនីមួយៗត្រូវបានផ្តល់កម្រិតដែលស្នើតាមឈ្មោះ (សញ្ញា “ស្នើ”)។ សូមកែកម្រិតណាដែលខុស ហើយចុចរក្សាទុក – បន្ទាប់មកកម្រិតត្រូវបានសម្គាល់ ✓ បានពិនិត្យ។',
+  'Use suggested levels for all': 'ប្រើកម្រិតដែលស្នើសម្រាប់ទាំងអស់', 'Set every position back to the level suggested from its name': 'កំណត់តួនាទីទាំងអស់ទៅកម្រិតដែលស្នើតាមឈ្មោះវិញ',
+  'Filled in automatically from the position name – check it': 'បំពេញដោយស្វ័យប្រវត្តិតាមឈ្មោះតួនាទី – សូមពិនិត្យ'
+});

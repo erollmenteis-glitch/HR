@@ -4,14 +4,17 @@ import { can } from '../state.js';
 import { $, $$, esc, toast, confirmBox, errMsg } from '../ui.js';
 import { tl } from '../i18n.js';
 import { POSITIONS } from '../defaults.js';
-import { loadJDs, loadSnapshot, jdHtml, printJD, loadLevels, levelOf, guessLevel } from './orgchart.js';
+import { loadJDs, loadSnapshot, jdHtml, printJD, loadLevels, levelOf, guessLevel, fillSuggestedLevels } from './orgchart.js';
 
 const key = s => (s || '').trim().toLowerCase();
 
 export async function render(el, id, prefill) {
   if (!can('manageStaff')) { el.innerHTML = '<div class="card empty">Only HR can edit job descriptions.</div>'; return; }
   const [jds, s, lv] = await Promise.all([loadJDs(), loadSnapshot(), loadLevels()]);
-  if (id === 'levels') return levelsEditor(el, jds, s, lv);
+  if (id === 'levels') {
+    const people = s ? [...s.leaders, ...s.departments.flatMap(d => [d.head, ...d.members]).filter(Boolean)] : [];
+    return levelsEditor(el, jds, s, await fillSuggestedLevels([...people.map(p => p.position), ...jds.map(j => j.title)].filter(Boolean), lv));
+  }
   if (id) return editor(el, id === 'new' ? null : jds.find(j => j.id === id), jds, s, decodeURIComponent(prefill || ''), lv);
   const people = s ? [...s.leaders, ...s.departments.flatMap(d => [d.head, ...d.members]).filter(Boolean)] : [];
   const inUse = [...new Set(people.map(p => p.position).filter(Boolean))];
@@ -73,7 +76,8 @@ function editor(el, j, jds, s, prefill, lv) {
       const lvl = Number(f.level.value), positions = { ...lv.positions };
       if (j && key(j.title) !== key(d.title)) delete positions[key(j.title)];
       positions[key(d.title)] = lvl;
-      await setDoc(doc(db, 'settings', 'positionLevels'), { levels: lv.levels, positions, updatedAt: serverTimestamp() });
+      const auto = { ...(lv.auto || {}) }; delete auto[key(d.title)];
+      await setDoc(doc(db, 'settings', 'positionLevels'), { levels: lv.levels, positions, auto, updatedAt: serverTimestamp() });
       if (j) await setDoc(doc(db, 'jobDescriptions', j.id), { ...d, updatedAt: serverTimestamp() });
       else await addDoc(collection(db, 'jobDescriptions'), { ...d, updatedAt: serverTimestamp() });
     } catch (err) { return toast(errMsg(err), 'err'); }
@@ -99,10 +103,11 @@ function levelsEditor(el, jds, snap, lv) {
         <p class="muted small">Level 1 is the top of the organisation chart. Name each level in English and Khmer.</p>
         <div class="table-wrap"><table class="table table-edit"><thead><tr><th>Level</th><th>Name</th><th>Name (Khmer)</th><th></th></tr></thead><tbody id="lv-rows">${levelRows()}</tbody></table></div></div>
       <div class="card"><h2>Level of each position</h2>
-        <p class="muted small">Positions marked “suggested” have no level yet – the system guessed it from the name. Check them and click Save.</p>
+        <p class="muted small">Every position has been given a level suggested from its name (marked “suggested”). Change any level that is wrong and click Save – the levels are then marked ✓ checked.</p>
+        <div class="btn-row"><button type="button" class="btn btn-sm" id="re-suggest" title="Set every position back to the level suggested from its name">↺ Use suggested levels for all</button></div>
         <div class="table-wrap"><table class="table"><thead><tr><th>Position</th><th class="num">Staff</th><th>Level</th><th></th></tr></thead><tbody>
           ${positions.map(p => `<tr><td data-no-i18n><b>${esc(p)}</b></td><td class="num">${count(p)}</td><td><select data-pos="${esc(p)}">${opts(p)}</select></td>
-            <td>${lv.positions[key(p)] == null ? '<span class="badge b-amber">suggested</span>' : ''}</td></tr>`).join('')}
+            <td>${lv.auto?.[key(p)] || lv.positions[key(p)] == null ? '<span class="badge b-amber" title="Filled in automatically from the position name – check it">suggested</span>' : '<span class="badge b-green">✓</span>'}</td></tr>`).join('')}
         </tbody></table></div></div>
       <div class="action-bar"><button class="btn btn-primary">Save levels</button></div>
     </form>`;
@@ -111,13 +116,14 @@ function levelsEditor(el, jds, snap, lv) {
   const redraw = () => { $('#lv-rows', f).innerHTML = levelRows(); $$('select[data-pos]', f).forEach(sel => { const v = sel.value; sel.innerHTML = opts(sel.dataset.pos); if (levels.some(l => String(l.n) === v)) sel.value = v; }); bindRm(); };
   const bindRm = () => $('[data-rm-level]', f)?.addEventListener('click', () => { levels = readLevels().slice(0, -1); redraw(); });
   bindRm();
+  $('#re-suggest').onclick = () => $$('select[data-pos]', f).forEach(sel => { sel.value = String(guessLevel(sel.dataset.pos, levels.length)); });
   $('#add-level').onclick = () => { levels = [...readLevels(), { n: levels.length + 1, name: `Level ${levels.length + 1}`, nameKm: '' }]; redraw(); };
   f.onsubmit = async e => {
     e.preventDefault();
     const lvls = readLevels(), max = lvls.length;
     const pos = { ...lv.positions };
     $$('select[data-pos]', f).forEach(sel => { pos[key(sel.dataset.pos)] = Math.min(Number(sel.value), max); });
-    try { await setDoc(doc(db, 'settings', 'positionLevels'), { levels: lvls, positions: pos, updatedAt: serverTimestamp() }); }
+    try { await setDoc(doc(db, 'settings', 'positionLevels'), { levels: lvls, positions: pos, auto: {}, updatedAt: serverTimestamp() }); }
     catch (err) { return toast(errMsg(err), 'err'); }
     toast('Position levels saved.'); render(el, 'levels');
   };
