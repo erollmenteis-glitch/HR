@@ -1180,3 +1180,12 @@ Object.assign(KM, {
   'Generate forms, approve monthly KPI and send reminders for the department they lead': 'បង្កើតទម្រង់ អនុម័ត KPI ប្រចាំខែ និងផ្ញើការរំលឹកសម្រាប់ផ្នែកដែលខ្លួនដឹកនាំ',
   '— = this area has only one level.': '— = ផ្នែកនេះមានតែកម្រិតមួយ។', 'Everyone': 'គ្រប់គ្នា'
 });
+
+// ---- Position levels
+Object.assign(KM, {
+  'By level': 'តាមកម្រិត', 'By department': 'តាមផ្នែក', 'Position levels': 'កម្រិតតួនាទី', 'Position level': 'កម្រិតតួនាទី', 'Level': 'កម្រិត',
+  'Add level': 'បន្ថែមកម្រិត', 'Remove the last level': 'លុបកម្រិតចុងក្រោយ', 'Name (Khmer)': 'ឈ្មោះ (ខ្មែរ)', 'Level of each position': 'កម្រិតនៃតួនាទីនីមួយៗ',
+  'Level 1 is the top of the organisation chart. Name each level in English and Khmer': 'កម្រិត ១ គឺកំពូលនៃតារាងរចនាសម្ព័ន្ធ។ ដាក់ឈ្មោះកម្រិតនីមួយៗជាភាសាអង់គ្លេស និងខ្មែរ',
+  'Positions marked “suggested” have no level yet – the system guessed it from the name. Check them and click Save': 'តួនាទីដែលមានសញ្ញា “ស្នើ” មិនទាន់មានកម្រិតទេ – ប្រព័ន្ធបានទាយពីឈ្មោះ។ សូមពិនិត្យ ហើយចុចរក្សាទុក',
+  'suggested': 'ស្នើ', 'Save levels': 'រក្សាទុកកម្រិត', 'Position levels saved': 'បានរក្សាទុកកម្រិតតួនាទី'
+});

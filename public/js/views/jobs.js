@@ -4,26 +4,27 @@ import { can } from '../state.js';
 import { $, $$, esc, toast, confirmBox, errMsg } from '../ui.js';
 import { tl } from '../i18n.js';
 import { POSITIONS } from '../defaults.js';
-import { loadJDs, loadSnapshot, jdHtml, printJD } from './orgchart.js';
+import { loadJDs, loadSnapshot, jdHtml, printJD, loadLevels, levelOf, guessLevel } from './orgchart.js';
 
 const key = s => (s || '').trim().toLowerCase();
 
 export async function render(el, id, prefill) {
   if (!can('manageStaff')) { el.innerHTML = '<div class="card empty">Only HR can edit job descriptions.</div>'; return; }
-  const [jds, s] = await Promise.all([loadJDs(), loadSnapshot()]);
-  if (id) return editor(el, id === 'new' ? null : jds.find(j => j.id === id), jds, s, decodeURIComponent(prefill || ''));
+  const [jds, s, lv] = await Promise.all([loadJDs(), loadSnapshot(), loadLevels()]);
+  if (id === 'levels') return levelsEditor(el, jds, s, lv);
+  if (id) return editor(el, id === 'new' ? null : jds.find(j => j.id === id), jds, s, decodeURIComponent(prefill || ''), lv);
   const people = s ? [...s.leaders, ...s.departments.flatMap(d => [d.head, ...d.members]).filter(Boolean)] : [];
   const inUse = [...new Set(people.map(p => p.position).filter(Boolean))];
   const missing = inUse.filter(p => !jds.some(j => key(j.title) === key(p))).sort();
   const count = pos => people.filter(p => key(p.position) === key(pos)).length;
   el.innerHTML = `
-    <div class="page-head"><h1>Job descriptions</h1><div class="btn-row"><a class="btn" href="#/orgchart">🏢 Organisation chart</a><a class="btn btn-primary" href="#/jobs/new">+ New job description</a></div></div>
+    <div class="page-head"><h1>Job descriptions</h1><div class="btn-row"><a class="btn" href="#/orgchart">🏢 Organisation chart</a><a class="btn" href="#/jobs/levels">📶 Position levels</a><a class="btn btn-primary" href="#/jobs/new">+ New job description</a></div></div>
     <p class="muted">Write one job description per position. Staff see it on the organisation chart and on their profile, in English or Khmer.</p>
     ${missing.length ? `<div class="card"><h2>Positions without a job description</h2><div class="chips">${missing.map(p =>
       `<a class="chip" href="#/jobs/new/${encodeURIComponent(p)}" data-no-i18n>+ ${esc(p)} <span class="muted">(${count(p)})</span></a>`).join('')}</div></div>` : ''}
-    <div class="card">${jds.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Position</th><th>Department</th><th>Reports to</th><th class="num">Staff</th><th></th></tr></thead><tbody>
+    <div class="card">${jds.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Position</th><th>Level</th><th>Department</th><th>Reports to</th><th class="num">Staff</th><th></th></tr></thead><tbody>
       ${jds.sort((a, b) => a.title.localeCompare(b.title)).map(j => `<tr><td data-no-i18n><b>${esc(j.title)}</b>${j.titleKm ? `<div class="muted small">${esc(j.titleKm)}</div>` : ''}</td>
-        <td data-no-i18n>${esc(j.department || '-')}</td><td data-no-i18n>${esc(j.reportsTo || '-')}</td><td class="num">${count(j.title)}</td>
+        <td class="nowrap"><span class="lvl-n">${levelOf(lv, j.title)}</span></td><td data-no-i18n>${esc(j.department || '-')}</td><td data-no-i18n>${esc(j.reportsTo || '-')}</td><td class="num">${count(j.title)}</td>
         <td class="nowrap"><a class="btn btn-sm" href="#/jobs/${j.id}">Edit</a> <button class="btn btn-sm" data-print="${j.id}">🖨</button>
           <button class="btn btn-sm btn-danger-ghost" data-del="${j.id}">Delete</button></td></tr>`).join('')}</tbody></table></div>`
       : '<p class="empty">No job descriptions yet.</p>'}</div>`;
@@ -34,7 +35,7 @@ export async function render(el, id, prefill) {
   });
 }
 
-function editor(el, j, jds, s, prefill) {
+function editor(el, j, jds, s, prefill, lv) {
   const v = n => esc(j?.[n] ?? '');
   const depts = s ? s.departments.map(d => d.name).filter(Boolean) : [];
   const pair = (n, label, rows, hint = '') => `<div class="grid-2">
@@ -52,6 +53,7 @@ function editor(el, j, jds, s, prefill) {
       <div class="row">
         <label>Department<input name="department" list="dl-dep" value="${v('department')}" data-no-i18n><datalist id="dl-dep">${depts.map(d => `<option value="${esc(d)}">`).join('')}</datalist></label>
         <label>Reports to<input name="reportsTo" value="${v('reportsTo')}" placeholder="e.g. School Director" data-no-i18n></label>
+        <label>Position level<select name="level">${[...lv.levels].sort((a, b) => a.n - b.n).map(l => `<option value="${l.n}" ${levelOf(lv, j?.title || prefill) === l.n ? 'selected' : ''}>${l.n}. ${esc(l.name)}</option>`).join('')}</select></label>
       </div>
       ${pair('purpose', 'Purpose of the job', 3)}
       ${pair('responsibilities', 'Main responsibilities', 8, ', one per line')}
@@ -68,9 +70,55 @@ function editor(el, j, jds, s, prefill) {
     if (!d.title) return toast('Please enter the position.', 'err');
     if (jds.some(x => x.id !== j?.id && key(x.title) === key(d.title))) return toast('There is already a job description for this position.', 'err');
     try {
+      const lvl = Number(f.level.value), positions = { ...lv.positions };
+      if (j && key(j.title) !== key(d.title)) delete positions[key(j.title)];
+      positions[key(d.title)] = lvl;
+      await setDoc(doc(db, 'settings', 'positionLevels'), { levels: lv.levels, positions, updatedAt: serverTimestamp() });
       if (j) await setDoc(doc(db, 'jobDescriptions', j.id), { ...d, updatedAt: serverTimestamp() });
       else await addDoc(collection(db, 'jobDescriptions'), { ...d, updatedAt: serverTimestamp() });
     } catch (err) { return toast(errMsg(err), 'err'); }
     toast('Job description saved.'); location.hash = '#/jobs';
+  };
+}
+
+// ---- Position levels: names of the levels + the level of every position
+function levelsEditor(el, jds, snap, lv) {
+  const people = snap ? [...snap.leaders, ...snap.departments.flatMap(d => [d.head, ...d.members]).filter(Boolean)] : [];
+  const positions = [...new Set([...people.map(p => p.position), ...jds.map(j => j.title), ...Object.keys(lv.positions)].filter(Boolean).map(p => p.trim()))]
+    .filter((p, i, a) => a.findIndex(x => key(x) === key(p)) === i).sort((a, b) => levelOf(lv, a) - levelOf(lv, b) || a.localeCompare(b));
+  const count = pos => people.filter(p => key(p.position) === key(pos)).length;
+  let levels = [...lv.levels].sort((a, b) => a.n - b.n);
+  const levelRows = () => levels.map((l, i) => `<tr data-i="${i}"><td><span class="lvl-n">${l.n}</span></td>
+    <td><input name="name" value="${esc(l.name)}" required data-no-i18n></td><td><input name="nameKm" value="${esc(l.nameKm || '')}" class="km-input" data-no-i18n></td>
+    <td>${i === levels.length - 1 && levels.length > 1 ? '<button type="button" class="icon-btn" data-rm-level title="Remove the last level">✕</button>' : ''}</td></tr>`).join('');
+  const opts = (pos) => levels.map(l => `<option value="${l.n}" ${levelOf({ ...lv, levels }, pos) === l.n ? 'selected' : ''}>${l.n}. ${esc(l.name)}</option>`).join('');
+  el.innerHTML = `
+    <div class="page-head"><a href="#/jobs" class="link">← Job descriptions</a><a class="btn" href="#/orgchart">🏢 Organisation chart</a></div>
+    <form id="lv-form" class="stack">
+      <div class="card"><div class="card-head"><h2>📶 Position levels</h2><button type="button" class="btn btn-sm" id="add-level">+ Add level</button></div>
+        <p class="muted small">Level 1 is the top of the organisation chart. Name each level in English and Khmer.</p>
+        <div class="table-wrap"><table class="table table-edit"><thead><tr><th>Level</th><th>Name</th><th>Name (Khmer)</th><th></th></tr></thead><tbody id="lv-rows">${levelRows()}</tbody></table></div></div>
+      <div class="card"><h2>Level of each position</h2>
+        <p class="muted small">Positions marked “suggested” have no level yet – the system guessed it from the name. Check them and click Save.</p>
+        <div class="table-wrap"><table class="table"><thead><tr><th>Position</th><th class="num">Staff</th><th>Level</th><th></th></tr></thead><tbody>
+          ${positions.map(p => `<tr><td data-no-i18n><b>${esc(p)}</b></td><td class="num">${count(p)}</td><td><select data-pos="${esc(p)}">${opts(p)}</select></td>
+            <td>${lv.positions[key(p)] == null ? '<span class="badge b-amber">suggested</span>' : ''}</td></tr>`).join('')}
+        </tbody></table></div></div>
+      <div class="action-bar"><button class="btn btn-primary">Save levels</button></div>
+    </form>`;
+  const f = $('#lv-form');
+  const readLevels = () => $$('#lv-rows tr', f).map((tr, i) => ({ n: i + 1, name: $('[name=name]', tr).value.trim() || `Level ${i + 1}`, nameKm: $('[name=nameKm]', tr).value.trim() }));
+  const redraw = () => { $('#lv-rows', f).innerHTML = levelRows(); $$('select[data-pos]', f).forEach(sel => { const v = sel.value; sel.innerHTML = opts(sel.dataset.pos); if (levels.some(l => String(l.n) === v)) sel.value = v; }); bindRm(); };
+  const bindRm = () => $('[data-rm-level]', f)?.addEventListener('click', () => { levels = readLevels().slice(0, -1); redraw(); });
+  bindRm();
+  $('#add-level').onclick = () => { levels = [...readLevels(), { n: levels.length + 1, name: `Level ${levels.length + 1}`, nameKm: '' }]; redraw(); };
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const lvls = readLevels(), max = lvls.length;
+    const pos = { ...lv.positions };
+    $$('select[data-pos]', f).forEach(sel => { pos[key(sel.dataset.pos)] = Math.min(Number(sel.value), max); });
+    try { await setDoc(doc(db, 'settings', 'positionLevels'), { levels: lvls, positions: pos, updatedAt: serverTimestamp() }); }
+    catch (err) { return toast(errMsg(err), 'err'); }
+    toast('Position levels saved.'); render(el, 'levels');
   };
 }

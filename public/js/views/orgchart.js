@@ -15,6 +15,30 @@ const key = s => (s || '').trim().toLowerCase();
 const initials = n => (n || '?').split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
 const ms = t => t?.toMillis?.() ?? 0;
 
+// ---- position levels: settings/positionLevels = { levels: [{ n, name, nameKm }], positions: { 'science teacher': 4, … } }
+export const DEFAULT_LEVELS = [
+  { n: 1, name: 'Executive', nameKm: 'ថ្នាក់ដឹកនាំកំពូល' }, { n: 2, name: 'Senior leadership', nameKm: 'ថ្នាក់ដឹកនាំជាន់ខ្ពស់' },
+  { n: 3, name: 'Middle management', nameKm: 'ថ្នាក់គ្រប់គ្រងកណ្តាល' }, { n: 4, name: 'Teaching & professional staff', nameKm: 'គ្រូ និងបុគ្គលិកជំនាញ' },
+  { n: 5, name: 'Support staff', nameKm: 'បុគ្គលិកគាំទ្រ' }];
+// Suggested level from the position name, used until HR sets one.
+export function guessLevel(pos, max = 5) {
+  const p = (pos || '').toLowerCase();
+  const n = /deputy|vice|assistant (director|principal)/.test(p) ? 2 : /director|owner|founder|\bceo\b|chair|board/.test(p) ? 1
+    : /principal|head of school/.test(p) ? 2 : /head of|coordinator|manager|supervisor|chief|\blead/.test(p) ? 3
+    : /driver|cleaner|security|guard|janitor|gardener|cook|maid|nanny|helper|receptionist|assistant|clerk/.test(p) ? 5 : 4;
+  return Math.min(n, max);
+}
+export async function loadLevels() {
+  let d = {};
+  try { const s = await getDoc(doc(db, 'settings', 'positionLevels')); if (s.exists()) d = s.data(); } catch { /* defaults */ }
+  return { levels: d.levels?.length ? d.levels : DEFAULT_LEVELS, positions: d.positions || {} };
+}
+export function levelOf(lv, position) {
+  const set = lv.positions[key(position)];
+  return set ?? guessLevel(position, Math.max(...lv.levels.map(l => l.n)));
+}
+export const levelName = l => l ? `${l.n}. ${lang() === 'km' && l.nameKm ? l.nameKm : l.name}` : '';
+
 export async function loadJDs() {
   try { return (await getDocs(collection(db, 'jobDescriptions'))).docs.map(d => ({ id: d.id, ...d.data() })); } catch { return []; }
 }
@@ -26,7 +50,7 @@ export async function buildSnapshot() {
   const { loadDepartments } = await import('./departments.js');
   const [users, depts] = await Promise.all([loadUsers(), loadDepartments()]);
   const cur = users.filter(u => u.active !== false && !['resigned', 'probation_failed'].includes(u.employmentStatus));
-  const p = u => ({ uid: u.id, name: u.name, position: u.position || '', branch: u.branch || '' });
+  const p = u => ({ uid: u.id, name: u.name, position: u.position || '', department: u.department || '', branch: u.branch || '' });
   const headIds = new Set(depts.map(d => d.headUid).filter(Boolean));
   const leaders = cur.filter(u => LEADER.test(u.position || '') && !headIds.has(u.id)).map(p);
   const leaderIds = new Set(leaders.map(l => l.uid));
@@ -71,6 +95,27 @@ export function chartHtml(s, jds, { compact = false } = {}) {
         : ms.map(m => person(m, jds)).join('')).join('')}</div>
     </div>`).join('')}</div></div>`;
 }
+export function levelChartHtml(s, jds, lv) {
+  if (!s || !s.count) return chartHtml(s, jds);
+  const all = [...s.leaders, ...s.departments.flatMap(d => [d.head, ...d.members.map(m => ({ ...m, department: m.department || d.name }))]).filter(Boolean)]
+    .map(x => ({ ...x, department: x.department || s.departments.find(d => d.head?.uid === x.uid)?.name || '' }));
+  const byLevel = new Map();
+  for (const x of all) { const n = levelOf(lv, x.position); if (!byLevel.has(n)) byLevel.set(n, []); byLevel.get(n).push(x); }
+  const levels = [...lv.levels].sort((a, b) => a.n - b.n);
+  for (const n of byLevel.keys()) if (!levels.some(l => l.n === n)) levels.push({ n, name: `Level ${n}` });
+  const band = l => {
+    const ppl = (byLevel.get(l.n) || []).sort((a, b) => a.position.localeCompare(b.position) || a.name.localeCompare(b.name));
+    if (!ppl.length) return '';
+    const groups = new Map(); for (const x of ppl) { const k = x.position || '—'; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(x); }
+    return `<div class="lvl-band"><div class="lvl-label"><span class="lvl-n">${l.n}</span><span data-no-i18n>${esc(lang() === 'km' && l.nameKm ? l.nameKm : l.name)}</span> <span class="muted small">(${ppl.length})</span></div>
+      <div class="lvl-people">${[...groups].map(([pos, g]) => g.length > 4
+        ? `<button type="button" class="org-group lvl-group" data-pos="${esc(pos)}"><b data-no-i18n>${esc(tl(jdFor(jds, pos)) || pos)}</b> <span class="badge b-gray">${g.length}</span>${jdFor(jds, pos) ? ' 📄' : ''}</button>`
+        : g.map(x => person(x, jds, x.department ? 'with-dept' : '').replace('</span></span></button>', `</span>${x.department ? `<span class="org-dept-tag" data-no-i18n>${esc(x.department)}</span>` : ''}</span></button>`)).join('')).join('')}</div></div>`;
+  };
+  return `<div class="org org-levels"><div class="org-top"><div class="org-school">${school().logo ? `<img src="${esc(school().logo)}" alt="">` : '🏫'} <b data-no-i18n>${esc(school().name)}</b></div></div>
+    ${levels.map(band).join('')}</div>`;
+}
+
 export function bindChart(root, s, jds) {
   $$('[data-pos]', root).forEach(b => b.onclick = () => showJD(b.dataset.pos, jds, s));
 }
@@ -92,10 +137,11 @@ export function jdHtml(j) {
     ${j.updatedAt ? `<p class="muted small"><span>Updated</span> ${fmtDate(j.updatedAt.toDate?.() || j.updatedAt)}</p>` : ''}
   </div>`;
 }
-export function showJD(position, jds, s) {
-  const j = jdFor(jds, position);
+export async function showJD(position, jds, s) {
+  const j = jdFor(jds, position), lv = await loadLevels(), L = lv.levels.find(l => l.n === levelOf(lv, position));
   const holders = s ? [...s.leaders, ...s.departments.flatMap(d => [d.head, ...d.members]).filter(Boolean)].filter(x => key(x.position) === key(position)) : [];
   const m = openModal(j ? tl(j) : position || 'Job description', `
+    ${L ? `<p class="lvl-line"><span class="lvl-n">${L.n}</span> <span>Position level</span>: <b data-no-i18n>${esc(levelName(L).replace(/^\d+\. /, ''))}</b></p>` : ''}
     ${j ? jdHtml(j) : `<p class="empty">No job description has been written for this position yet.</p>`}
     ${holders.length ? `<p class="small"><b>Staff in this position</b>: <span data-no-i18n>${holders.map(h => esc(h.name)).join(', ')}</span></p>` : ''}
     ${can('manageStaff') ? `<p class="no-print"><a href="#/jobs${j ? '/' + j.id : '/new/' + encodeURIComponent(position)}" class="link" data-close>${j ? '✏️ Edit job description' : '+ Write the job description'}</a></p>` : ''}`,
@@ -121,13 +167,16 @@ export async function dashboardCard() {
   return { html, bind: root => bindChart(root, s, jds) };
 }
 export async function render(el) {
-  const [s, jds] = await Promise.all([loadSnapshot(), loadJDs()]);
+  const [s, jds, lv] = await Promise.all([loadSnapshot(), loadJDs(), loadLevels()]);
+  let view = 'level'; try { view = localStorage.getItem('hr.orgview') || 'level'; } catch { /* ignore */ }
   el.innerHTML = `<div class="page-head no-print"><h1>Organisation chart</h1><div class="btn-row" id="org-tools">
       ${can('manageStaff') ? '<button class="btn" id="org-refresh">↻ Refresh</button><a class="btn" href="#/jobs">📄 Job descriptions</a>' : ''}
       <button class="btn" onclick="window.print()">🖨 Print / PDF</button></div></div>
+    <div class="seg no-print" id="org-view"><button type="button" data-v="level" class="${view === 'level' ? 'on' : ''}">📶 By level</button><button type="button" data-v="dept" class="${view === 'dept' ? 'on' : ''}">🏢 By department</button></div>
     <div class="card form-doc">${printHeader('Organisation chart', s?.updatedAt ? `<span>Updated</span> ${fmtDate(s.updatedAt.toDate?.() || s.updatedAt)}` : '')}
       <p class="muted small no-print">Click a person to see the job description of their position. 📄 = job description available.</p>
-      ${chartHtml(s, jds)}${printFooter()}</div>`;
+      ${view === 'level' ? levelChartHtml(s, jds, lv) : chartHtml(s, jds)}${printFooter()}</div>`;
   bindChart(el, s, jds);
+  el.querySelectorAll('#org-view [data-v]').forEach(b => b.onclick = () => { try { localStorage.setItem('hr.orgview', b.dataset.v); } catch { /* ignore */ } render(el); });
   $('#org-refresh')?.addEventListener('click', async () => { await loadSnapshot({ refresh: true }); toast('Organisation chart updated.'); render(el); });
 }
