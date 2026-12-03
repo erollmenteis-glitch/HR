@@ -80,6 +80,11 @@ service cloud.firestore {
         // renaming a branch / department updates the staff in it
         || (can('manageSettings') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['branch', 'updatedAt']))
         || (can('manageDepartments') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['department', 'updatedAt']))
+        // one-time "check and save my information": name, nationality, phone – only while it is not locked
+        || (isActive() && request.auth.uid == uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'nationality', 'phone', 'updatedAt'])
+            && (!exists(/databases/$(database)/documents/staffPersonal/$(uid))
+                || get(/databases/$(database)/documents/staffPersonal/$(uid)).data.unlocked == true))
         || (isActive() && request.auth.uid == uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phone', 'updatedAt', 'termsAcceptedVersion', 'termsAcceptedAt', 'orientationViewed', 'lang', 'annSeenAt', 'finSeenAt']));
       allow delete: if can('manageStaff') && notAdminTarget();

@@ -1189,3 +1189,12 @@ Object.assign(KM, {
   'Positions marked “suggested” have no level yet – the system guessed it from the name. Check them and click Save': 'តួនាទីដែលមានសញ្ញា “ស្នើ” មិនទាន់មានកម្រិតទេ – ប្រព័ន្ធបានទាយពីឈ្មោះ។ សូមពិនិត្យ ហើយចុចរក្សាទុក',
   'suggested': 'ស្នើ', 'Save levels': 'រក្សាទុកកម្រិត', 'Position levels saved': 'បានរក្សាទុកកម្រិតតួនាទី'
 });
+
+Object.assign(KM, {
+  'My information': 'ព័ត៌មានរបស់ខ្ញុំ', 'Full name': 'ឈ្មោះពេញ', 'Work details': 'ព័ត៌មានការងារ', '(set by HR)': '(កំណត់ដោយធនធានមនុស្ស)', 'Save my information': 'រក្សាទុកព័ត៌មានរបស់ខ្ញុំ',
+  'HR has opened your information for changes. Check it, correct what is wrong and save again': 'ធនធានមនុស្សបានបើកព័ត៌មានរបស់អ្នកសម្រាប់កែប្រែ។ សូមពិនិត្យ កែចំណុចខុស ហើយរក្សាទុកម្តងទៀត',
+  'Your information from HR is already filled in. Check it, correct anything that is wrong, add what is missing and click': 'ព័ត៌មានរបស់អ្នកពីធនធានមនុស្សត្រូវបានបំពេញរួចហើយ។ សូមពិនិត្យ កែចំណុចខុស បន្ថែមអ្វីដែលខ្វះ ហើយចុច',
+  'You can do this': 'អ្នកអាចធ្វើបាន', 'one time': 'តែម្តង', '– after that, only HR can open it again.': '– បន្ទាប់ពីនោះ មានតែធនធានមនុស្សអាចបើកម្តងទៀត។',
+  'Save your information? After this you cannot change it yourself – only HR can open it again': 'រក្សាទុកព័ត៌មានរបស់អ្នក? បន្ទាប់ពីនេះ អ្នកមិនអាចកែដោយខ្លួនឯងបានទេ – មានតែធនធានមនុស្សអាចបើកម្តងទៀត',
+  'Please check and save your information (one time)': 'សូមពិនិត្យ និងរក្សាទុកព័ត៌មានរបស់អ្នក (តែម្តង)'
+});
