@@ -1122,3 +1122,41 @@ KM_PATTERNS.unshift(
   [/^(\d+) criteria added\.?$/, n => `បានបន្ថែមលក្ខណៈវិនិច្ឆ័យ ${N(n)}`]
 );
 Object.assign(KM, { 'Export': 'នាំចេញ' });
+
+// ---- Organisation chart, job descriptions, personal information
+Object.assign(KM, {
+  'Organisation chart': 'តារាងរចនាសម្ព័ន្ធ', 'Full chart →': 'តារាងពេញ →', 'Click a person to see the job description of their position': 'ចុចលើបុគ្គលិក ដើម្បីមើលការពិពណ៌នាការងារនៃតួនាទីរបស់គេ',
+  'Click a person to see the job description of their position. 📄 = job description available': 'ចុចលើបុគ្គលិក ដើម្បីមើលការពិពណ៌នាការងារ។ 📄 = មានការពិពណ៌នាការងារ',
+  'Other staff': 'បុគ្គលិកផ្សេងទៀត', 'Refresh': 'ធ្វើឱ្យថ្មី', 'Organisation chart updated': 'បានធ្វើបច្ចុប្បន្នភាពតារាងរចនាសម្ព័ន្ធ',
+  'The organisation chart is not available yet. It appears after HR has added staff': 'តារាងរចនាសម្ព័ន្ធមិនទាន់មានទេ។ វានឹងបង្ហាញបន្ទាប់ពីធនធានមនុស្សបញ្ចូលបុគ្គលិក',
+  'Job descriptions': 'ការពិពណ៌នាការងារ', 'Job description': 'ការពិពណ៌នាការងារ', 'My job description': 'ការពិពណ៌នាការងាររបស់ខ្ញុំ', 'Reports to': 'រាយការណ៍ទៅ',
+  'Purpose of the job': 'គោលបំណងការងារ', 'Main responsibilities': 'ភារកិច្ចចម្បង', 'Qualifications and skills': 'លក្ខណៈសម្បត្តិ និងជំនាញ', 'Updated': 'ធ្វើបច្ចុប្បន្នភាព',
+  'No job description has been written for this position yet': 'មិនទាន់មានការពិពណ៌នាការងារសម្រាប់តួនាទីនេះទេ', 'Staff in this position': 'បុគ្គលិកក្នុងតួនាទីនេះ',
+  'Edit job description': 'កែការពិពណ៌នាការងារ', 'Write the job description': 'សរសេរការពិពណ៌នាការងារ', 'New job description': 'ការពិពណ៌នាការងារថ្មី',
+  'Write one job description per position. Staff see it on the organisation chart and on their profile, in English or Khmer': 'សរសេរការពិពណ៌នាការងារមួយសម្រាប់តួនាទីនីមួយៗ។ បុគ្គលិកឃើញវានៅលើតារាងរចនាសម្ព័ន្ធ និងប្រវត្តិរូប ជាភាសាអង់គ្លេស ឬខ្មែរ',
+  'Positions without a job description': 'តួនាទីដែលគ្មានការពិពណ៌នាការងារ', 'No job descriptions yet': 'មិនទាន់មានការពិពណ៌នាការងារ', 'Delete this job description': 'លុបការពិពណ៌នាការងារនេះ',
+  'Job description deleted': 'បានលុបការពិពណ៌នាការងារ', 'Job description saved': 'បានរក្សាទុកការពិពណ៌នាការងារ', 'Only HR can edit job descriptions': 'មានតែធនធានមនុស្សអាចកែការពិពណ៌នាការងារ',
+  '(exactly as in the staff profiles)': '(ដូចក្នុងប្រវត្តិរូបបុគ្គលិក)', 'Position (Khmer)': 'តួនាទី (ខ្មែរ)', 'Please enter the position': 'សូមបញ្ចូលតួនាទី',
+  'There is already a job description for this position': 'មានការពិពណ៌នាការងារសម្រាប់តួនាទីនេះរួចហើយ', '(English, one per line)': '(អង់គ្លេស មួយបន្ទាត់មួយ)', '(ខ្មែរ, one per line)': '(ខ្មែរ មួយបន្ទាត់មួយ)',
+  'Personal information': 'ព័ត៌មានផ្ទាល់ខ្លួន', 'Submitted': 'បានដាក់ស្នើ', 'To do': 'ត្រូវធ្វើ', 'Name in Khmer': 'ឈ្មោះជាភាសាខ្មែរ', 'Gender': 'ភេទ', 'Male': 'ប្រុស', 'Female': 'ស្រី',
+  'Date of birth': 'ថ្ងៃខែឆ្នាំកំណើត', 'Place of birth': 'ទីកន្លែងកំណើត', 'Marital status': 'ស្ថានភាពគ្រួសារ', 'Single': 'នៅលីវ', 'Married': 'រៀបការ', 'Divorced': 'លែងលះ', 'Widowed': 'មេម៉ាយ/ពោះម៉ាយ',
+  'ID document': 'អត្តសញ្ញាណប័ណ្ណ/លិខិតឆ្លងដែន', 'National ID card': 'អត្តសញ្ញាណប័ណ្ណសញ្ជាតិខ្មែរ', 'Passport': 'លិខិតឆ្លងដែន', 'ID / passport number': 'លេខអត្តសញ្ញាណប័ណ្ណ / លិខិតឆ្លងដែន',
+  'ID / passport expiry date': 'ថ្ងៃផុតកំណត់អត្តសញ្ញាណប័ណ្ណ / លិខិតឆ្លងដែន', 'Current address': 'អាសយដ្ឋានបច្ចុប្បន្ន', 'Personal phone': 'ទូរស័ព្ទផ្ទាល់ខ្លួន', 'Personal email': 'អ៊ីមែលផ្ទាល់ខ្លួន',
+  'Highest education': 'កម្រិតវប្បធម៌ខ្ពស់បំផុត', 'High school': 'វិទ្យាល័យ', 'Associate degree': 'បរិញ្ញាបត្ររង', "Bachelor's degree": 'បរិញ្ញាបត្រ', "Master's degree": 'អនុបណ្ឌិត', 'Doctorate': 'បណ្ឌិត',
+  'Field of study': 'ជំនាញសិក្សា', 'Emergency contact – name': 'អ្នកទំនាក់ទំនងពេលអាសន្ន – ឈ្មោះ', 'Emergency contact – relationship': 'អ្នកទំនាក់ទំនងពេលអាសន្ន – ត្រូវជា', 'Emergency contact – phone': 'អ្នកទំនាក់ទំនងពេលអាសន្ន – ទូរស័ព្ទ',
+  'HR has opened your personal information for changes. Check it and submit again': 'ធនធានមនុស្សបានបើកព័ត៌មានផ្ទាល់ខ្លួនរបស់អ្នកសម្រាប់កែប្រែ។ សូមពិនិត្យ ហើយដាក់ស្នើម្តងទៀត',
+  'Fields with * are required. Only you and HR can see this information': 'ប្រអប់ដែលមាន * ត្រូវតែបំពេញ។ មានតែអ្នក និងធនធានមនុស្សអាចមើលព័ត៌មាននេះ',
+  'Submit personal information': 'ដាក់ស្នើព័ត៌មានផ្ទាល់ខ្លួន', 'Locked after submitting. To change something, please contact HR': 'ចាក់សោបន្ទាប់ពីដាក់ស្នើ។ ដើម្បីកែប្រែ សូមទាក់ទងធនធានមនុស្ស',
+  'Only you and HR can see this information': 'មានតែអ្នក និងធនធានមនុស្សអាចមើលព័ត៌មាននេះ',
+  'Submit your personal information? After this you cannot change it yourself – only HR can open it again': 'ដាក់ស្នើព័ត៌មានផ្ទាល់ខ្លួន? បន្ទាប់ពីនេះ អ្នកមិនអាចកែដោយខ្លួនឯងបានទេ – មានតែធនធានមនុស្សអាចបើកវាម្តងទៀត',
+  'Thank you – your personal information has been saved': 'អរគុណ – ព័ត៌មានផ្ទាល់ខ្លួនរបស់អ្នកត្រូវបានរក្សាទុក', 'Please complete your personal information (one time)': 'សូមបំពេញព័ត៌មានផ្ទាល់ខ្លួនរបស់អ្នក (តែម្តង)',
+  'HR has opened your personal information for changes – please update and submit it': 'ធនធានមនុស្សបានបើកព័ត៌មានផ្ទាល់ខ្លួនរបស់អ្នកសម្រាប់កែប្រែ – សូមកែ ហើយដាក់ស្នើ',
+  'Opened for changes – waiting for the staff member': 'បានបើកសម្រាប់កែប្រែ – រង់ចាំបុគ្គលិក', 'Not filled in yet': 'មិនទាន់បំពេញ', 'The staff member has not filled in their personal information yet': 'បុគ្គលិកមិនទាន់បំពេញព័ត៌មានផ្ទាល់ខ្លួនទេ',
+  'Let the staff member edit again': 'អនុញ្ញាតឱ្យបុគ្គលិកកែម្តងទៀត', 'Edit as HR': 'កែដោយធនធានមនុស្ស', 'Personal information saved': 'បានរក្សាទុកព័ត៌មានផ្ទាល់ខ្លួន',
+  'Personal info': 'ព័ត៌មានផ្ទាល់ខ្លួន', 'Personal information of all staff': 'ព័ត៌មានផ្ទាល់ខ្លួនរបស់បុគ្គលិកទាំងអស់',
+  'Please update your personal information': 'សូមធ្វើបច្ចុប្បន្នភាពព័ត៌មានផ្ទាល់ខ្លួន', 'HR has opened your personal information for changes. Open My Profile to update it': 'ធនធានមនុស្សបានបើកព័ត៌មានផ្ទាល់ខ្លួនរបស់អ្នកសម្រាប់កែប្រែ។ សូមបើកប្រវត្តិរូបរបស់ខ្ញុំ ដើម្បីកែ'
+});
+KM_PATTERNS.unshift(
+  [/^Personal information – (.+)$/, n => `ព័ត៌មានផ្ទាល់ខ្លួន – ${n}`],
+  [/^(.+) can now update their personal information\.?$/, n => `${n} អាចកែព័ត៌មានផ្ទាល់ខ្លួនបានឥឡូវនេះ`]
+);

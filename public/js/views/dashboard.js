@@ -1,6 +1,6 @@
 import { db, getDocs, collection, query, where } from '../firebase.js';
 import { state, STATUS, can, roleName } from '../state.js';
-import { esc, fmtDate } from '../ui.js';
+import { $, esc, fmtDate } from '../ui.js';
 import { loadMine, loadToReview, loadAllEvaluations, statusBadge } from './evaluations.js';
 import { loadCycle } from './setup.js';
 import { computeAlerts } from '../notifications.js';
@@ -58,6 +58,8 @@ export async function render(el) {
   }
 
   const pending = toReview.filter(e => e.status === 'self_submitted');
+  let orgCard = null;
+  try { orgCard = await (await import('./orgchart.js')).dashboardCard(); } catch (e) { console.warn(e); }
   let annHtml = '';
   try {
     const A = await import('./announcements.js');
@@ -81,5 +83,7 @@ export async function render(el) {
       ${cycle?.reviewDeadline ? stat('Review deadline', fmtDate(cycle.reviewDeadline)) : ''}
     </div>
     ${annHtml}
+    ${orgCard?.html || ''}
     ${adminHtml}`;
+  if (orgCard) orgCard.bind($('#org-card'));
 }

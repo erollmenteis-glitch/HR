@@ -10,7 +10,8 @@ export async function render(el) {
   const career = await import('./career.js');
   const careerHtml = await career.profileCareerCard(p.id);
   el.innerHTML = `
-    <div class="page-head"><h1>My Profile</h1><a class="btn" href="#/history/${p.id}">🕘 My history</a></div>
+    <div class="page-head"><h1>My Profile</h1><div class="btn-row"><button class="btn" id="my-jd">📄 My job description</button><a class="btn" href="#/history/${p.id}">🕘 My history</a></div></div>
+    <div id="personal-wrap"></div>
     <div class="grid-2">
       <div class="card"><dl class="info-grid one-col">
         <div><dt>Name</dt><dd>${esc(p.name)}</dd></div>
@@ -44,6 +45,8 @@ export async function render(el) {
       </div>
     </div>`;
   $('#view-terms')?.addEventListener('click', showTerms);
+  import('./personal.js').then(m => m.profileCard($('#personal-wrap'))).catch(e => console.warn(e));
+  $('#my-jd').onclick = async () => { const o = await import('./orgchart.js'); o.showJD(p.position || '', await o.loadJDs(), await o.loadSnapshot()); };
   if ($('#my-career')) career.bindLetters($('#my-career'), await career.loadCareer(p.id));
   $('#my-lang').onchange = e => setLang(e.target.value, l => updateDoc(doc(db, 'users', p.id), { lang: l }));
   $('#phone-form').onsubmit = async e => {

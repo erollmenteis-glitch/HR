@@ -93,10 +93,29 @@ service cloud.firestore {
 
     // School settings (name, logo, report layout). Readable before sign-in so the login page shows the logo.
     match /settings/{id} {
-      allow get: if id == 'school' || (id in ['probation', 'terms'] && isActive()) || (id == 'telegram' && tgSender());
+      allow get: if id == 'school' || (id in ['probation', 'terms', 'orgchart'] && isActive()) || (id == 'telegram' && tgSender());
       allow write: if (id == 'school' && can('manageSettings'))
         || (id == 'probation' && can('manageProbation'))
-        || (id in ['telegram', 'terms'] && can('manageSettings'));
+        || (id in ['telegram', 'terms'] && can('manageSettings'))
+        || (id == 'orgchart' && can('manageStaff'));
+    }
+
+    // Job descriptions (one per position) – everyone reads, HR writes.
+    match /jobDescriptions/{id} {
+      allow read: if isActive();
+      allow write: if can('manageStaff');
+    }
+
+    // Personal information: filled in ONCE by the staff member, then locked. HR can read, edit and unlock it.
+    match /staffPersonal/{uid} {
+      allow read: if isActive() && (request.auth.uid == uid || can('manageStaff'));
+      allow create: if can('manageStaff')
+        || (isActive() && request.auth.uid == uid && request.resource.data.uid == uid
+            && request.resource.data.submitted == true && request.resource.data.unlocked == false);
+      allow update: if can('manageStaff')
+        || (isActive() && request.auth.uid == uid && resource.data.unlocked == true
+            && request.resource.data.uid == uid && request.resource.data.submitted == true && request.resource.data.unlocked == false);
+      allow delete: if can('manageStaff');
     }
 
     // Telegram messages queued by staff who cannot read the bot token; sent by the next HR / manager browser.
