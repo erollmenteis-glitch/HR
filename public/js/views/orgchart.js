@@ -94,18 +94,36 @@ function person(x, jds, cls = '') {
     <span class="org-av">${esc(initials(x.name))}</span><span class="org-txt"><b data-no-i18n>${esc(x.name)}</b>
     <span class="org-pos" data-no-i18n>${esc(jd ? tl(jd) : x.position || '—')}${jd ? ' 📄' : ''}</span></span></button>`;
 }
-export function chartHtml(s, jds, { compact = false } = {}) {
+export function chartHtml(s, jds, { compact = false, lv = null } = {}) {
   if (!s || !s.count) return '<p class="empty">The organisation chart is not available yet. It appears after HR has added staff.</p>';
-  const groups = d => { const g = new Map(); for (const m of d.members) { const k = m.position || '—'; if (!g.has(k)) g.set(k, []); g.get(k).push(m); } return [...g]; };
+  lv ||= { levels: DEFAULT_LEVELS, positions: {}, auto: {} };
+  const L = x => levelOf(lv, x.position);
+  const byLevel = (a, b) => L(a) - L(b) || (a.position || '').localeCompare(b.position || '') || a.name.localeCompare(b.name);
+  const lvlName = n => { const l = lv.levels.find(x => x.n === n); return l ? (lang() === 'km' && l.nameKm ? l.nameKm : l.name) : `Level ${n}`; };
+  // departments with the highest level (smallest number) first
+  const top = d => Math.min(...[d.head, ...d.members].filter(Boolean).map(L), 99);
+  const depts = [...s.departments].sort((a, b) => (a.name ? 0 : 1) - (b.name ? 0 : 1) || top(a) - top(b) || a.name.localeCompare(b.name));
+  const members = d => {
+    const ms = [...d.members].sort(byLevel), out = [];
+    let cur = null;
+    for (const [pos, g] of [...ms.reduce((m, x) => { const k = (x.position || '—') + '|' + L(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x); return m; }, new Map())]) {
+      const n = L(g[0]);
+      if (n !== cur) { out.push(`<div class="org-lvl-sep"><span class="lvl-n">${n}</span><span data-no-i18n>${esc(lvlName(n))}</span></div>`); cur = n; }
+      const position = pos.split('|')[0];
+      out.push(compact && g.length > 3
+        ? `<button type="button" class="org-group" data-pos="${esc(position)}"><b data-no-i18n>${esc(tl(jdFor(jds, position)) || position)}</b> <span class="badge b-gray">${g.length}</span>${jdFor(jds, position) ? ' 📄' : ''}</button>`
+        : g.map(m => person(m, jds)).join(''));
+    }
+    return out.join('');
+  };
+  const headTag = x => x ? person(x, jds, 'head').replace('<span class="org-txt">', `<span class="lvl-n lvl-mini" title="${esc(lvlName(L(x)))}">${L(x)}</span><span class="org-txt">`) : '';
   return `<div class="org ${compact ? 'org-compact' : ''}">
     <div class="org-top"><div class="org-school">${school().logo ? `<img src="${esc(school().logo)}" alt="">` : '🏫'} <b data-no-i18n>${esc(school().name)}</b></div>
-      ${s.leaders.length ? `<div class="org-leaders">${s.leaders.map(l => person(l, jds, 'leader')).join('')}</div>` : ''}</div>
-    <div class="org-depts">${s.departments.map(d => `<div class="org-dept">
+      ${s.leaders.length ? `<div class="org-leaders">${[...s.leaders].sort(byLevel).map(l => person(l, jds, 'leader').replace('<span class="org-txt">', `<span class="lvl-n lvl-mini" title="${esc(lvlName(L(l)))}">${L(l)}</span><span class="org-txt">`)).join('')}</div>` : ''}</div>
+    <div class="org-depts">${depts.map(d => `<div class="org-dept">
       <div class="org-dept-name">${d.name ? `🏢 <span data-no-i18n>${esc(d.name)}</span>` : '<span>Other staff</span>'}</div>
-      ${d.head ? person(d.head, jds, 'head') : ''}
-      <div class="org-members">${groups(d).map(([pos, ms]) => compact && ms.length > 3
-        ? `<button type="button" class="org-group" data-pos="${esc(pos)}"><b data-no-i18n>${esc(tl(jdFor(jds, pos)) || pos)}</b> <span class="badge b-gray">${ms.length}</span>${jdFor(jds, pos) ? ' 📄' : ''}</button>`
-        : ms.map(m => person(m, jds)).join('')).join('')}</div>
+      ${headTag(d.head)}
+      <div class="org-members">${members(d)}</div>
     </div>`).join('')}</div></div>`;
 }
 export function levelChartHtml(s, jds, lv) {
@@ -189,7 +207,7 @@ export async function render(el) {
     <div class="seg no-print" id="org-view"><button type="button" data-v="level" class="${view === 'level' ? 'on' : ''}">📶 By level</button><button type="button" data-v="dept" class="${view === 'dept' ? 'on' : ''}">🏢 By department</button></div>
     <div class="card form-doc">${printHeader('Organisation chart', s?.updatedAt ? `<span>Updated</span> ${fmtDate(s.updatedAt.toDate?.() || s.updatedAt)}` : '')}
       <p class="muted small no-print">Click a person to see the job description of their position. 📄 = job description available.</p>
-      ${view === 'level' ? levelChartHtml(s, jds, lv) : chartHtml(s, jds)}${printFooter()}</div>`;
+      ${view === 'level' ? levelChartHtml(s, jds, lv) : chartHtml(s, jds, { lv })}${printFooter()}</div>`;
   bindChart(el, s, jds);
   el.querySelectorAll('#org-view [data-v]').forEach(b => b.onclick = () => { try { localStorage.setItem('hr.orgview', b.dataset.v); } catch { /* ignore */ } render(el); });
   $('#org-refresh')?.addEventListener('click', async () => { await loadSnapshot({ refresh: true }); toast('Organisation chart updated.'); render(el); });

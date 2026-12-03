@@ -444,3 +444,8 @@ body.no-scroll { overflow: hidden; }
 
 .work-box { background: var(--gray-l); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; }
 .work-box .info-grid { margin-top: 6px; }
+
+/* Organisation chart by department, ordered by level */
+.org-lvl-sep { display: flex; align-items: center; gap: 6px; font-size: .72rem; font-weight: 700; color: var(--muted); margin: 4px 0 0; text-transform: uppercase; letter-spacing: .03em; }
+.org-lvl-sep .lvl-n { min-width: 18px; height: 18px; font-size: .68rem; border-radius: 5px; }
+.lvl-mini { min-width: 18px; height: 18px; font-size: .68rem; border-radius: 5px; flex: none; }
