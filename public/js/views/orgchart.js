@@ -122,7 +122,7 @@ export async function dashboardCard() {
 }
 export async function render(el) {
   const [s, jds] = await Promise.all([loadSnapshot(), loadJDs()]);
-  el.innerHTML = `<div class="page-head no-print"><h1>Organisation chart</h1><div class="btn-row">
+  el.innerHTML = `<div class="page-head no-print"><h1>Organisation chart</h1><div class="btn-row" id="org-tools">
       ${can('manageStaff') ? '<button class="btn" id="org-refresh">↻ Refresh</button><a class="btn" href="#/jobs">📄 Job descriptions</a>' : ''}
       <button class="btn" onclick="window.print()">🖨 Print / PDF</button></div></div>
     <div class="card form-doc">${printHeader('Organisation chart', s?.updatedAt ? `<span>Updated</span> ${fmtDate(s.updatedAt.toDate?.() || s.updatedAt)}` : '')}

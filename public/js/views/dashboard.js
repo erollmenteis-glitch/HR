@@ -58,8 +58,6 @@ export async function render(el) {
   }
 
   const pending = toReview.filter(e => e.status === 'self_submitted');
-  let orgCard = null;
-  try { orgCard = await (await import('./orgchart.js')).dashboardCard(); } catch (e) { console.warn(e); }
   let annHtml = '';
   try {
     const A = await import('./announcements.js');
@@ -83,7 +81,7 @@ export async function render(el) {
       ${cycle?.reviewDeadline ? stat('Review deadline', fmtDate(cycle.reviewDeadline)) : ''}
     </div>
     ${annHtml}
-    ${orgCard?.html || ''}
     ${adminHtml}`;
-  if (orgCard) orgCard.bind($('#org-card'));
+  // keep the organisation-chart snapshot fresh for everyone (HR rebuilds it when it is old)
+  import('./orgchart.js').then(o => o.loadSnapshot()).catch(() => {});
 }

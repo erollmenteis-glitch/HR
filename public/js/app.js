@@ -34,6 +34,7 @@ const routes = {
 
 // Menu groups: one menu item, with tabs at the top of the page for the pages inside it.
 const GROUPS = {
+  home: { icon: '📊', label: 'Dashboard', tabs: [['dashboard', '📊', 'Overview'], ['orgchart', '🏢', 'Organisation chart']] },
   kpi: { icon: '📝', label: 'KPI & Evaluation', tabs: [['evaluations', '📝', 'Evaluations'], ['monthly', '🗓️', 'Monthly KPI']] },
   people: { icon: '👥', label: 'Staff', tabs: [['staff', '👥', 'Staff list'], ['probation', '🌱', 'Probation'], ['requests', '📄', 'Requests']] },
   config: { icon: '🛠️', label: 'Settings', tabs: [['departments', '🏢', 'Departments'], ['roles', '🔐', 'System Roles'], ['settings', '🎨', 'School Settings'], ['branches', '🏫', 'Branches'], ['jobs', '📄', 'Job descriptions']] }
@@ -42,13 +43,13 @@ const GROUP_OF = { evaluation: 'kpi', ...Object.fromEntries(Object.entries(GROUP
 function canSee(r) {
   return ({
     staff: can('viewStaff'), departments: can('manageDepartments'), roles: can('manageRoles'), settings: can('manageSettings'), branches: can('manageSettings'),
-    probation: can('manageProbation') || can('manageDeptEvaluations') || can('reviewAssigned') || state.profile?.employmentStatus === 'probation',
+    probation: can('manageProbation') || can('viewProbation') || can('manageDeptEvaluations') || can('reviewAssigned') || state.profile?.employmentStatus === 'probation',
     setup: can('evaluationSetup'), jobs: can('manageStaff'), reports: can('viewReports'), history: can('viewStaff'), finance: can('viewSalary') || can('manageSalary')
   })[r] ?? true;
 }
 const groupTabs = g => GROUPS[g].tabs.filter(([r]) => canSee(r));
 function navItems() {
-  const items = [['dashboard', '📊', 'Dashboard'], ['announcements', '📢', 'Announcements'], ['@kpi'], ['documents', '📁', 'HR Documents'], ['@people'],
+  const items = [['@home'], ['announcements', '📢', 'Announcements'], ['@kpi'], ['documents', '📁', 'HR Documents'], ['@people'],
     ['setup', '⚙️', 'Evaluation Setup'], ['reports', '📈', 'Reports'], ['history', '🕘', 'Staff history'], ['finance', '💵', 'Finance'], ['@config'], ['profile', '👤', 'My Profile']];
   return items.flatMap(([r, i, l]) => {
     if (r[0] !== '@') return canSee(r) ? [[r, i, l, '']] : [];

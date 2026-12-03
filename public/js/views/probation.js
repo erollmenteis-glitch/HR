@@ -68,7 +68,7 @@ export async function loadProbations() {
   const col = collection(db, 'probations'), me = state.profile.id;
   const qs = [getDocs(query(col, where('reviewerUid', '==', me))), getDocs(query(col, where('uid', '==', me)))];
   if (can('manageDeptEvaluations')) qs.push(getDocs(query(col, where('deptHeadUid', '==', me))));
-  if (can('manageProbation')) qs.push(getDocs(col));
+  if (can('manageProbation') || can('viewProbation')) qs.push(getDocs(col));
   const map = new Map();
   for (const r of await Promise.allSettled(qs)) if (r.status === 'fulfilled') rows(r.value).forEach(p => map.set(p.id, p));
   return [...map.values()].sort((a, b) => (a.endDate || '').localeCompare(b.endDate || ''));
@@ -123,7 +123,7 @@ export async function probationAlerts() {
 export async function render(el, id) {
   if (id) return renderOne(el, id);
   const [list, rules] = await Promise.all([loadProbations(), loadRules(true)]);
-  const me = state.profile.id, hr = can('manageProbation');
+  const me = state.profile.id, hr = can('manageProbation'), seeAll = hr || can('viewProbation');
   const mine = list.filter(p => p.uid === me);
   const toReview = list.filter(p => p.reviewerUid === me && p.uid !== me);
   const requests = hr ? list.filter(p => p.status === 'requested') : [];
@@ -152,10 +152,10 @@ export async function render(el, id) {
     ${hr ? `<div class="card"><div class="card-head"><h2>Waiting for HR decision</h2>${requests.length ? `<span class="badge b-amber">${requests.length}</span>` : ''}</div>
       ${table(requests, { rec: true, primary: () => true, label: () => 'Decide' })}</div>` : ''}
     ${toReview.length ? `<div class="card"><h2>Staff I review</h2>${table(toReview, { primary: p => ['in_probation', 'returned'].includes(p.status), label: p => ['in_probation', 'returned'].includes(p.status) ? 'Review' : 'Open' })}</div>` : ''}
-    ${hr || can('manageDeptEvaluations') ? `<div class="card"><div class="card-head"><h2>${hr ? 'All probation records' : 'My department'}</h2>
+    ${seeAll || can('manageDeptEvaluations') ? `<div class="card"><div class="card-head"><h2>${seeAll ? 'All probation records' : 'My department'}</h2>
       <div class="btn-row"><input type="search" id="q" placeholder="Search…"><select id="st"><option value="">All statuses</option>
         ${Object.entries(PROB_STATUS).map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`).join('')}</select></div></div>
-      <div id="all-wrap">${table(hr ? list : list.filter(p => p.deptHeadUid === me), { rec: true })}</div></div>` : ''}`;
+      <div id="all-wrap">${table(seeAll ? list : list.filter(p => p.deptHeadUid === me), { rec: true })}</div></div>` : ''}`;
 
   const f = () => { const q = ($('#q')?.value || '').toLowerCase(), st = $('#st')?.value || '';
     $$('#all-wrap tbody tr').forEach(tr => tr.hidden = !tr.dataset.search.includes(q) || (st && tr.dataset.status !== st)); };

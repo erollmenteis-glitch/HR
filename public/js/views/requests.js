@@ -48,7 +48,7 @@ export function draftLetter(type, lang, u, r, extra = {}) {
 
 export async function loadRequests() {
   const col = collection(db, 'requests');
-  const snap = can('manageRequests') ? await getDocs(col) : await getDocs(query(col, where('uid', '==', state.profile.id)));
+  const snap = can('manageRequests') || can('viewRequests') ? await getDocs(col) : await getDocs(query(col, where('uid', '==', state.profile.id)));
   return rows(snap).sort((a, b) => ms(b.createdAt) - ms(a.createdAt));
 }
 export async function requestAlerts() {
@@ -66,9 +66,9 @@ async function notify(uid, title, body, link) {
 // ---------------------------------------------------------------- list page
 export async function render(el, id) {
   if (id) return renderOne(el, id);
-  const hr = can('manageRequests'), me = state.profile.id;
+  const hr = can('manageRequests'), seeAll = hr || can('viewRequests'), me = state.profile.id;
   const list = await loadRequests();
-  const mine = list.filter(r => r.uid === me), pending = hr ? list.filter(r => r.status === 'pending') : [];
+  const mine = list.filter(r => r.uid === me), pending = seeAll ? list.filter(r => r.status === 'pending') : [];
   const table = (rs, all) => rs.length ? `<div class="table-wrap"><table class="table">
     <thead><tr><th>Letter</th>${all ? '<th>Staff</th>' : ''}<th>Purpose</th><th>Requested</th><th>Needed by</th><th>Status</th><th></th></tr></thead>
     <tbody>${rs.map(r => `<tr data-status="${r.status}" data-type="${r.type}" data-search="${esc([r.staffName, r.department, r.purpose].join(' ').toLowerCase())}">
@@ -82,9 +82,9 @@ export async function render(el, id) {
     <div class="page-head"><h1>Requests</h1><div class="btn-row"><button class="btn btn-primary" id="new-req">+ New request</button></div></div>
     <p class="muted">Ask HR for an official letter. You will be notified when it is ready, and you can print it here.</p>
     <div class="req-types">${Object.entries(REQ_TYPES).map(([k, t]) => `<button class="req-type card" data-new="${k}"><span class="req-icon">${t.icon}</span><b>${esc(t.label)}</b></button>`).join('')}</div>
-    ${hr ? `<div class="card"><div class="card-head"><h2>Waiting for HR</h2>${pending.length ? `<span class="badge b-amber">${pending.length}</span>` : ''}</div>${table(pending, true)}</div>` : ''}
+    ${seeAll ? `<div class="card"><div class="card-head"><h2>Waiting for HR</h2>${pending.length ? `<span class="badge b-amber">${pending.length}</span>` : ''}</div>${table(pending, true)}</div>` : ''}
     <div class="card"><h2>My requests</h2>${table(mine, false)}</div>
-    ${hr ? `<div class="card"><div class="card-head"><h2>All requests</h2><div class="btn-row"><input type="search" id="q" placeholder="Search…">
+    ${seeAll ? `<div class="card"><div class="card-head"><h2>All requests</h2><div class="btn-row"><input type="search" id="q" placeholder="Search…">
       <select id="ft"><option value="">All letters</option>${Object.entries(REQ_TYPES).map(([k, t]) => `<option value="${k}">${esc(t.label)}</option>`).join('')}</select>
       <select id="fs"><option value="">All statuses</option>${Object.entries(REQ_STATUS).map(([k, t]) => `<option value="${k}">${esc(t.label)}</option>`).join('')}</select></div></div>
       <div id="all-req">${table(list, true)}</div></div>` : ''}`;

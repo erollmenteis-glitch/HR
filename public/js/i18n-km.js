@@ -1160,3 +1160,23 @@ KM_PATTERNS.unshift(
   [/^Personal information – (.+)$/, n => `ព័ត៌មានផ្ទាល់ខ្លួន – ${n}`],
   [/^(.+) can now update their personal information\.?$/, n => `${n} អាចកែព័ត៌មានផ្ទាល់ខ្លួនបានឥឡូវនេះ`]
 );
+
+// ---- View / Edit permissions, Dashboard tabs
+Object.assign(KM, {
+  'Overview': 'ទិដ្ឋភាពទូទៅ', 'Area': 'ផ្នែកការងារ', 'View': 'មើល', 'Edit': 'កែ', 'people': 'នាក់',
+  'For every area, tick whether the role can': 'សម្រាប់ផ្នែកការងារនីមួយៗ ធីកថាតើតួនាទីអាច', 'it or also': 'ឬអាច', 'it (Edit includes View).': 'ផងដែរ (កែ រួមបញ្ចូលការមើល)។',
+  'Staff list & profiles': 'បញ្ជី និងប្រវត្តិរូបបុគ្គលិក', 'Letter requests': 'សំណើលិខិត', 'Salaries & promotions': 'ប្រាក់បៀវត្ស និងការដំឡើងតួនាទី',
+  'HR documents of all staff': 'ឯកសារធនធានមនុស្សរបស់បុគ្គលិកទាំងអស់', 'Evaluations, monthly KPI & reports (whole school)': 'ការវាយតម្លៃ KPI ប្រចាំខែ និងរបាយការណ៍ (ទូទាំងសាលា)',
+  'Own department (head of department)': 'ផ្នែកផ្ទាល់ខ្លួន (ប្រធានផ្នែក)', 'Can be chosen as an evaluator': 'អាចត្រូវបានជ្រើសជាអ្នកវាយតម្លៃ',
+  'Evaluation setup (KPI templates, criteria, weights)': 'ការកំណត់ការវាយតម្លៃ (គំរូ KPI លក្ខណៈវិនិច្ឆ័យ ទម្ងន់)', 'School settings, branches, Telegram, terms': 'ការកំណត់សាលា សាខា Telegram លក្ខខណ្ឌ',
+  'System roles & permissions': 'តួនាទី និងសិទ្ធិក្នុងប្រព័ន្ធ', 'Requests: see all letter requests and issued letters': 'សំណើ៖ មើលសំណើលិខិត និងលិខិតដែលបានចេញទាំងអស់',
+  'Probation: see all probation records': 'ការសាកល្បង៖ មើលកំណត់ត្រាសាកល្បងទាំងអស់',
+  'Edit: add / edit staff, Excel import & export, resign, suspend, personal information, job descriptions': 'កែ៖ បន្ថែម / កែបុគ្គលិក នាំចូល និងនាំចេញ Excel លាលែង ព្យួរការងារ ព័ត៌មានផ្ទាល់ខ្លួន ការពិពណ៌នាការងារ',
+  'Edit: start probation, review rules, approve pass / extend / not pass': 'កែ៖ ចាប់ផ្តើមការសាកល្បង វិធានការពិនិត្យ អនុម័ត ជាប់ / បន្ត / មិនជាប់',
+  'Edit: issue or reject recommendation letters, employment and salary certificates': 'កែ៖ ចេញ ឬបដិសេធលិខិតណែនាំ លិខិតបញ្ជាក់ការងារ និងប្រាក់បៀវត្ស',
+  'View: the Finance page (read only). Edit: record promotions and salary changes': 'មើល៖ ទំព័រហិរញ្ញវត្ថុ (មើលប៉ុណ្ណោះ)។ កែ៖ កត់ត្រាការដំឡើងតួនាទី និងការផ្លាស់ប្តូរប្រាក់បៀវត្ស',
+  'Everyone always sees their own documents and school-wide documents': 'គ្រប់គ្នាតែងតែមើលឃើញឯកសាររបស់ខ្លួន និងឯកសារទូទាំងសាលា',
+  'Edit: generate, reopen and delete forms, review all forms': 'កែ៖ បង្កើត បើកឡើងវិញ និងលុបទម្រង់ ពិនិត្យទម្រង់ទាំងអស់',
+  'Generate forms, approve monthly KPI and send reminders for the department they lead': 'បង្កើតទម្រង់ អនុម័ត KPI ប្រចាំខែ និងផ្ញើការរំលឹកសម្រាប់ផ្នែកដែលខ្លួនដឹកនាំ',
+  '— = this area has only one level.': '— = ផ្នែកនេះមានតែកម្រិតមួយ។', 'Everyone': 'គ្រប់គ្នា'
+});

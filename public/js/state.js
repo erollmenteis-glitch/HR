@@ -40,17 +40,37 @@ export const PERMISSIONS = [
   { key: 'manageRoles', group: 'Staff', label: 'Manage roles & change people\'s roles', needs: ['viewStaff'] },
   { key: 'reviewAssigned', group: 'Evaluation', label: 'Can be chosen as an evaluator for other staff' },
   { key: 'evaluationSetup', group: 'Evaluation', label: 'Evaluation setup (KPI templates, weights, competencies)' },
-  { key: 'manageEvaluations', group: 'Evaluation', label: 'Generate / reopen / delete forms, see and review all forms', needs: ['viewStaff'] },
+  { key: 'manageEvaluations', group: 'Evaluation', label: 'Generate / reopen / delete forms, see and review all forms', needs: ['viewStaff', 'viewReports'] },
   { key: 'manageDeptEvaluations', group: 'Evaluation', label: 'Head of department: generate forms & follow progress for own department', needs: ['viewStaff'] },
   { key: 'viewReports', group: 'Evaluation', label: 'Reports, CSV export & whole-school dashboard' },
   { key: 'viewAllDocuments', group: 'Documents', label: 'View all staff documents' },
   { key: 'manageDocuments', group: 'Documents', label: 'Upload / delete documents for anyone', needs: ['viewAllDocuments', 'viewStaff'] },
-  { key: 'manageRequests', group: 'Staff', label: 'Requests: issue recommendation letters, employment and salary certificates', needs: ['viewStaff'] },
-  { key: 'manageSalary', group: 'Staff', label: 'Promotions and salary: change positions, see and update salaries', needs: ['viewStaff'] },
+  { key: 'viewRequests', group: 'Staff', label: 'Requests: see all letter requests and issued letters', needs: ['viewStaff'] },
+  { key: 'manageRequests', group: 'Staff', label: 'Requests: issue recommendation letters, employment and salary certificates', needs: ['viewStaff', 'viewRequests'] },
+  { key: 'viewProbation', group: 'Staff', label: 'Probation: see all probation records', needs: ['viewStaff'] },
+  { key: 'manageSalary', group: 'Staff', label: 'Promotions and salary: change positions, see and update salaries', needs: ['viewStaff', 'viewSalary'] },
   { key: 'viewSalary', group: 'Staff', label: 'Finance: see salaries, promotions and salary certificate requests (read only)', needs: ['viewStaff'] },
-  { key: 'manageProbation', group: 'Staff', label: 'Probation: start probation and approve pass / extend / not pass', needs: ['viewStaff'] },
+  { key: 'manageProbation', group: 'Staff', label: 'Probation: start probation and approve pass / extend / not pass', needs: ['viewStaff', 'viewProbation'] },
   { key: 'manageAnnouncements', group: 'School', label: 'Post, edit and delete announcements' },
   { key: 'manageSettings', group: 'School', label: 'School settings: name, logo, report layout, branches' }
+];
+
+// The System Roles page shows the permissions as areas with a View and an Edit level.
+// view / edit = permission key, null = not used, '*' = everyone can always do it. Edit includes View.
+export const MODULES = [
+  { group: 'Staff', label: 'Staff list & profiles', view: 'viewStaff', edit: 'manageStaff', hint: 'Edit: add / edit staff, Excel import & export, resign, suspend, personal information, job descriptions' },
+  { group: 'Staff', label: 'Probation', view: 'viewProbation', edit: 'manageProbation', hint: 'Edit: start probation, review rules, approve pass / extend / not pass' },
+  { group: 'Staff', label: 'Letter requests', view: 'viewRequests', edit: 'manageRequests', hint: 'Edit: issue or reject recommendation letters, employment and salary certificates' },
+  { group: 'Staff', label: 'Salaries & promotions', view: 'viewSalary', edit: 'manageSalary', hint: 'View: the Finance page (read only). Edit: record promotions and salary changes' },
+  { group: 'Staff', label: 'HR documents of all staff', view: 'viewAllDocuments', edit: 'manageDocuments', hint: 'Everyone always sees their own documents and school-wide documents' },
+  { group: 'Staff', label: 'Departments', view: null, edit: 'manageDepartments' },
+  { group: 'Evaluation', label: 'Evaluations, monthly KPI & reports (whole school)', view: 'viewReports', edit: 'manageEvaluations', hint: 'Edit: generate, reopen and delete forms, review all forms' },
+  { group: 'Evaluation', label: 'Own department (head of department)', view: null, edit: 'manageDeptEvaluations', hint: 'Generate forms, approve monthly KPI and send reminders for the department they lead' },
+  { group: 'Evaluation', label: 'Can be chosen as an evaluator', view: null, edit: 'reviewAssigned' },
+  { group: 'Evaluation', label: 'Evaluation setup (KPI templates, criteria, weights)', view: null, edit: 'evaluationSetup' },
+  { group: 'School', label: 'Announcements', view: '*', edit: 'manageAnnouncements' },
+  { group: 'School', label: 'School settings, branches, Telegram, terms', view: null, edit: 'manageSettings' },
+  { group: 'School', label: 'System roles & permissions', view: null, edit: 'manageRoles' }
 ];
 
 // 'admin' always has every permission and cannot be edited. 'evaluator' and 'staff' are built in

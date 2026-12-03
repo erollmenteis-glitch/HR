@@ -1,10 +1,10 @@
 // System roles: edit what each role can do, create custom roles, and change people's roles.
 import { db, doc, setDoc, updateDoc, deleteDoc, serverTimestamp } from '../firebase.js';
-import { state, PERMISSIONS, BUILTIN_ROLES, roleName, roleDef, rolesMap, isAdmin } from '../state.js';
+import { state, PERMISSIONS, MODULES, BUILTIN_ROLES, roleName, roleDef, rolesMap, isAdmin } from '../state.js';
 import { esc, toast, confirmBox, openModal, $, $$ } from '../ui.js';
 import { loadUsers } from './staff.js';
 
-const ICONS = { admin: '🛡️', head: '🧭', evaluator: '🧑‍🏫', staff: '👤' };
+const ICONS = { admin: '🛡️', head: '🧭', evaluator: '🧑‍🏫', finance: '💵', staff: '👤' };
 const slug = s => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'role';
 
 export async function render(el) {
@@ -13,14 +13,18 @@ export async function render(el) {
   const ids = Object.keys(roles);
   const members = id => users.filter(u => u.role === id);
   const myRole = state.profile.role;
-  const groups = [...new Set(PERMISSIONS.map(p => p.group))];
+  const groups = [...new Set(MODULES.map(m => m.group))];
+  const label = k => PERMISSIONS.find(p => p.key === k)?.label || k;
 
-  const checkCell = (id, p) => {
+  // one tick box: View or Edit of one area for one role
+  const box = (id, key, kind, area) => {
+    if (key === null) return '<span class="muted">—</span>';
+    if (key === '*') return '<span class="yes" title="Everyone">✓</span>';
     if (id === 'admin') return '<span class="yes" title="HR Admin always has every permission">✓</span>';
-    const on = roleDef(id)?.permissions?.[p.key] === true;
-    const lockSelf = id === myRole && p.key === 'manageRoles'; // do not lock yourself out
-    return `<input type="checkbox" class="perm" data-role="${esc(id)}" data-perm="${p.key}" ${on ? 'checked' : ''}
-      ${lockSelf ? 'disabled title="You cannot remove this from your own role"' : ''} aria-label="${esc(roleName(id))}: ${esc(p.label)}">`;
+    const on = roleDef(id)?.permissions?.[key] === true;
+    const lockSelf = id === myRole && key === 'manageRoles'; // do not lock yourself out
+    return `<input type="checkbox" class="perm perm-${kind}" data-role="${esc(id)}" data-perm="${key}" ${on ? 'checked' : ''}
+      title="${esc(label(key))}" ${lockSelf ? 'disabled title="You cannot remove this from your own role"' : ''} aria-label="${esc(roleName(id))}: ${esc(area)} – ${kind}">`;
   };
 
   el.innerHTML = `
@@ -28,25 +32,27 @@ export async function render(el) {
       <h1>System Roles</h1>
       <div class="btn-row"><button class="btn btn-primary" id="new-role">+ New role</button></div>
     </div>
-    <p class="muted">Each person has one role. Tick what each role can do – changes are saved immediately and enforced by the server.
-      Everyone can always use their own profile, own documents, own self-assessment, and review the staff assigned to them.</p>
+    <p class="muted">Each person has one role. For every area, tick whether the role can <b>View</b> it or also <b>Edit</b> it (Edit includes View).
+      Changes are saved immediately and enforced by the server. Everyone can always use their own profile, own documents, own self-assessment and requests,
+      and review the staff assigned to them.</p>
 
     <div class="card table-wrap">
-      <table class="table matrix" id="matrix">
-        <thead><tr><th>Permission</th>${ids.map(id => `<th class="center role-col">
+      <table class="table matrix ve-matrix" id="matrix">
+        <thead><tr><th rowspan="2">Area</th>${ids.map(id => `<th class="center role-col" colspan="2">
           <div class="role-head">${ICONS[id] || '🏷️'} ${esc(roles[id])}</div>
-          <div class="muted small">${members(id).filter(u => u.active).length} people</div>
+          <div class="muted small">${members(id).filter(u => u.active).length} <span>people</span></div>
           ${id === 'admin' ? '<div class="muted small">fixed</div>' : `<div class="role-actions">
             <button class="link small" data-edit-role="${esc(id)}">Edit</button>
             ${BUILTIN_ROLES[id] ? '' : `· <button class="link small danger" data-del-role="${esc(id)}">Delete</button>`}</div>`}
-        </th>`).join('')}</tr></thead>
+        </th>`).join('')}</tr>
+        <tr class="ve-head">${ids.map(() => '<th class="center">View</th><th class="center">Edit</th>').join('')}</tr></thead>
         <tbody>${groups.map(g => `
-          <tr class="section-row"><td colspan="${ids.length + 1}">${esc(g)}</td></tr>
-          ${PERMISSIONS.filter(p => p.group === g).map(p => `<tr><td>${esc(p.label)}</td>
-            ${ids.map(id => `<td class="center">${checkCell(id, p)}</td>`).join('')}</tr>`).join('')}`).join('')}
+          <tr class="section-row"><td colspan="${ids.length * 2 + 1}">${esc(g)}</td></tr>
+          ${MODULES.filter(m => m.group === g).map(m => `<tr><td><b>${esc(m.label)}</b>${m.hint ? `<div class="muted small">${esc(m.hint)}</div>` : ''}</td>
+            ${ids.map(id => `<td class="center ve-v">${box(id, m.view, 'view', m.label)}</td><td class="center ve-e">${box(id, m.edit, 'edit', m.label)}</td>`).join('')}</tr>`).join('')}`).join('')}
         </tbody>
       </table>
-      <p class="muted small">⚠️ "Manage roles" lets a person change what every role can do – give it only to people you trust.
+      <p class="muted small">— = this area has only one level. ⚠️ "System roles &amp; permissions" lets a person change what every role can do – give it only to people you trust.
         Only an HR Admin can make someone HR Admin.</p>
     </div>
 

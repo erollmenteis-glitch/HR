@@ -130,7 +130,7 @@ service cloud.firestore {
     // Letter requests: recommendation letter, employment / salary certificate.
     match /requests/{id} {
       function rq() { return resource.data; }
-      allow read: if isActive() && (rq().uid == request.auth.uid || can('manageRequests') || (can('viewSalary') && rq().type == 'salary'));
+      allow read: if isActive() && (rq().uid == request.auth.uid || can('manageRequests') || can('viewRequests') || (can('viewSalary') && rq().type == 'salary'));
       allow create: if isActive() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'pending'
         && request.resource.data.type in ['recommendation', 'employment', 'salary']
         && request.resource.data.keys().hasOnly(['uid', 'staffName', 'employeeId', 'department', 'position', 'type', 'purpose',
@@ -270,7 +270,7 @@ service cloud.firestore {
       function reviewerOf() {
         return pr().reviewerUid == request.auth.uid || (pr().get('deptHeadUid', '') == request.auth.uid && can('manageDeptEvaluations'));
       }
-      allow read: if isActive() && (pr().uid == request.auth.uid || reviewerOf() || can('manageProbation'));
+      allow read: if isActive() && (pr().uid == request.auth.uid || reviewerOf() || can('manageProbation') || can('viewProbation'));
       allow create: if can('manageProbation') || can('manageStaff');
       allow delete: if can('manageProbation');
       allow update: if can('manageProbation')

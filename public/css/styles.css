@@ -418,3 +418,10 @@ body.no-scroll { overflow: hidden; }
 .jd-purpose { white-space: pre-wrap; line-height: 1.6; }
 /* Personal information */
 .personal-form textarea { min-height: 60px; }
+
+/* Roles: View / Edit matrix */
+.ve-matrix th, .ve-matrix td { vertical-align: middle; }
+.ve-matrix .ve-head th { font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding-top: 2px; }
+.ve-matrix td.ve-v, .ve-matrix .ve-head th:nth-child(odd) { border-left: 1px solid var(--border); }
+.ve-matrix td.ve-e { background: #fafbfd; }
+.ve-matrix .perm-edit { accent-color: var(--green); }
