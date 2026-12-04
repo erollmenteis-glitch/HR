@@ -6,7 +6,7 @@ export const KM = {
   'KPI & Evaluations': 'KPI និងការវាយតម្លៃ',
   'HR Documents': 'ឯកសារធនធានមនុស្ស',
   'Staff': 'បុគ្គលិក',
-  'Departments': 'ផ្នែក',
+  'Departments': 'ផ្នែក/ការិយាល័យ',
   'System Roles': 'តួនាទីក្នុងប្រព័ន្ធ',
   'Evaluation Setup': 'ការកំណត់ការវាយតម្លៃ',
   'Reports': 'របាយការណ៍',
