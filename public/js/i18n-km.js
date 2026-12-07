@@ -1229,3 +1229,9 @@ Object.assign(KM, {
   'Job descriptions of this department': 'ការពិពណ៌នាការងាររបស់ផ្នែកនេះ', 'No job description yet': 'មិនទាន់មានការពិពណ៌នាការងារ',
   'No job descriptions for this department yet': 'មិនទាន់មានការពិពណ៌នាការងារសម្រាប់ផ្នែកនេះ'
 });
+Object.assign(KM, {
+  'All branches: see staff and records of every branch (otherwise only their own branch)': 'គ្រប់សាខា៖ មើលបុគ្គលិក និងកំណត់ត្រានៃគ្រប់សាខា (បើមិនដូច្នេះទេ មើលបានតែសាខារបស់ខ្លួន)',
+  'All branches (whole school)': 'គ្រប់សាខា (សាលាទាំងមូល)',
+  'Without it, the person only sees staff and records of the branch they are in. HR Admin always sees all branches.': 'បើគ្មានសិទ្ធិនេះ អ្នកប្រើមើលឃើញតែបុគ្គលិក និងកំណត់ត្រានៃសាខាដែលខ្លួនស្ថិតនៅប៉ុណ្ណោះ។ អ្នកគ្រប់គ្រងធនធានមនុស្សមើលឃើញគ្រប់សាខាជានិច្ច។'
+});
+KM_PATTERNS.unshift([/^Branch set to (.+) – you can only add staff to your own branch$/, (m, b) => `សាខាត្រូវបានកំណត់ជា ${b} – អ្នកអាចបន្ថែមបុគ្គលិកបានតែក្នុងសាខារបស់អ្នកប៉ុណ្ណោះ`]);

@@ -4,6 +4,7 @@ import { $, esc, fmtDate } from '../ui.js';
 import { loadMine, loadToReview, loadAllEvaluations, statusBadge } from './evaluations.js';
 import { loadCycle } from './setup.js';
 import { computeAlerts } from '../notifications.js';
+import { brWhere, allBranches } from '../scope.js';
 
 const stat = (label, value, sub = '', href = '') => `
   <${href ? `a href="${href}"` : 'div'} class="stat"><div class="stat-label">${esc(label)}</div>
@@ -18,8 +19,8 @@ export async function render(el) {
   if (reports || docsOk) {
     const none = { docs: [], size: 0 };
     const [users, evals, docs] = await Promise.all([
-      staffOk ? getDocs(collection(db, 'users')) : none, reports ? loadAllEvaluations(year) : [],
-      docsOk ? getDocs(collection(db, 'documents')) : none
+      staffOk ? getDocs(query(collection(db, 'users'), ...brWhere())) : none, reports ? loadAllEvaluations(year) : [],
+      docsOk ? (allBranches() ? getDocs(collection(db, 'documents')) : getDocs(query(collection(db, 'documents'), ...brWhere()))) : none
     ]);
     const active = users.docs.filter(d => d.data().active).length;
     const counts = Object.fromEntries(Object.keys(STATUS).map(k => [k, evals.filter(e => e.status === k).length]));

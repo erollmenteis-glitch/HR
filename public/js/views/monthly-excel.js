@@ -189,7 +189,7 @@ export function openImportDialog({ forms, reports, users, cycle, year, done }) {
           const f = g.form;
           await setDoc(ref, {
             year, uid: g.uid, key: g.mo.key, period: g.mo.period, month: g.mo.month, calYear: g.mo.calYear, label: g.mo.label,
-            staffName: f.staffName, department: f.department || '',
+            staffName: f.staffName, department: f.department || '', branch: f.branch || '',
             evaluatorUid: f.evaluatorUid || '', evaluatorName: f.evaluatorName || '', deptHeadUid: f.deptHeadUid || '',
             kpis: monthlyKpis(f.kpis),
             actuals: g.actuals, note: g.note, status, submittedAt: serverTimestamp(),

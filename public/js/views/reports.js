@@ -7,6 +7,7 @@ import { GRADES } from '../scoring.js';
 import { loadAllEvaluations, statusBadge } from './evaluations.js';
 import { printHeader, printFooter } from './settings.js';
 import { loadXLSX, autoWidth } from './staff-import.js';
+import { brWhere } from '../scope.js';
 
 const COLUMNS = [
   ['employeeId', 'Employee ID'], ['staffName', 'Name'], ['branch', 'Branch'], ['department', 'Department'], ['position', 'Position'],
@@ -28,7 +29,7 @@ export async function render(el) {
   const [evals, users, months] = await Promise.all([
     loadAllEvaluations(year),
     import('./staff.js').then(m => m.loadUsers()).catch(() => []),
-    getDocs(query(collection(db, 'monthlyKpis'), where('year', '==', year))).then(s => s.docs.map(d => d.data())).catch(() => [])
+    getDocs(query(collection(db, 'monthlyKpis'), where('year', '==', year), ...brWhere())).then(s => s.docs.map(d => d.data())).catch(() => [])
   ]);
   const userById = Object.fromEntries(users.map(u => [u.id, u]));
   const rows = evals.map(e => ({

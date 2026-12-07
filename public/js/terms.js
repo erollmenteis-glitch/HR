@@ -7,6 +7,7 @@ import { state, can, school } from './state.js';
 import { $, $$, esc, toast, openModal, fmtDate, fmtSize, errMsg } from './ui.js';
 import { logoImg } from './views/settings.js';
 import { lang } from './i18n.js';
+import { brWhere } from './scope.js';
 
 export const DEFAULT_TERMS = `1. I will keep staff and student information confidential and use this HR system only for school work.
 2. I will not share my password or let another person sign in with my account.
@@ -105,7 +106,7 @@ export async function showTerms() {
 export async function renderTermsSettings(el) {
   const [t, files] = await Promise.all([loadTerms(), orientationFiles()]);
   let users = [];
-  try { users = (await getDocs(collection(db, 'users'))).docs.map(d => ({ id: d.id, ...d.data() })).filter(u => u.active); } catch { /* no viewStaff */ }
+  try { users = (await getDocs(query(collection(db, 'users'), ...brWhere()))).docs.map(d => ({ id: d.id, ...d.data() })).filter(u => u.active); } catch { /* no viewStaff */ }
   const v = Number(t.version || 1);
   const accepted = users.filter(u => Number(u.termsAcceptedVersion || 0) >= v), pending = users.filter(u => Number(u.termsAcceptedVersion || 0) < v);
   el.innerHTML = `

@@ -8,6 +8,7 @@ import { aggregateMonthly, defaultAgg, AGG } from '../scoring.js';
 import { loadCycle } from './setup.js';
 import { printHeader, printFooter } from './settings.js';
 import { loadMine, loadAllEvaluations, loadDeptForms } from './evaluations.js';
+import { brWhere, inMyBranch } from '../scope.js';
 
 export const MSTATUS = {
   none: { label: 'Not started', cls: 'b-gray' },
@@ -31,7 +32,8 @@ export async function loadMyMonths(year, uid = state.profile.id) {
 export async function loadMonthsFor(ev) {
   const me = state.profile.id, col = collection(db, 'monthlyKpis');
   let q;
-  if (ev.uid === me || can('manageEvaluations') || can('viewReports')) q = query(col, where('uid', '==', ev.uid));
+  if (ev.uid === me) q = query(col, where('uid', '==', ev.uid));
+  else if ((can('manageEvaluations') || can('viewReports')) && inMyBranch(ev)) q = query(col, where('uid', '==', ev.uid), ...brWhere());
   else if (ev.evaluatorUid === me) q = query(col, where('uid', '==', ev.uid), where('evaluatorUid', '==', me));
   else if (ev.deptHeadUid === me) q = query(col, where('uid', '==', ev.uid), where('deptHeadUid', '==', me));
   else return [];
@@ -41,14 +43,14 @@ async function loadToReview(year) {
   const me = state.profile.id, col = collection(db, 'monthlyKpis');
   const qs = [getDocs(query(col, where('evaluatorUid', '==', me)))];
   if (can('manageDeptEvaluations')) qs.push(getDocs(query(col, where('deptHeadUid', '==', me))));
-  if (can('manageEvaluations')) qs.push(getDocs(query(col, where('evaluatorUid', '==', ''))));
+  if (can('manageEvaluations')) qs.push(getDocs(query(col, where('evaluatorUid', '==', ''), ...brWhere())));
   const map = new Map();
   (await Promise.all(qs)).forEach(s => rows(s).forEach(m => map.set(m.id, m)));
   return [...map.values()].filter(m => m.year === year && m.uid !== me);
 }
 async function loadOverview(year) {
   const col = collection(db, 'monthlyKpis');
-  if (can('manageEvaluations') || can('viewReports')) return rows(await getDocs(query(col, where('year', '==', year))));
+  if (can('manageEvaluations') || can('viewReports')) return rows(await getDocs(query(col, where('year', '==', year), ...brWhere())));
   if (can('manageDeptEvaluations')) return rows(await getDocs(query(col, where('deptHeadUid', '==', state.profile.id)))).filter(m => m.year === year);
   return [];
 }
@@ -182,7 +184,7 @@ async function renderForm(el, id) {
     if (!ev) { el.innerHTML = '<div class="card empty">Your monthly KPI form opens once your yearly evaluation form for this year has been generated.</div>'; return; }
     m = {
       id, year, uid, key, period: mo.period, month: mo.month, calYear: mo.calYear, label: mo.label,
-      staffName: state.profile.name, department: state.profile.department || '',
+      staffName: state.profile.name, department: state.profile.department || '', branch: ev.branch ?? state.profile.branch ?? '',
       evaluatorUid: ev.evaluatorUid || '', evaluatorName: ev.evaluatorName || '', deptHeadUid: ev.deptHeadUid || '',
       kpis: monthlyKpis(ev.kpis),
       actuals: {}, note: '', status: 'new'

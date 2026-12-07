@@ -6,13 +6,14 @@ import { tl, tlh } from '../i18n.js';
 import { loadCycle } from './setup.js';
 import { loadUsers } from './staff.js';
 import { openGenerateDialog, generatableDepartments, evalId } from './generate.js';
+import { brWhere } from '../scope.js';
 
 export { evalId };
 
 export const statusBadge = s => `<span class="badge ${STATUS[s]?.cls || 'b-gray'}">${esc(STATUS[s]?.label || s)}</span>`;
 
 export async function loadAllEvaluations(year) {
-  const s = await getDocs(query(collection(db, 'evaluations'), where('year', '==', year)));
+  const s = await getDocs(query(collection(db, 'evaluations'), where('year', '==', year), ...brWhere()));
   return s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.staffName.localeCompare(b.staffName));
 }
 

@@ -7,6 +7,7 @@ import { state, can, school } from '../state.js';
 import { $, $$, esc, toast, openModal, fmtDate, errMsg } from '../ui.js';
 import { POSITIONS } from '../defaults.js';
 import { notifyTelegram } from '../telegram.js';
+import { brWhereFor } from '../scope.js';
 
 export const CHANGE_REASONS = ['Promotion', 'Annual salary increase', 'Performance-based increase', 'Transfer / change of duties', 'Salary adjustment', 'Starting salary', 'Other'];
 const KM_MONTHS = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'];
@@ -22,7 +23,7 @@ export async function loadSalary(uid) {
 }
 export async function loadCareer(uid) {
   try {
-    const s = await getDocs(query(collection(db, 'careerChanges'), where('uid', '==', uid)));
+    const s = await getDocs(query(collection(db, 'careerChanges'), where('uid', '==', uid), ...brWhereFor(uid)));
     return s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.effectiveDate || '').localeCompare(a.effectiveDate || '') || ms(b.createdAt) - ms(a.createdAt));
   } catch { return []; }
 }
@@ -112,7 +113,7 @@ export async function careerDialog(u, depts = [], done = () => {}) {
       const salChange = c.newSalary !== '';
       if (!posChange && !deptChange && !salChange) { toast('Enter a new position, department or salary.', 'err'); return false; }
       if (salChange && !(Number(c.newSalary) >= 0)) { toast('The salary is not a valid number.', 'err'); return false; }
-      const rec = { uid: u.id, staffName: u.name, reason: c.reason, effectiveDate: c.effectiveDate, note: c.note,
+      const rec = { uid: u.id, staffName: u.name, branch: u.branch || '', reason: c.reason, effectiveDate: c.effectiveDate, note: c.note,
         fromPosition: u.position || '', toPosition: posChange ? c.toPosition : '', fromDepartment: u.department || '', toDepartment: deptChange ? c.toDepartment : '',
         ...(salChange ? { newSalary: Number(c.newSalary), currency: c.currency, oldSalary: cur?.salary ?? '', oldCurrency: cur?.currency || '' } : {}),
         createdBy: state.profile.id, createdByName: state.profile.name, createdAt: serverTimestamp() };

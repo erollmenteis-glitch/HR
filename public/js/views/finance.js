@@ -1,10 +1,11 @@
 // Finance (read-only): current salaries, promotions & salary changes, salary-certificate requests.
 // For the Finance role (viewSalary) and HR (manageSalary). Finance cannot change anything here.
-import { db, doc, getDocs, updateDoc, collection, query, where, serverTimestamp } from '../firebase.js';
+import { db, doc, getDoc, getDocs, updateDoc, collection, query, where, serverTimestamp } from '../firebase.js';
 import { state, can } from '../state.js';
 import { $, $$, esc, fmtDate } from '../ui.js';
 import { money, bindLetters } from './career.js';
 import { loadXLSX } from './staff-import.js';
+import { brWhere, allBranches } from '../scope.js';
 
 const ms = t => t?.toMillis?.() ?? (t ? new Date(t).getTime() : 0);
 const rows = s => s.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -13,10 +14,13 @@ export const canFinance = () => can('viewSalary') || can('manageSalary');
 
 async function loadAll() {
   const { loadUsers } = await import('./staff.js');
-  const [users, pay, changes, reqs] = await Promise.all([loadUsers(),
-    getDocs(collection(db, 'compensation')).then(rows).catch(() => []),
-    getDocs(collection(db, 'careerChanges')).then(rows).catch(() => []),
-    getDocs(query(collection(db, 'requests'), where('type', '==', 'salary'))).then(rows).catch(() => [])]);
+  const users = await loadUsers();
+  // whole school: one query; own branch only: the salary of each person in the branch
+  const payQ = allBranches() ? getDocs(collection(db, 'compensation')).then(rows).catch(() => [])
+    : Promise.all(users.map(u => getDoc(doc(db, 'compensation', u.id)).then(s => s.exists() ? [{ id: s.id, ...s.data() }] : []).catch(() => []))).then(a => a.flat());
+  const [pay, changes, reqs] = await Promise.all([payQ,
+    getDocs(query(collection(db, 'careerChanges'), ...brWhere())).then(rows).catch(() => []),
+    getDocs(query(collection(db, 'requests'), where('type', '==', 'salary'), ...brWhere())).then(rows).catch(() => [])]);
   return { users, pay, changes: changes.sort((a, b) => (b.effectiveDate || '').localeCompare(a.effectiveDate || '') || ms(b.createdAt) - ms(a.createdAt)),
     reqs: reqs.sort((a, b) => ms(b.createdAt) - ms(a.createdAt)) };
 }

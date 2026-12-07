@@ -7,6 +7,7 @@ import { $, $$, esc, toast, confirmBox, openModal, fmtDate, errMsg } from '../ui
 import { SCALE } from '../scoring.js';
 import { printHeader, printFooter } from './settings.js';
 import { notifyTelegram } from '../telegram.js';
+import { brWhere, brWhereFor } from '../scope.js';
 
 export const PROB_STATUS = {
   in_probation: { label: 'On probation', cls: 'b-gray' },
@@ -68,7 +69,7 @@ export async function loadProbations() {
   const col = collection(db, 'probations'), me = state.profile.id;
   const qs = [getDocs(query(col, where('reviewerUid', '==', me))), getDocs(query(col, where('uid', '==', me)))];
   if (can('manageDeptEvaluations')) qs.push(getDocs(query(col, where('deptHeadUid', '==', me))));
-  if (can('manageProbation') || can('viewProbation')) qs.push(getDocs(col));
+  if (can('manageProbation') || can('viewProbation')) qs.push(getDocs(query(col, ...brWhere())));
   const map = new Map();
   for (const r of await Promise.allSettled(qs)) if (r.status === 'fulfilled') rows(r.value).forEach(p => map.set(p.id, p));
   return [...map.values()].sort((a, b) => (a.endDate || '').localeCompare(b.endDate || ''));
@@ -430,7 +431,7 @@ function letter(p) {
 // Staff resigned: close any open probation record.
 export async function closeProbationsFor(uid) {
   if (!can('manageProbation')) return;
-  const snap = await getDocs(query(collection(db, 'probations'), where('uid', '==', uid)));
+  const snap = await getDocs(query(collection(db, 'probations'), where('uid', '==', uid), ...brWhereFor(uid)));
   for (const d of snap.docs) if (OPEN.includes(d.data().status))
     await updateDoc(d.ref, { status: 'closed', closedReason: 'resigned', closedAt: serverTimestamp(), updatedAt: serverTimestamp() });
 }

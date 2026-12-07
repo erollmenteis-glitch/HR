@@ -9,6 +9,7 @@ import { loadDepartments } from './departments.js';
 import { loadBranches } from './branches.js';
 import { competenciesFor } from '../defaults.js';
 import { notifyTelegram } from '../telegram.js';
+import { allBranches } from '../scope.js';
 
 export const evalId = (year, uid) => `${year}_${uid}`;
 const same = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
@@ -23,7 +24,7 @@ export async function generatableDepartments() {
 
 export async function openGenerateDialog(year, cycle, existing, done) {
   const [{ all, depts }, users, templates, branches] = await Promise.all([generatableDepartments(), loadUsers(), loadTemplates(year), loadBranches()]);
-  const branchNames = [...new Set([...branches.map(b => b.name), ...users.map(u => u.branch).filter(Boolean)])].sort();
+  const branchNames = !allBranches() ? [] : [...new Set([...branches.map(b => b.name), ...users.map(u => u.branch).filter(Boolean)])].sort();
   if (!all && !depts.length) return toast('You are not set as head of any department. Ask HR to set you as head in Departments.', 'err');
   const have = new Set(existing.map(e => e.uid));
   const deptOf = u => depts.find(d => same(d.name, u.department));

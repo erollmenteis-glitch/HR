@@ -3,6 +3,7 @@
 import { db, doc, getDoc, getDocs, setDoc, updateDoc, collection, writeBatch, serverTimestamp } from '../firebase.js';
 import { state, can } from '../state.js';
 import { $, esc, toast, openModal, confirmBox, fmtDate, errMsg } from '../ui.js';
+import { allBranches } from '../scope.js';
 
 export const FIELDS = [
   ['name', 'Full name', 'text'], ['khmerName', 'Name in Khmer', 'text'], ['nationality', 'Nationality', 'text'], ['gender', 'Gender', ['Male', 'Female']], ['dateOfBirth', 'Date of birth', 'date'],
@@ -121,7 +122,8 @@ async function addDoc_notify(uid) {
 export async function exportAll(users) {
   const { loadXLSX } = await import('./staff-import.js');
   const XLSX = await loadXLSX();
-  const all = Object.fromEntries((await getDocs(collection(db, 'staffPersonal'))).docs.map(d => [d.id, d.data()]));
+  const all = allBranches() ? Object.fromEntries((await getDocs(collection(db, 'staffPersonal'))).docs.map(d => [d.id, d.data()]))
+    : Object.fromEntries((await Promise.all(users.map(u => loadPersonal(u.id).then(p => [u.id, p])))).filter(([, p]) => p)); // own branch: one by one
   const rows = [['Employee ID', 'Department', 'Position', 'Submitted', ...FIELDS.map(f => f[1])],
     ...users.map(u => { const p = all[u.id], v = prefill(p, u); return [u.employeeId || '', u.department || '', u.position || '', p ? (p.unlocked ? 'Opened for changes' : 'Yes') : 'No', ...FIELDS.map(f => v[f[0]] || '')]; })];
   const ws = XLSX.utils.aoa_to_sheet(rows); ws['!cols'] = rows[0].map((h, i) => ({ wch: Math.min(40, Math.max(12, ...rows.map(r => String(r[i] ?? '').length + 2))) }));

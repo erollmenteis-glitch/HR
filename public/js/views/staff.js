@@ -8,6 +8,7 @@ import { loadDepartments } from './departments.js';
 import { loadBranches } from './branches.js';
 import { startProbation, addMonths, closeProbationsFor } from './probation.js';
 import { notifyTelegram } from '../telegram.js';
+import { brWhere, allBranches, myBranch } from '../scope.js';
 
 export const RESIGN_REASONS = ['Personal reasons', 'Better job opportunity', 'Relocation / moving away', 'Further study', 'Health reasons', 'Family reasons', 'End of contract', 'Retirement', 'Other'];
 const FORMER = ['resigned', 'probation_failed'];
@@ -18,20 +19,23 @@ const todayIso = () => new Date().toISOString().slice(0, 10);
 export async function suspensionAlerts() {
   if (!can('manageStaff')) return [];
   try {
-    const s = await getDocs(query(collection(db, 'users'), where('employmentStatus', '==', 'suspended')));
+    const s = await getDocs(query(collection(db, 'users'), where('employmentStatus', '==', 'suspended'), ...brWhere()));
     return s.docs.map(d => ({ id: d.id, ...d.data() })).filter(u => u.suspension?.until && u.suspension.until < todayIso())
       .map(u => ({ level: 'urgent', text: `Suspension of ${u.name} ended on ${fmtDate(u.suspension.until)} – lift it in Staff.`, link: '#/staff' }));
   } catch { return []; }
 }
 
 export async function loadUsers() {
-  const s = await getDocs(collection(db, 'users'));
+  // staff of the signed-in person's branch only, unless they see all branches (HR Admin)
+  const s = await getDocs(query(collection(db, 'users'), ...brWhere()));
   return s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
 }
 
 export async function render(el) {
   const [users, depts, branches] = await Promise.all([loadUsers(), loadDepartments(), loadBranches()]);
-  const branchNames = [...new Set([...branches.map(b => b.name), ...users.map(u => u.branch).filter(Boolean)])].sort();
+  // people who see only their own branch can only add / move staff within it
+  const branchNames = allBranches() ? [...new Set([...branches.map(b => b.name), ...users.map(u => u.branch).filter(Boolean)])].sort()
+    : [myBranch()].filter(Boolean);
   const admin = can('manageStaff');
   const deptNames = [...new Set([...depts.map(d => d.name), ...users.map(u => u.department).filter(Boolean)])].sort();
   el.innerHTML = `
@@ -44,7 +48,7 @@ export async function render(el) {
         <select id="dep"><option value="">All departments</option>${deptNames.map(n => `<option>${esc(n)}</option>`).join('')}</select>
         <select id="es"><option value="current">Current staff</option><option value="probation">On probation</option>
           <option value="suspended">Suspended</option><option value="resigned">Resigned</option><option value="former">Former staff (resigned / not passed)</option><option value="">All staff</option></select>
-        ${branchNames.length ? `<select id="br"><option value="">All branches</option>${branchNames.map(n => `<option>${esc(n)}</option>`).join('')}</select>` : ''}
+        ${branchNames.length > 1 ? `<select id="br"><option value="">All branches</option>${branchNames.map(n => `<option>${esc(n)}</option>`).join('')}</select>` : ''}
         ${admin ? `<button class="btn" id="xl-tpl" title="Download the Excel template">⬇ Excel template</button>
           <button class="btn" id="xl-import">⬆ Import Excel</button>
           <button class="btn" id="xl-export">Export Excel</button>
@@ -141,7 +145,8 @@ function editStaff(u, users, depts, done, branchNames = []) {
         <small class="muted">Manage the list in <a href="#/departments">Departments</a>.</small></label>`
       : `<label>Department<input name="department" value="${esc(u?.department)}" placeholder="e.g. Mathematics">
         <small class="muted">Tip: set up a department list in <a href="#/departments">Departments</a>.</small></label>`}
-    ${branchNames.length ? `<label>Branch<select name="branch"><option value="">— None —</option>
+    ${!allBranches() ? `<p class="muted small">🏫 <span>Branch</span>: <b>${esc(myBranch() || '—')}</b></p>`
+      : branchNames.length ? `<label>Branch<select name="branch"><option value="">— None —</option>
         ${[...new Set([...branchNames, u?.branch].filter(Boolean))].sort().map(n => `<option ${n === u?.branch ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : ''}
     <datalist id="dl-positions">${POSITIONS.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
     <datalist id="dl-nationalities">${NATIONALITIES.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
@@ -171,7 +176,7 @@ function editStaff(u, users, depts, done, branchNames = []) {
       if (wantProbation && !probationEnd) { toast('Please choose the end of probation.', 'err'); return false; }
       const data = {
         name: f.get('name').trim(), employeeId: f.get('employeeId').trim(), phone: (f.get('phone') || '').trim(),
-        position: f.get('position').trim(), nationality: f.get('nationality').trim(), department: f.get('department').trim(), branch: (f.get('branch') ?? u?.branch ?? '').trim(), staffType: f.get('staffType'),
+        position: f.get('position').trim(), nationality: f.get('nationality').trim(), department: f.get('department').trim(), branch: allBranches() ? (f.get('branch') ?? u?.branch ?? '').trim() : myBranch(), staffType: f.get('staffType'),
         role: f.get('role') || curRole, evaluatorUid: f.get('evaluatorUid'), startDate: f.get('startDate'),
         active: f.get('active') === 'on', updatedAt: serverTimestamp(),
         ...(f.get('employmentStatus') ? { employmentStatus: wantProbation ? 'probation' : 'fulltime' } : {}),
@@ -260,7 +265,7 @@ function suspendDialog(u, done) {
       if (sp.until && sp.until < sp.from) { toast('The end date cannot be before the start date.', 'err'); return false; }
       try {
         // reason and details go to the HR-only suspensions record; the staff profile (seen by heads) only gets the dates
-        const rec = await addDoc(collection(db, 'suspensions'), { uid: u.id, staffName: u.name, department: u.department || '', ...sp,
+        const rec = await addDoc(collection(db, 'suspensions'), { uid: u.id, staffName: u.name, department: u.department || '', branch: u.branch || '', ...sp,
           reason: f.get('reason'), note: f.get('note').trim(), status: 'active', by: state.profile.id, byName: state.profile.name, createdAt: serverTimestamp() });
         await updateDoc(doc(db, 'users', u.id), { employmentStatus: 'suspended', statusBeforeSuspend: u.employmentStatus || 'fulltime',
           activeBeforeSuspend: u.active !== false, suspension: { ...sp, recordId: rec.id }, ...(sp.blockLogin ? { active: false } : {}), updatedAt: serverTimestamp() });
@@ -281,7 +286,7 @@ async function liftDialog(u, done) {
       const lift = { status: 'lifted', liftedAt: new Date().toISOString(), liftedBy: state.profile.name, outcome: f.get('outcome').trim() };
       try {
         if (sp.recordId) await updateDoc(doc(db, 'suspensions', sp.recordId), lift);
-        else await addDoc(collection(db, 'suspensions'), { uid: u.id, staffName: u.name, department: u.department || '', from: sp.from || '', until: sp.until || '',
+        else await addDoc(collection(db, 'suspensions'), { uid: u.id, staffName: u.name, department: u.department || '', branch: u.branch || '', from: sp.from || '', until: sp.until || '',
           reason: sp.reason || '', note: sp.note || '', by: state.profile.id, byName: state.profile.name, createdAt: serverTimestamp(), ...lift });
         await updateDoc(doc(db, 'users', u.id), { employmentStatus: u.statusBeforeSuspend || 'fulltime', suspension: null,
           ...(f.get('restore') === 'on' ? { active: true } : {}), updatedAt: serverTimestamp() });

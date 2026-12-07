@@ -8,6 +8,7 @@ import { $, $$, esc, toast, fmtDate } from '../ui.js';
 import { printHeader, printFooter } from './settings.js';
 import { loadXLSX } from './staff-import.js';
 import { DOC_CATEGORIES } from '../defaults.js';
+import { brWhere, brWhereFor } from '../scope.js';
 
 const CATS = {
   employment: { label: 'Employment', icon: '🧑‍💼' }, probation: { label: 'Probation', icon: '🌱' }, career: { label: 'Career & salary', icon: '💼' },
@@ -32,7 +33,7 @@ export async function collectHistory(uid) {
   const u = (await getDoc(doc(db, 'users', uid))).data();
   if (!u) return null;
   const me = uid === state.profile.id;
-  const q = (c, f = 'uid') => settled(getDocs(query(collection(db, c), where(f, '==', uid))).then(rows));
+  const q = (c, f = 'uid') => settled(getDocs(query(collection(db, c), where(f, '==', uid), ...brWhereFor(uid))).then(rows));
   const [probs, evals, months, career, reqs, docs, susp] = await Promise.all([
     me || can('manageProbation') ? q('probations') : null,
     me || can('manageEvaluations') || can('viewReports') ? q('evaluations') : null,
@@ -162,9 +163,9 @@ async function renderMovements(el) {
   const from = pref.from || `${y}-01-01`, to = pref.to || `${y}-12-31`;
   const { loadUsers } = await import('./staff.js');
   const [users, career, probs, susp] = await Promise.all([loadUsers(),
-    can('manageSalary') || can('viewSalary') ? settled(getDocs(collection(db, 'careerChanges')).then(rows)) : null,
-    can('manageProbation') ? settled(getDocs(collection(db, 'probations')).then(rows)) : null,
-    can('manageStaff') ? settled(getDocs(collection(db, 'suspensions')).then(rows)) : null]);
+    can('manageSalary') || can('viewSalary') ? settled(getDocs(query(collection(db, 'careerChanges'), ...brWhere())).then(rows)) : null,
+    can('manageProbation') ? settled(getDocs(query(collection(db, 'probations'), ...brWhere())).then(rows)) : null,
+    can('manageStaff') ? settled(getDocs(query(collection(db, 'suspensions'), ...brWhere())).then(rows)) : null]);
   const byId = Object.fromEntries(users.map(u => [u.id, u]));
   const all = [];
   const add = (date, type, u, detail = '') => date && all.push({ date: iso(date), type, uid: u?.id, name: u?.name || '-', department: u?.department || '', detail });

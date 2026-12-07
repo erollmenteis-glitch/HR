@@ -52,7 +52,8 @@ export const PERMISSIONS = [
   { key: 'viewSalary', group: 'Staff', label: 'Finance: see salaries, promotions and salary certificate requests (read only)', needs: ['viewStaff'] },
   { key: 'manageProbation', group: 'Staff', label: 'Probation: start probation and approve pass / extend / not pass', needs: ['viewStaff', 'viewProbation'] },
   { key: 'manageAnnouncements', group: 'School', label: 'Post, edit and delete announcements' },
-  { key: 'manageSettings', group: 'School', label: 'School settings: name, logo, report layout, branches' }
+  { key: 'manageSettings', group: 'School', label: 'School settings: name, logo, report layout, branches' },
+  { key: 'allBranches', group: 'School', label: 'All branches: see staff and records of every branch (otherwise only their own branch)' }
 ];
 
 // The System Roles page shows the permissions as areas with a View and an Edit level.
@@ -70,7 +71,8 @@ export const MODULES = [
   { group: 'Evaluation', label: 'Evaluation setup (KPI templates, criteria, weights)', view: null, edit: 'evaluationSetup' },
   { group: 'School', label: 'Announcements', view: '*', edit: 'manageAnnouncements' },
   { group: 'School', label: 'School settings, branches, Telegram, terms', view: null, edit: 'manageSettings' },
-  { group: 'School', label: 'System roles & permissions', view: null, edit: 'manageRoles' }
+  { group: 'School', label: 'System roles & permissions', view: null, edit: 'manageRoles' },
+  { group: 'School', label: 'All branches (whole school)', view: 'allBranches', edit: null, hint: 'Without it, the person only sees staff and records of the branch they are in. HR Admin always sees all branches.' }
 ];
 
 // 'admin' always has every permission and cannot be edited. 'evaluator' and 'staff' are built in

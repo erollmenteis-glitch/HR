@@ -9,6 +9,7 @@ import { state, can, school } from '../state.js';
 import { $, $$, esc, toast, openModal, fmtDate } from '../ui.js';
 import { lang, tl } from '../i18n.js';
 import { printHeader, printFooter } from './settings.js';
+import { allBranches, myBranch } from '../scope.js';
 
 const LEADER = /\b(school )?director\b|principal|head of school|\bceo\b|founder|owner|deputy director|vice[- ]principal/i;
 const key = s => (s || '').trim().toLowerCase();
@@ -83,8 +84,9 @@ export async function loadSnapshot({ refresh = false } = {}) {
   let s = null;
   try { const d = await getDoc(doc(db, 'settings', 'orgchart')); if (d.exists()) s = d.data(); } catch { /* none */ }
   const stale = !s || Date.now() - (ms(s.updatedAt) || 0) > 30000; // HR rebuilds it whenever they open the chart
-  if ((refresh || stale) && can('viewStaff') && can('manageStaff')) { try { s = await buildSnapshot(); } catch (e) { console.warn(e); } }
-  return s;
+  // only whole-school HR rebuilds it; everyone else sees only their own branch
+  if ((refresh || stale) && can('viewStaff') && can('manageStaff') && allBranches()) { try { s = await buildSnapshot(); } catch (e) { console.warn(e); } }
+  return allBranches() ? s : filterSnap(s, myBranch(), true);
 }
 
 // ---- chart
@@ -131,8 +133,8 @@ const everyone = s => [...s.leaders, ...s.departments.flatMap(d => [d.head, ...d
   .map(x => ({ ...x, department: x.department || s.departments.find(d => d.head?.uid === x.uid)?.name || '' }));
 export const branchesOf = s => s ? [...new Set(everyone(s).map(x => x.branch).filter(Boolean))].sort() : [];
 // Only the people of one branch ('' = all branches).
-export function filterSnap(s, branch) {
-  if (!s || !branch) return s;
+export function filterSnap(s, branch, strict = false) {
+  if (!s || (!branch && !strict)) return s;
   const ok = x => x && (x.branch || '') === branch;
   const departments = s.departments.map(d => ({ ...d, head: ok(d.head) ? d.head : null, members: d.members.filter(ok) })).filter(d => d.head || d.members.length);
   const leaders = s.leaders.filter(ok);
@@ -263,7 +265,7 @@ export async function render(el) {
   if (view === 'branch' && !branches.length) view = 'level';
   const shown = filterSnap(s, branch);
   el.innerHTML = `<div class="page-head no-print"><h1>Organisation chart</h1><div class="btn-row" id="org-tools">
-      ${can('manageStaff') ? '<button class="btn" id="org-refresh">↻ Refresh</button><a class="btn" href="#/jobs">📄 Job descriptions</a>' : ''}
+      ${can('manageStaff') ? `${allBranches() ? '<button class="btn" id="org-refresh">↻ Refresh</button>' : ''}<a class="btn" href="#/jobs">📄 Job descriptions</a>` : ''}
       <button class="btn" onclick="window.print()">🖨 Print / PDF</button></div></div>
     <div class="org-controls no-print"><div class="seg" id="org-view"><button type="button" data-v="level" class="${view === 'level' ? 'on' : ''}">📶 By level</button><button type="button" data-v="dept" class="${view === 'dept' ? 'on' : ''}">🏢 By department</button>
       ${branches.length ? `<button type="button" data-v="branch" class="${view === 'branch' ? 'on' : ''}">🏫 By branch</button>` : ''}</div>

@@ -9,6 +9,7 @@ import { ensureDepartments } from './departments.js';
 import { ensureBranches } from './branches.js';
 import { startProbation, addMonths } from './probation.js';
 import { notifyTelegram } from '../telegram.js';
+import { allBranches, myBranch } from '../scope.js';
 
 let xlsxPromise;
 export function loadXLSX() {
@@ -208,6 +209,10 @@ async function parseFile(file, users, depts, branches = []) {
     if (current === 'admin' && !isAdmin()) row.errors.push('Only an HR Admin can change an HR Admin');
     if (row.startDate === null) row.errors.push(`Start date "${o.startDate}" not understood`);
     if (row.probationEnd === null) row.errors.push(`Probation end "${o.probationEnd}" not understood`);
+    if (!allBranches()) { // only their own branch
+      if (row.branch && row.branch.toLowerCase() !== myBranch().toLowerCase()) row.warnings.push(`Branch set to ${myBranch() || '(none)'} – you can only add staff to your own branch`);
+      row.branch = myBranch();
+    }
     if (row.branch) { const kb = branches.find(b => b.name.toLowerCase() === row.branch.toLowerCase()); if (kb) row.branch = kb.name; }
     if (row.department) {
       const key = row.department.toLowerCase();

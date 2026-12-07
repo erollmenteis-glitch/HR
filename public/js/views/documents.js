@@ -5,6 +5,7 @@ import { $, $$, esc, toast, openModal, confirmBox, options, fmtDate, fmtSize } f
 import { DOC_CATEGORIES } from '../defaults.js';
 import { loadUsers } from './staff.js';
 import { openViewer, fetchBlob, downloadBlob, viewable } from './doc-viewer.js';
+import { brWhere, allBranches } from '../scope.js';
 
 const CHUNK = 900 * 1024;
 const MAX_SIZE = 10 * 1024 * 1024;
@@ -12,12 +13,17 @@ const MAX_SIZE = 10 * 1024 * 1024;
 async function loadDocuments() {
   const col = collection(db, 'documents');
   let snaps;
-  if (can('viewAllDocuments') || can('manageDocuments')) snaps = [await getDocs(col)];
+  if ((can('viewAllDocuments') || can('manageDocuments')) && allBranches()) snaps = [await getDocs(col)];
+  else if (can('viewAllDocuments') || can('manageDocuments')) snaps = await Promise.all([ // own branch + school-wide
+    getDocs(query(col, ...brWhere())),
+    getDocs(query(col, where('ownerUid', '==', 'school'))),
+    getDocs(query(col, where('ownerUid', '==', state.profile.id)))
+  ]);
   else snaps = await Promise.all([
     getDocs(query(col, where('ownerUid', '==', state.profile.id))),
     getDocs(query(col, where('ownerUid', '==', 'school')))
   ]);
-  return snaps.flatMap(s => s.docs.map(d => ({ id: d.id, ...d.data() })))
+  return [...new Map(snaps.flatMap(s => s.docs.map(d => [d.id, { id: d.id, ...d.data() }]))).values()]
     .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
 }
 
@@ -109,8 +115,10 @@ function uploadDialog(users, done) {
       const bytes = new Uint8Array(await file.arrayBuffer());
       const chunkCount = Math.ceil(bytes.length / CHUNK);
       const ref = doc(collection(db, 'documents'));
+      const ownerUid = admin ? f.get('ownerUid') : state.profile.id;
+      const owner = ownerUid === state.profile.id ? state.profile : users.find(u => u.id === ownerUid);
       await setDoc(ref, {
-        ownerUid: admin ? f.get('ownerUid') : state.profile.id,
+        ownerUid, branch: ownerUid === 'school' ? '' : owner?.branch || '',
         category: f.get('category'), title: f.get('title').trim(), note: f.get('note').trim(),
         expiryDate: f.get('expiryDate'), fileName: file.name, mimeType: file.type || 'application/octet-stream',
         size: file.size, chunkCount, uploadedBy: state.profile.id, uploadedByName: state.profile.name,

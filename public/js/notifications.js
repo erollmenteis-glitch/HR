@@ -6,6 +6,7 @@ import { db, doc, getDocs, addDoc, updateDoc, deleteDoc, collection, query, wher
 import { state, can, academicMonths, monthDueDate, monthRequired } from './state.js';
 import { $, $$, esc, toast, fmtDate, openModal, errMsg } from './ui.js';
 import { t } from './i18n.js';
+import { brWhere } from './scope.js';
 
 const DAY = 86400000;
 const daysUntil = d => Math.ceil((new Date(d).setHours(23, 59, 59) - Date.now()) / DAY);
@@ -152,7 +153,7 @@ export async function openReminderDialog(forms, users, cycle) {
   let monthly = [];
   if (lastMonth) {
     const col = collection(db, 'monthlyKpis');
-    monthly = await safe(getDocs(can('manageEvaluations') || can('viewReports') ? query(col, where('year', '==', year))
+    monthly = await safe(getDocs(can('manageEvaluations') || can('viewReports') ? query(col, where('year', '==', year), ...brWhere())
       : query(col, where('deptHeadUid', '==', state.profile.id))).then(rows), []);
   }
   const groups = {

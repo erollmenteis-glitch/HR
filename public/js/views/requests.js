@@ -5,6 +5,7 @@ import { db, doc, getDoc, getDocs, addDoc, updateDoc, collection, query, where, 
 import { state, can, school } from '../state.js';
 import { $, $$, esc, toast, openModal, confirmBox, fmtDate, errMsg } from '../ui.js';
 import { notifyTelegram } from '../telegram.js';
+import { brWhere } from '../scope.js';
 
 export const REQ_TYPES = {
   recommendation: { label: 'Recommendation letter', icon: '✉️', km: 'លិខិតណែនាំ' },
@@ -48,13 +49,13 @@ export function draftLetter(type, lang, u, r, extra = {}) {
 
 export async function loadRequests() {
   const col = collection(db, 'requests');
-  const snap = can('manageRequests') || can('viewRequests') ? await getDocs(col) : await getDocs(query(col, where('uid', '==', state.profile.id)));
+  const snap = can('manageRequests') || can('viewRequests') ? await getDocs(query(col, ...brWhere())) : await getDocs(query(col, where('uid', '==', state.profile.id)));
   return rows(snap).sort((a, b) => ms(b.createdAt) - ms(a.createdAt));
 }
 export async function requestAlerts() {
   if (!can('manageRequests')) return [];
   try {
-    const n = (await getDocs(query(collection(db, 'requests'), where('status', '==', 'pending')))).size;
+    const n = (await getDocs(query(collection(db, 'requests'), where('status', '==', 'pending'), ...brWhere()))).size;
     return n ? [{ level: 'soon', text: `${n} letter request(s) are waiting for HR.`, link: '#/requests' }] : [];
   } catch { return []; }
 }
@@ -109,7 +110,7 @@ function newRequest(type, done) {
     submitLabel: 'Send request',
     onSubmit: async f => {
       const p = state.profile;
-      const data = { uid: p.id, staffName: p.name, employeeId: p.employeeId || '', department: p.department || '', position: p.position || '',
+      const data = { uid: p.id, staffName: p.name, employeeId: p.employeeId || '', department: p.department || '', branch: p.branch || '', position: p.position || '',
         type: f.get('type'), purpose: f.get('purpose').trim(), addressedTo: f.get('addressedTo').trim(), lang: f.get('lang'),
         neededBy: f.get('neededBy') || '', note: f.get('note').trim(), status: 'pending', createdAt: serverTimestamp() };
       if (!data.purpose) { toast('Please write the purpose.', 'err'); return false; }

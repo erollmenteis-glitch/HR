@@ -4,7 +4,7 @@ rules_version = '2';
 // users/{uid}.role is a role id. 'admin' (HR Admin) has every permission. Other roles are documents in
 // roles/{id} with permissions: { viewStaff, manageStaff, manageDepartments, manageRoles, reviewAssigned,
 // evaluationSetup, manageEvaluations, manageDeptEvaluations, viewReports, viewAllDocuments, manageDocuments, manageSettings,
-// manageProbation }
+// manageProbation, allBranches, ... }
 // (see public/js/state.js).
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -33,6 +33,11 @@ service cloud.firestore {
         || can('manageDeptEvaluations') || can('reviewAssigned');
     }
     // Who may give role r to someone: role managers, and only an HR Admin can make someone HR Admin.
+    // Branch scope: HR Admin and roles with 'allBranches' see every branch, everyone else only their own.
+    function myBranch() { return me().get('branch', ''); }
+    function allBr() { return can('allBranches'); }
+    function sameBr(d) { return allBr() || d.get('branch', '') == myBranch(); }
+    function userInBr(u) { return allBr() || get(userPath(u)).data.get('branch', '') == myBranch(); }
     function canAssign(r) {
       return can('manageRoles') && (r == 'admin' ? isAdmin() : (r == 'staff' || exists(rolePath(r))));
     }
@@ -64,18 +69,19 @@ service cloud.firestore {
       }
       function notAdminTarget() { return resource.data.role != 'admin' || isAdmin(); }
 
-      allow read: if signedIn() && (request.auth.uid == uid || can('viewStaff'));
-      allow create: if (can('manageStaff') && (newRole() == 'staff' || canAssign(newRole())))
+      function nowBr() { return sameBr(resource.data); }
+      allow read: if signedIn() && (request.auth.uid == uid || (can('viewStaff') && sameBr(resource.data)));
+      allow create: if (can('manageStaff') && sameBr(request.resource.data) && (newRole() == 'staff' || canAssign(newRole())))
         || (signedIn() && request.auth.uid == uid
             && !exists(bootstrapPath()) && existsAfter(bootstrapPath())
             && newRole() == 'admin' && request.resource.data.active == true);
-      allow update: if (can('manageStaff') && notAdminTarget() && roleOk())
-        || (can('manageRoles') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'updatedAt']) && roleOk())
+      allow update: if (can('manageStaff') && notAdminTarget() && roleOk() && nowBr() && sameBr(request.resource.data))
+        || (can('manageRoles') && nowBr() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'updatedAt']) && roleOk())
         // promotion: new position / department
-        || (can('manageSalary') && notAdminTarget() && request.auth.uid != uid
+        || (can('manageSalary') && notAdminTarget() && nowBr() && request.auth.uid != uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['position', 'department', 'updatedAt']))
         // HR probation decision: full-time / not passed / new end date
-        || (can('manageProbation') && notAdminTarget() && request.resource.data.diff(resource.data).affectedKeys()
+        || (can('manageProbation') && notAdminTarget() && nowBr() && request.resource.data.diff(resource.data).affectedKeys()
               .hasOnly(['employmentStatus', 'confirmedDate', 'probationEnd', 'active', 'updatedAt']))
         // renaming a branch / department updates the staff in it
         || (can('manageSettings') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['branch', 'updatedAt']))
@@ -87,7 +93,7 @@ service cloud.firestore {
                 || get(/databases/$(database)/documents/staffPersonal/$(uid)).data.unlocked == true))
         || (isActive() && request.auth.uid == uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phone', 'updatedAt', 'termsAcceptedVersion', 'termsAcceptedAt', 'orientationViewed', 'lang', 'annSeenAt', 'finSeenAt']));
-      allow delete: if can('manageStaff') && notAdminTarget();
+      allow delete: if can('manageStaff') && notAdminTarget() && nowBr();
     }
 
     // Yearly evaluation cycle settings (weights, competency list, deadlines)
@@ -102,7 +108,8 @@ service cloud.firestore {
       allow write: if (id == 'school' && can('manageSettings'))
         || (id == 'probation' && can('manageProbation'))
         || (id in ['telegram', 'terms'] && can('manageSettings'))
-        || (id in ['orgchart', 'positionLevels'] && can('manageStaff'));
+        || (id == 'orgchart' && can('manageStaff') && allBr())
+        || (id == 'positionLevels' && can('manageStaff'));
     }
 
     // Job descriptions (one per position) – everyone reads, HR writes.
@@ -113,14 +120,15 @@ service cloud.firestore {
 
     // Personal information: filled in ONCE by the staff member, then locked. HR can read, edit and unlock it.
     match /staffPersonal/{uid} {
-      allow read: if isActive() && (request.auth.uid == uid || can('manageStaff'));
-      allow create: if can('manageStaff')
+      function hr() { return can('manageStaff') && userInBr(uid); }
+      allow read: if isActive() && (request.auth.uid == uid || hr());
+      allow create: if hr()
         || (isActive() && request.auth.uid == uid && request.resource.data.uid == uid
             && request.resource.data.submitted == true && request.resource.data.unlocked == false);
-      allow update: if can('manageStaff')
+      allow update: if hr()
         || (isActive() && request.auth.uid == uid && resource.data.unlocked == true
             && request.resource.data.uid == uid && request.resource.data.submitted == true && request.resource.data.unlocked == false);
-      allow delete: if can('manageStaff');
+      allow delete: if hr();
     }
 
     // Telegram messages queued by staff who cannot read the bot token; sent by the next HR / manager browser.
@@ -135,17 +143,19 @@ service cloud.firestore {
     // Letter requests: recommendation letter, employment / salary certificate.
     match /requests/{id} {
       function rq() { return resource.data; }
-      allow read: if isActive() && (rq().uid == request.auth.uid || can('manageRequests') || can('viewRequests') || (can('viewSalary') && rq().type == 'salary'));
+      allow read: if isActive() && (rq().uid == request.auth.uid
+        || ((can('manageRequests') || can('viewRequests') || (can('viewSalary') && rq().type == 'salary')) && sameBr(rq())));
       allow create: if isActive() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'pending'
         && request.resource.data.type in ['recommendation', 'employment', 'salary']
-        && request.resource.data.keys().hasOnly(['uid', 'staffName', 'employeeId', 'department', 'position', 'type', 'purpose',
+        && request.resource.data.get('branch', '') == myBranch()
+        && request.resource.data.keys().hasOnly(['uid', 'staffName', 'employeeId', 'department', 'branch', 'position', 'type', 'purpose',
              'addressedTo', 'lang', 'neededBy', 'note', 'status', 'createdAt']);
       // HR decides; the staff member can cancel their own pending request
-      allow update: if (can('manageRequests') && rq().uid != request.auth.uid)
+      allow update: if (can('manageRequests') && rq().uid != request.auth.uid && sameBr(rq()))
         || (isActive() && rq().uid == request.auth.uid && rq().status == 'pending'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
             && request.resource.data.status == 'cancelled');
-      allow delete: if can('manageRequests');
+      allow delete: if can('manageRequests') && sameBr(rq());
     }
     // Letter reference-number counters
     match /counters/{id} {
@@ -154,19 +164,21 @@ service cloud.firestore {
 
     // Suspension records: reason, details, outcome (HR only – the staff profile keeps only the dates).
     match /suspensions/{id} {
-      allow read, write: if can('manageStaff');
+      allow read, update, delete: if can('manageStaff') && sameBr(resource.data);
+      allow create: if can('manageStaff') && sameBr(request.resource.data) && userInBr(request.resource.data.uid);
     }
 
     // Salary (private): only the staff member and people with manageSalary.
     match /compensation/{uid} {
-      allow read: if isActive() && (request.auth.uid == uid || can('manageSalary') || can('viewSalary'));
-      allow write: if can('manageSalary') && request.auth.uid != uid;
+      allow read: if isActive() && (request.auth.uid == uid || ((can('manageSalary') || can('viewSalary')) && userInBr(uid)));
+      allow write: if can('manageSalary') && request.auth.uid != uid && userInBr(uid);
     }
     // Promotions / salary changes history (private, same as above)
     match /careerChanges/{id} {
-      allow read: if isActive() && (resource.data.uid == request.auth.uid || can('manageSalary') || can('viewSalary'));
-      allow create: if can('manageSalary') && request.resource.data.uid != request.auth.uid;
-      allow update, delete: if can('manageSalary') && resource.data.uid != request.auth.uid;
+      allow read: if isActive() && (resource.data.uid == request.auth.uid || ((can('manageSalary') || can('viewSalary')) && sameBr(resource.data)));
+      allow create: if can('manageSalary') && request.resource.data.uid != request.auth.uid
+        && sameBr(request.resource.data) && userInBr(request.resource.data.uid);
+      allow update, delete: if can('manageSalary') && resource.data.uid != request.auth.uid && sameBr(resource.data);
     }
 
     // Announcements to staff (English / Khmer)
@@ -209,10 +221,10 @@ service cloud.firestore {
 
       allow read: if isActive()
         && (ev().uid == request.auth.uid || ev().evaluatorUid == request.auth.uid || headOfThis()
-            || can('manageEvaluations') || can('viewReports'));
-      allow create: if can('manageEvaluations') || headCreate();
-      allow delete: if can('manageEvaluations') || (headOfThis() && ev().status == 'draft');
-      allow update: if can('manageEvaluations')
+            || ((can('manageEvaluations') || can('viewReports')) && sameBr(ev())));
+      allow create: if (can('manageEvaluations') && sameBr(request.resource.data)) || headCreate();
+      allow delete: if (can('manageEvaluations') && sameBr(ev())) || (headOfThis() && ev().status == 'draft');
+      allow update: if (can('manageEvaluations') && sameBr(ev()))
         // Head of department can change who evaluates their staff
         || (headOfThis() && changed().hasOnly(['evaluatorUid', 'evaluatorName', 'updatedAt']))
         // ...and adjust the KPIs of a form that is still in draft
@@ -240,11 +252,11 @@ service cloud.firestore {
           || (m().get('deptHeadUid', '') == request.auth.uid && can('manageDeptEvaluations'));
       }
       allow read: if isActive() && (m().uid == request.auth.uid || reviewer()
-        || can('manageEvaluations') || can('viewReports'));
+        || ((can('manageEvaluations') || can('viewReports')) && sameBr(m())));
       // Excel import: HR for anyone, a head of department for staff of their own department.
       function importer(n) {
         return id == n.year + '_' + n.uid + '_' + n.key && exists(evPath(n.year, n.uid))
-          && (can('manageEvaluations')
+          && ((can('manageEvaluations') && sameBr(n))
               || (can('manageDeptEvaluations') && n.deptHeadUid == request.auth.uid
                   && get(evPath(n.year, n.uid)).data.get('deptHeadUid', '') == request.auth.uid));
       }
@@ -254,7 +266,7 @@ service cloud.firestore {
         && request.resource.data.evaluatorUid == get(evPath(request.resource.data.year, request.auth.uid)).data.evaluatorUid
         && request.resource.data.deptHeadUid == get(evPath(request.resource.data.year, request.auth.uid)).data.get('deptHeadUid', '')
         && request.resource.data.status in ['draft', 'submitted'];
-      allow update: if can('manageEvaluations')
+      allow update: if (can('manageEvaluations') && sameBr(m()))
         // head of department imports results for their department
         || (m().get('deptHeadUid', '') == request.auth.uid && can('manageDeptEvaluations') && m().uid != request.auth.uid
             && changed().hasOnly(['actuals', 'note', 'status', 'updatedAt', 'submittedAt', 'reviewerComment', 'reviewedAt', 'reviewedBy', 'reviewedByName'])
@@ -265,7 +277,7 @@ service cloud.firestore {
         || (isActive() && m().status == 'submitted' && reviewer()
             && changed().hasOnly(['status', 'reviewerComment', 'reviewedAt', 'reviewedBy', 'reviewedByName', 'updatedAt'])
             && request.resource.data.status in ['approved', 'returned']);
-      allow delete: if can('manageEvaluations');
+      allow delete: if can('manageEvaluations') && sameBr(m());
     }
 
     // Probation: HR starts it; the reviewer (evaluator / head of department) recommends pass / extend / fail;
@@ -275,10 +287,10 @@ service cloud.firestore {
       function reviewerOf() {
         return pr().reviewerUid == request.auth.uid || (pr().get('deptHeadUid', '') == request.auth.uid && can('manageDeptEvaluations'));
       }
-      allow read: if isActive() && (pr().uid == request.auth.uid || reviewerOf() || can('manageProbation') || can('viewProbation'));
-      allow create: if can('manageProbation') || can('manageStaff');
-      allow delete: if can('manageProbation');
-      allow update: if can('manageProbation')
+      allow read: if isActive() && (pr().uid == request.auth.uid || reviewerOf() || ((can('manageProbation') || can('viewProbation')) && sameBr(pr())));
+      allow create: if (can('manageProbation') || can('manageStaff')) && sameBr(request.resource.data);
+      allow delete: if can('manageProbation') && sameBr(pr());
+      allow update: if (can('manageProbation') && sameBr(pr()))
         || (isActive() && reviewerOf() && pr().uid != request.auth.uid && pr().status in ['in_probation', 'returned']
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['review', 'recommendation', 'extendTo', 'headComment', 'status',
                  'requestedAt', 'requestedBy', 'requestedByName', 'updatedAt'])
@@ -300,14 +312,15 @@ service cloud.firestore {
     match /documents/{docId} {
       function canRead(d) {
         return isActive() && (d.ownerUid == request.auth.uid || d.ownerUid == 'school'
-          || can('viewAllDocuments') || can('manageDocuments'));
+          || ((can('viewAllDocuments') || can('manageDocuments')) && sameBr(d)));
       }
       allow read: if canRead(resource.data);
       allow create: if isActive()
         && request.resource.data.uploadedBy == request.auth.uid
-        && (can('manageDocuments') || request.resource.data.ownerUid == request.auth.uid);
-      allow update: if can('manageDocuments');
-      allow delete: if can('manageDocuments')
+        && ((can('manageDocuments') && (request.resource.data.ownerUid == 'school' || sameBr(request.resource.data)))
+            || request.resource.data.ownerUid == request.auth.uid);
+      allow update: if can('manageDocuments') && (resource.data.ownerUid == 'school' || sameBr(resource.data));
+      allow delete: if (can('manageDocuments') && (resource.data.ownerUid == 'school' || sameBr(resource.data)))
         || (isActive() && resource.data.uploadedBy == request.auth.uid
             && resource.data.ownerUid == request.auth.uid);
 
@@ -315,7 +328,7 @@ service cloud.firestore {
         function parent() { return get(/databases/$(database)/documents/documents/$(docId)).data; }
         allow read: if canRead(parent());
         allow create: if isActive() && parent().uploadedBy == request.auth.uid;
-        allow delete: if can('manageDocuments') || (isActive() && parent().uploadedBy == request.auth.uid);
+        allow delete: if (can('manageDocuments') && (parent().ownerUid == 'school' || sameBr(parent()))) || (isActive() && parent().uploadedBy == request.auth.uid);
         allow update: if false;
       }
     }
