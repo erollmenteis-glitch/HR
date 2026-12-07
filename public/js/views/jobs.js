@@ -5,6 +5,8 @@ import { $, $$, esc, toast, confirmBox, errMsg } from '../ui.js';
 import { tl } from '../i18n.js';
 import { POSITIONS } from '../defaults.js';
 import { loadJDs, loadSnapshot, jdHtml, printJD, printJDs, loadLevels, levelOf, guessLevel, fillSuggestedLevels } from './orgchart.js';
+import { deptSelect } from './lookups.js';
+import { loadDepartments } from './departments.js';
 
 const key = s => (s || '').trim().toLowerCase();
 
@@ -15,7 +17,7 @@ export async function render(el, id, prefill) {
     const people = s ? [...s.leaders, ...s.departments.flatMap(d => [d.head, ...d.members]).filter(Boolean)] : [];
     return levelsEditor(el, jds, s, await fillSuggestedLevels([...people.map(p => p.position), ...jds.map(j => j.title)].filter(Boolean), lv));
   }
-  if (id) return editor(el, id === 'new' ? null : jds.find(j => j.id === id), jds, s, decodeURIComponent(prefill || ''), lv);
+  if (id) return editor(el, id === 'new' ? null : jds.find(j => j.id === id), jds, s, decodeURIComponent(prefill || ''), lv, (await loadDepartments()).map(d => d.name));
   const people = s ? [...s.leaders, ...s.departments.flatMap(d => [d.head, ...d.members]).filter(Boolean)] : [];
   const inUse = [...new Set(people.map(p => p.position).filter(Boolean))];
   const missing = inUse.filter(p => !jds.some(j => key(j.title) === key(p))).sort();
@@ -53,9 +55,8 @@ export async function render(el, id, prefill) {
   });
 }
 
-function editor(el, j, jds, s, prefill, lv) {
+function editor(el, j, jds, s, prefill, lv, depts = []) {
   const v = n => esc(j?.[n] ?? '');
-  const depts = s ? s.departments.map(d => d.name).filter(Boolean) : [];
   const pair = (n, label, rows, hint = '') => `<div class="grid-2">
       <label>${label} <small class="muted">(English${hint})</small><textarea name="${n}" rows="${rows}" data-no-i18n>${v(n)}</textarea></label>
       <label>${label} <small class="muted">(ខ្មែរ${hint})</small><textarea name="${n}Km" rows="${rows}" class="km-input" data-no-i18n>${v(n + 'Km')}</textarea></label></div>`;
@@ -69,7 +70,7 @@ function editor(el, j, jds, s, prefill, lv) {
         <label>Position (Khmer)<input name="titleKm" value="${v('titleKm')}" class="km-input" data-no-i18n></label>
       </div>
       <div class="row">
-        <label>Department<input name="department" list="dl-dep" value="${v('department')}" data-no-i18n><datalist id="dl-dep">${depts.map(d => `<option value="${esc(d)}">`).join('')}</datalist></label>
+        <label>Department${deptSelect('department', depts, j?.department || '')}<small class="muted">From the <a href="#/departments">Departments</a> list.</small></label>
         <label>Reports to<input name="reportsTo" value="${v('reportsTo')}" placeholder="e.g. School Director" data-no-i18n></label>
         <label>Position level<select name="level">${[...lv.levels].sort((a, b) => a.n - b.n).map(l => `<option value="${l.n}" ${levelOf(lv, j?.title || prefill) === l.n ? 'selected' : ''}>${l.n}. ${esc(l.name)}</option>`).join('')}</select></label>
       </div>

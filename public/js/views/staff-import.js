@@ -103,9 +103,9 @@ export async function downloadTemplate(depts = [], branches = []) {
     ['Temporary password', 'No', 'At least 6 characters. Leave blank to auto-generate (a login list is offered after import). Ignored for existing staff.'],
     ['Employee ID', 'If no email', 'Required when the person has no email – they then sign in with this Employee ID. Must be unique.'],
     ['Nationality', 'No', 'e.g. Thai, British, American, Filipino – see the "Lists" sheet (other values allowed)'],
-    ['Position', 'No', 'e.g. English Teacher, Principal, Accountant – see the "Lists" sheet (other values allowed)'],
+    ['Position', 'No', 'From the job descriptions – see the "Lists" sheet. Other positions are imported with a warning; add their job description later.'],
     ['Branch', 'No', 'Campus / branch (see the "Lists" sheet). A branch not in the list yet is added automatically.'],
-    ['Department', 'No', 'See the "Lists" sheet. A department that is not in the list yet is added to the list automatically.'],
+    ['Department', 'No', 'From the Departments list – see the "Lists" sheet. Empty = the department of the position\'s job description. A department that is not in the list yet is added automatically.'],
     ['Staff type', 'No', 'Teacher | Support staff | Management   (default: Teacher) – decides which KPI template is used'],
     ['System role', 'No', 'Staff | Evaluator | HR Admin   (default: Staff)'],
     ['Evaluator email or Employee ID', 'No', 'Email (or Employee ID) of the principal / head who evaluates this person. Can be someone in this same file. Blank = keep current evaluator.'],
@@ -123,9 +123,12 @@ export async function downloadTemplate(depts = [], branches = []) {
 
   const types = Object.values(STAFF_TYPES), roles = Object.values(rolesMap());
   const deps = depts.map(d => d.name), brs = branches.map(b => b.name);
-  const n = Math.max(POSITIONS.length, NATIONALITIES.length, deps.length, brs.length);
+  // positions come from the job descriptions (the default list only when there are none yet)
+  const jdTitles = (await import('./orgchart.js').then(o => o.loadJDs()).catch(() => [])).map(j => j.title).filter(Boolean).sort();
+  const poss = jdTitles.length ? jdTitles : POSITIONS;
+  const n = Math.max(poss.length, NATIONALITIES.length, deps.length, brs.length);
   const lists = [['Department', 'Branch', 'Position', 'Nationality', 'Staff type', 'System role']];
-  for (let i = 0; i < n; i++) lists.push([deps[i] || '', brs[i] || '', POSITIONS[i] || '', NATIONALITIES[i] || '', types[i] || '', roles[i] || '']);
+  for (let i = 0; i < n; i++) lists.push([deps[i] || '', brs[i] || '', poss[i] || '', NATIONALITIES[i] || '', types[i] || '', roles[i] || '']);
   const ls = XLSX.utils.aoa_to_sheet(lists);
   autoWidth(ls, [24, 22, 36, 18, 16, 14]);
   XLSX.utils.book_append_sheet(wb, ls, 'Lists');
@@ -156,6 +159,7 @@ async function parseFile(file, users, depts, branches = []) {
   if (headerIdx < 0) throw new Error('Could not find the header row (it needs an "Email" column). Please use the template.');
   const keys = raw[headerIdx].map(h => HEAD_MAP[norm(h)]);
   if (!keys.includes('name')) throw new Error('The file needs a "Full name" column.');
+  const jds = await import('./orgchart.js').then(o => o.loadJDs()).catch(() => []);
 
   const existing = {};
   users.forEach(u => { if (u.email) existing[u.email.toLowerCase()] = u; if (u.employeeId) existing['id:' + normalizeEmployeeId(u.employeeId)] = u; });
@@ -214,6 +218,11 @@ async function parseFile(file, users, depts, branches = []) {
       row.branch = myBranch();
     }
     if (row.branch) { const kb = branches.find(b => b.name.toLowerCase() === row.branch.toLowerCase()); if (kb) row.branch = kb.name; }
+    if (row.position && jds.length) { // position from the job descriptions
+      const jd = jds.find(j => (j.title || '').toLowerCase() === row.position.toLowerCase());
+      if (jd) { row.position = jd.title; if (!row.department && jd.department) row.department = jd.department; }
+      else row.warnings.push(`Position "${row.position}" has no job description`);
+    }
     if (row.department) {
       const key = row.department.toLowerCase();
       const known = depts.find(d => d.name.toLowerCase() === key);

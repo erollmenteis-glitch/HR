@@ -1241,3 +1241,10 @@ Object.assign(KM, {
   'Printed forms, reports and letters of staff in this branch use these details. Empty fields use the School Settings.': 'ទម្រង់ របាយការណ៍ និងលិខិតដែលបោះពុម្ពសម្រាប់បុគ្គលិកក្នុងសាខានេះ ប្រើព័ត៌មានទាំងនេះ។ ប្រអប់ដែលទទេ នឹងប្រើព័ត៌មានពីការកំណត់សាលា។',
   'Each branch can have its own address, location and footer – see': 'សាខានីមួយៗអាចមានអាសយដ្ឋាន ទីតាំង និងបាតកថាផ្ទាល់ខ្លួន – សូមមើល'
 });
+Object.assign(KM, {
+  '— Choose a position —': '— ជ្រើសរើសតួនាទី —', '— no change —': '— មិនផ្លាស់ប្ដូរ —',
+  'From the job descriptions': 'ពីការពិពណ៌នាការងារ', 'From the job descriptions – add a new position in': 'ពីការពិពណ៌នាការងារ – បន្ថែមតួនាទីថ្មីនៅក្នុង',
+  'No job descriptions yet': 'មិនទាន់មានការពិពណ៌នាការងារ', 'No job descriptions yet – write them in': 'មិនទាន់មានការពិពណ៌នាការងារ – សូមសរសេរនៅក្នុង',
+  'From the': 'ពីបញ្ជី', 'list.': '។'
+});
+KM_PATTERNS.unshift([/^Position "(.+)" has no job description$/, p => `តួនាទី "${p}" មិនទាន់មានការពិពណ៌នាការងារ`]);

@@ -9,6 +9,7 @@ import { loadBranches } from './branches.js';
 import { startProbation, addMonths, closeProbationsFor } from './probation.js';
 import { notifyTelegram } from '../telegram.js';
 import { brWhere, allBranches, myBranch } from '../scope.js';
+import { positionSelect, positionHint, deptSelect, linkPositionToDept } from './lookups.js';
 
 export const RESIGN_REASONS = ['Personal reasons', 'Better job opportunity', 'Relocation / moving away', 'Further study', 'Health reasons', 'Family reasons', 'End of contract', 'Retirement', 'Other'];
 const FORMER = ['resigned', 'probation_failed'];
@@ -32,7 +33,7 @@ export async function loadUsers() {
 }
 
 export async function render(el) {
-  const [users, depts, branches] = await Promise.all([loadUsers(), loadDepartments(), loadBranches()]);
+  const [users, depts, branches, jds] = await Promise.all([loadUsers(), loadDepartments(), loadBranches(), import('./orgchart.js').then(m => m.loadJDs())]);
   // people who see only their own branch can only add / move staff within it
   const branchNames = allBranches() ? [...new Set([...branches.map(b => b.name), ...users.map(u => u.branch).filter(Boolean)])].sort()
     : [myBranch()].filter(Boolean);
@@ -95,7 +96,7 @@ export async function render(el) {
   $('#dep').oninput = filter;
   if ($('#br')) $('#br').oninput = filter;
   if (!admin) return;
-  $('#add').onclick = () => editStaff(null, users, depts, () => render(el), branchNames);
+  $('#add').onclick = () => editStaff(null, users, depts, () => render(el), branchNames, jds);
   $('#xl-tpl').onclick = () => downloadTemplate(depts, branches).catch(e => toast(e.message, 'err'));
   $('#xl-import').onclick = () => importDialog(users, depts, () => render(el), branches);
   $('#xl-personal').onclick = () => import('./personal.js').then(m => m.exportAll(users)).catch(e => toast(errMsg(e), 'err'));
@@ -108,14 +109,14 @@ export async function render(el) {
   $$('[data-suspend]', el).forEach(b => b.onclick = () => suspendDialog(users.find(u => u.id === b.dataset.suspend), () => render(el)));
   $$('[data-lift]', el).forEach(b => b.onclick = () => liftDialog(users.find(u => u.id === b.dataset.lift), () => render(el)));
   $$('[data-resign]', el).forEach(b => b.onclick = () => resignDialog(users.find(u => u.id === b.dataset.resign), () => render(el)));
-  $$('[data-edit]', el).forEach(b => b.onclick = () => editStaff(users.find(u => u.id === b.dataset.edit), users, depts, () => render(el), branchNames));
+  $$('[data-edit]', el).forEach(b => b.onclick = () => editStaff(users.find(u => u.id === b.dataset.edit), users, depts, () => render(el), branchNames, jds));
   $$('[data-reset]', el).forEach(b => b.onclick = async () => {
     try { await sendPasswordResetEmail(auth, b.dataset.reset); toast('Password reset email sent to ' + b.dataset.reset); }
     catch (e) { toast(errMsg(e), 'err'); }
   });
 }
 
-function editStaff(u, users, depts, done, branchNames = []) {
+function editStaff(u, users, depts, done, branchNames = [], jds = []) {
   const names = depts.map(d => d.name);
   if (u?.department && !names.includes(u.department)) names.push(u.department);
   const evaluators = users.filter(x => roleCan(x.role, 'reviewAssigned') && x.active && x.employmentStatus !== 'resigned' && x.id !== u?.id);
@@ -137,11 +138,11 @@ function editStaff(u, users, depts, done, branchNames = []) {
     </div>
     ${u ? '' : '<label>Phone<input name="phone"></label>'}
     <div class="row">
-      <label>Position<input name="position" list="dl-positions" value="${esc(u?.position)}" placeholder="Choose or type, e.g. Mathematics Teacher"></label>
+      <label>Position${jds.length ? positionSelect('position', jds, u?.position || '') : `<input name="position" list="dl-positions" value="${esc(u?.position)}" placeholder="e.g. Mathematics Teacher">`}
+        ${positionHint(can('manageStaff'), jds.length)}</label>
       <label>Nationality<input name="nationality" list="dl-nationalities" value="${esc(u?.nationality)}" placeholder="Choose or type, e.g. Thai"></label>
     </div>
-    ${names.length ? `<label>Department<select name="department"><option value="">— None —</option>
-        ${names.sort().map(n => `<option ${n === u?.department ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+    ${names.length ? `<label>Department${deptSelect('department', names, u?.department || '')}
         <small class="muted">Manage the list in <a href="#/departments">Departments</a>.</small></label>`
       : `<label>Department<input name="department" value="${esc(u?.department)}" placeholder="e.g. Mathematics">
         <small class="muted">Tip: set up a department list in <a href="#/departments">Departments</a>.</small></label>`}
@@ -206,6 +207,7 @@ function editStaff(u, users, depts, done, branchNames = []) {
       toast('Staff saved.'); done();
     }
   });
+  linkPositionToDept(m.form, 'position', 'department');
   const es = m.form.querySelector('[name=employmentStatus]');
   if (es) {
     const sync = () => {

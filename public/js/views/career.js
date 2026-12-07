@@ -8,6 +8,7 @@ import { $, $$, esc, toast, openModal, fmtDate, errMsg } from '../ui.js';
 import { POSITIONS } from '../defaults.js';
 import { notifyTelegram } from '../telegram.js';
 import { brWhereFor } from '../scope.js';
+import { positionSelect, positionHint, deptSelect, linkPositionToDept } from './lookups.js';
 
 export const CHANGE_REASONS = ['Promotion', 'Annual salary increase', 'Performance-based increase', 'Transfer / change of duties', 'Salary adjustment', 'Starting salary', 'Other'];
 const KM_MONTHS = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'];
@@ -77,6 +78,7 @@ export async function careerDialog(u, depts = [], done = () => {}) {
     if (e?.scores?.total != null) score = `${e.year}: ${e.scores.total}% · ${e.scores.grade || ''}`;
   } catch { /* no access */ }
   const deptNames = [...new Set([...depts.map(d => d.name), u.department].filter(Boolean))].sort();
+  const jds = await import('./orgchart.js').then(o => o.loadJDs()).catch(() => []);
   const m = openModal(`Career & salary – ${u.name}`, `
     <dl class="info-grid">
       <div><dt>Position</dt><dd data-no-i18n>${esc(u.position || '-')}</dd></div><div><dt>Department</dt><dd data-no-i18n>${esc(u.department || '-')}</dd></div>
@@ -91,9 +93,10 @@ export async function careerDialog(u, depts = [], done = () => {}) {
       <label>Effective date<input type="date" name="effectiveDate" value="${new Date().toISOString().slice(0, 10)}" required></label>
     </div>
     <div class="row">
-      <label>New position <small class="muted">(empty = no change)</small><input name="toPosition" list="dl-pos2" placeholder="${esc(u.position || '')}" data-no-i18n>
-        <datalist id="dl-pos2">${POSITIONS.map(x => `<option value="${esc(x)}">`).join('')}</datalist></label>
-      <label>Department<select name="toDepartment"><option value="">— no change —</option>${deptNames.map(n => `<option ${n === u.department ? '' : ''}>${esc(n)}</option>`).join('')}</select></label>
+      <label>New position${jds.length ? positionSelect('toPosition', jds.filter(j => j.title !== u.position), '', { empty: '— no change —' })
+        : `<input name="toPosition" list="dl-pos2" placeholder="${esc(u.position || '')}" data-no-i18n><datalist id="dl-pos2">${POSITIONS.map(x => `<option value="${esc(x)}">`).join('')}</datalist>`}
+        ${positionHint(can('manageStaff'), jds.length)}</label>
+      <label>Department${deptSelect('toDepartment', deptNames.filter(n => n !== u.department), '', '— no change —')}</label>
     </div>
     <div class="row">
       <label>New monthly salary <small class="muted">(empty = no change)</small><input type="number" name="newSalary" min="0" step="0.01"></label>
@@ -160,6 +163,8 @@ export async function careerDialog(u, depts = [], done = () => {}) {
   };
   m.form.addEventListener('change', e => { if (!e.target.matches('[data-lt]')) refresh(); });
   m.form.addEventListener('input', e => { if (e.target.matches('[name=newSalary],[name=toPosition]')) refresh(); });
+  linkPositionToDept(m.form, 'toPosition', 'toDepartment');
+  m.form.querySelector('[name=toPosition]')?.addEventListener('change', () => refresh());
   refresh();
 }
 
