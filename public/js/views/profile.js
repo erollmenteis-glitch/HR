@@ -7,6 +7,8 @@ export async function render(el) {
   const p = state.profile;
   const { profileTermsLine, showTerms } = await import('../terms.js');
   const termsLine = await profileTermsLine(p);
+  const { serviceLength, fmtLen } = await import('./service.js');
+  const svcLen = p.startDate ? fmtLen(serviceLength(new Date(p.startDate + 'T00:00:00'), new Date())) : '';
   const career = await import('./career.js');
   const careerHtml = await career.profileCareerCard(p.id);
   el.innerHTML = `
@@ -24,6 +26,7 @@ export async function render(el) {
         <div><dt>Staff type</dt><dd>${esc(STAFF_TYPES[p.staffType] || '-')}</dd></div>
         <div><dt>System role</dt><dd>${esc(roleName(p.role))}</dd></div>
         <div><dt>Start date</dt><dd>${fmtDate(p.startDate)}</dd></div>
+        ${p.startDate ? `<div><dt>Length of service</dt><dd>${svcLen}</dd></div>` : ''}
         <div><dt>Employment status</dt><dd>${p.employmentStatus === 'probation' ? `<span>On probation until</span> ${fmtDate(p.probationEnd)}`
           : p.employmentStatus === 'probation_failed' ? '<span>Not passed</span>'
           : p.employmentStatus === 'suspended' ? `<span>Suspended</span>${p.suspension?.until ? ` – <span>until</span> ${fmtDate(p.suspension.until)}` : ''}`

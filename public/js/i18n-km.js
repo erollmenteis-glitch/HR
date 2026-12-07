@@ -1205,3 +1205,16 @@ Object.assign(KM, {
   'Use suggested levels for all': 'ប្រើកម្រិតដែលស្នើសម្រាប់ទាំងអស់', 'Set every position back to the level suggested from its name': 'កំណត់តួនាទីទាំងអស់ទៅកម្រិតដែលស្នើតាមឈ្មោះវិញ',
   'Filled in automatically from the position name – check it': 'បំពេញដោយស្វ័យប្រវត្តិតាមឈ្មោះតួនាទី – សូមពិនិត្យ'
 });
+
+// ---- Length of service
+Object.assign(KM, {
+  'Length of service': 'រយៈពេលបម្រើការងារ', 'Staff movements': 'ចលនាបុគ្គលិក', 'As of': 'គិតត្រឹម', 'All staff types': 'ប្រភេទបុគ្គលិកទាំងអស់', 'Sort by': 'តម្រៀបតាម',
+  'Longest service first': 'រយៈពេលយូរជាងគេមុន', 'Newest staff first': 'បុគ្គលិកថ្មីជាងគេមុន', 'Name (A–Z)': 'ឈ្មោះ (A–Z)',
+  'Include former staff (resigned / not passed probation)': 'រួមបញ្ចូលអតីតបុគ្គលិក (លាលែង / មិនជាប់ការសាកល្បង)', 'Average length of service': 'រយៈពេលបម្រើការងារជាមធ្យម',
+  'Longest serving': 'បម្រើការងារយូរជាងគេ', 'Newest': 'ថ្មីជាងគេ', 'Staff by length of service': 'បុគ្គលិកតាមរយៈពេលបម្រើការងារ',
+  'Work anniversaries in the next 60 days': 'ខួបការងារក្នុង ៦០ ថ្ងៃខាងមុខ', 'None': 'គ្មាន', 'year': 'ឆ្នាំ', 'years': 'ឆ្នាំ', 'days': 'ថ្ងៃ', 'today': 'ថ្ងៃនេះ',
+  'Years': 'ឆ្នាំ', 'Next anniversary': 'ខួបបន្ទាប់', 'Start date missing': 'ខ្វះថ្ងៃចូលធ្វើការ', 'Former staff': 'អតីតបុគ្គលិក', 'On probation': 'កំពុងសាកល្បង',
+  'staff have no start date – add it in Staff → Edit so their length of service can be calculated.': 'បុគ្គលិកមិនមានថ្ងៃចូលធ្វើការ – សូមបន្ថែមក្នុង បុគ្គលិក → កែសម្រួល ដើម្បីគណនារយៈពេលបម្រើការងារ។',
+  'You do not have access to this report': 'អ្នកមិនមានសិទ្ធិមើលរបាយការណ៍នេះទេ',
+  '< 1 year': '< ១ ឆ្នាំ', '1 – 3 years': '១ – ៣ ឆ្នាំ', '3 – 5 years': '៣ – ៥ ឆ្នាំ', '5 – 10 years': '៥ – ១០ ឆ្នាំ', '10+ years': '១០+ ឆ្នាំ'
+});

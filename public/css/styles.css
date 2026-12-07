@@ -449,3 +449,10 @@ body.no-scroll { overflow: hidden; }
 .org-lvl-sep { display: flex; align-items: center; gap: 6px; font-size: .72rem; font-weight: 700; color: var(--muted); margin: 4px 0 0; text-transform: uppercase; letter-spacing: .03em; }
 .org-lvl-sep .lvl-n { min-width: 18px; height: 18px; font-size: .68rem; border-radius: 5px; }
 .lvl-mini { min-width: 18px; height: 18px; font-size: .68rem; border-radius: 5px; flex: none; }
+
+/* Length of service */
+.svc-top { margin: 8px 0 16px; }
+.svc-top h3 { font-size: .95rem; margin: 0 0 8px; }
+.svc-soon { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.stat-value.small-val { font-size: 1.05rem; }
+.row-former td { color: var(--muted); }
