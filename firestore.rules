@@ -113,6 +113,11 @@ service cloud.firestore {
     }
 
     // Job descriptions (one per position) – everyone reads, HR writes.
+    // Staff ID card templates (design + background images)
+    match /idcardTemplates/{id} {
+      allow read, write: if can('manageStaff');
+    }
+
     match /jobDescriptions/{id} {
       allow read: if isActive();
       allow write: if can('manageStaff');

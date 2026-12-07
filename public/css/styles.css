@@ -648,3 +648,32 @@ body.no-scroll { overflow: hidden; }
 .idc-tips ol { padding-left: 18px; margin: 8px 0 0; } .idc-tips li { margin-bottom: 4px; }
 .idc-tips summary { cursor: pointer; font-weight: 600; margin-top: 12px; }
 .idc-design input[type=color] { height: 40px; padding: 3px 6px; cursor: pointer; }
+
+/* ID card templates + designer */
+.idc-tplbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.idc-tplbar label { min-width: 200px; }
+.idc-designer { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); gap: 16px; align-items: start; margin-bottom: 16px; }
+@media (max-width: 1100px) { .idc-designer { grid-template-columns: 1fr; } }
+.idc-side-panel { display: flex; flex-direction: column; gap: 16px; }
+.idc-side-panel .card { margin: 0; }
+.idc-side-panel h3 { margin: 0 0 8px; font-size: 1rem; }
+.idc-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.idc-toolbar select { width: auto; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.seg button { border: 0; background: #fff; padding: 7px 14px; font-weight: 600; cursor: pointer; color: var(--muted); }
+.seg button.on { background: var(--primary); color: #fff; }
+.file-btn { position: relative; overflow: hidden; margin: 0; }
+.file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.idc-stage { display: flex; justify-content: center; padding: 18px; border-radius: 12px; touch-action: none; user-select: none;
+  background: repeating-conic-gradient(#eef1f6 0% 25%, #f8fafc 0% 50%) 50% / 16px 16px; }
+.idc-zoom2 .idc { box-shadow: 0 4px 18px rgba(0, 0, 0, .2); border-radius: 3mm; }
+.idc-stage [data-eid] { cursor: move; }
+.idc-stage [data-eid]:hover { outline: .25mm dashed #60a5fa; }
+.idc-stage [data-eid].sel { outline: .35mm solid #2563eb; z-index: 5; }
+.idc-stage .rs { position: absolute; right: -1.2mm; bottom: -1.2mm; width: 2.4mm; height: 2.4mm; background: #fff; border: .35mm solid #2563eb; cursor: nwse-resize; }
+.pv-user { width: auto; display: inline-block; padding: 2px 6px; }
+.idc-layers { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow: auto; }
+.idc-layers li { display: flex; align-items: center; gap: 6px; padding: 3px 6px; border-radius: 8px; cursor: pointer; font-size: .9rem; }
+.idc-layers li:hover { background: var(--gray-l); } .idc-layers li.on { background: var(--primary-l, #e0e7ff); font-weight: 600; }
+.idc-num label { min-width: 90px; flex: 1; }
+.idc-num input[type=color], .idc-side-panel input[type=color] { height: 38px; padding: 3px 6px; }

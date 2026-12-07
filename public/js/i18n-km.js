@@ -1332,3 +1332,29 @@ KM_PATTERNS.unshift(
   [/^(\d+) selected without an employee ID\.$/, n => `${n} នាក់គ្មានលេខសម្គាល់បុគ្គលិក។`]
 );
 Object.assign(KM, { 'Choose the': 'ជ្រើសរើសម៉ាស៊ីនបោះពុម្ព', 'printer (Destination / Printer).': '(Destination / Printer)។' });
+Object.assign(KM, {
+  'Card template': 'គំរូកាត', 'Template name': 'ឈ្មោះគំរូ', 'Save template': 'រក្សាទុកគំរូ', 'New template': 'គំរូថ្មី', 'Duplicate': 'ចម្លង',
+  'Not saved yet': 'មិនទាន់រក្សាទុក', 'Front': 'ខាងមុខ', 'Back': 'ខាងក្រោយ', 'front': 'ខាងមុខ', 'back': 'ខាងក្រោយ',
+  'Add to card…': 'បន្ថែមលើកាត…', 'Your own text': 'អត្ថបទផ្ទាល់ខ្លួន', 'School logo': 'ឡូហ្គោសាលា', 'Barcode': 'បាកូដ', 'Colour shape': 'រាងពណ៌',
+  'Background image': 'រូបភាពផ្ទៃខាងក្រោយ', 'Remove background image': 'លុបរូបភាពផ្ទៃខាងក្រោយ', 'Remove colour shapes': 'លុបរាងពណ៌', 'Show colour shapes': 'បង្ហាញរាងពណ៌',
+  'Drag items to move them, drag the corner ▫ to resize. Arrow keys move the selected item (Shift = 1 mm). The card shows:': 'អូសធាតុដើម្បីផ្លាស់ទី អូសជ្រុង ▫ ដើម្បីប្តូរទំហំ។ គ្រាប់ចុចព្រួញផ្លាស់ទីធាតុដែលបានជ្រើស (Shift = 1 មម)។ កាតបង្ហាញ៖',
+  'Selected item': 'ធាតុដែលបានជ្រើស', 'Click an item on the card to change it.': 'ចុចលើធាតុនៅលើកាត ដើម្បីកែប្រែវា។', 'Items on the': 'ធាតុនៅលើ',
+  'Card settings': 'ការកំណត់កាត', 'Remove photo background': 'លុបផ្ទៃខាងក្រោយរូបថត', '(photos taken in front of a plain wall)': '(រូបថតថតនៅមុខជញ្ជាំងពណ៌តែមួយ)',
+  'Strength': 'កម្រិត', 'New background': 'ផ្ទៃខាងក្រោយថ្មី', 'None (see-through)': 'គ្មាន (ថ្លា)', 'White': 'ពណ៌ស', 'Colour…': 'ពណ៌…', 'Colour': 'ពណ៌',
+  'Shows': 'បង្ហាញ', 'Text': 'អត្ថបទ', 'Left (mm)': 'ឆ្វេង (មម)', 'Top (mm)': 'លើ (មម)', 'Width (mm)': 'ទទឹង (មម)', 'Height (mm)': 'កម្ពស់ (មម)',
+  'Text size (mm)': 'ទំហំអក្សរ (មម)', 'Align': 'តម្រឹម', 'Left': 'ឆ្វេង', 'Centre': 'កណ្តាល', 'Right': 'ស្តាំ', 'Bold': 'ដិត', 'Italic': 'ទ្រេត',
+  'Round corners (mm)': 'ជ្រុងមូល (មម)', 'See-through (0–1)': 'ភាពថ្លា (0–1)', 'Frame (mm)': 'ស៊ុម (មម)', 'Frame colour': 'ពណ៌ស៊ុម',
+  'White circle behind the logo': 'រង្វង់ពណ៌សនៅពីក្រោយឡូហ្គោ', 'Show the ID under the barcode': 'បង្ហាញលេខសម្គាល់នៅក្រោមបាកូដ',
+  'Bring forward': 'នាំមកខាងមុខ', 'Send back': 'បញ្ជូនទៅក្រោយ', 'Show on card': 'បង្ហាញលើកាត',
+  'Please enter a template name.': 'សូមបញ្ចូលឈ្មោះគំរូ។', 'Template saved – it is used for printing.': 'បានរក្សាទុកគំរូ – វានឹងត្រូវប្រើសម្រាប់បោះពុម្ព។',
+  'The template is too large – use smaller background images.': 'គំរូធំពេក – សូមប្រើរូបភាពផ្ទៃខាងក្រោយតូចជាងនេះ។',
+  'The changes to this template are not saved. Continue without saving?': 'ការកែប្រែគំរូនេះមិនទាន់រក្សាទុក។ បន្តដោយមិនរក្សាទុក?',
+  'Template deleted.': 'បានលុបគំរូ។', 'There are no colour shapes on this side.': 'គ្មានរាងពណ៌នៅផ្នែកនេះទេ។',
+  'Colour shapes removed – only the background image and the texts are printed.': 'បានលុបរាងពណ៌ – បោះពុម្ពតែរូបភាពផ្ទៃខាងក្រោយ និងអត្ថបទប៉ុណ្ណោះ។',
+  'Colour shapes shown again.': 'បានបង្ហាញរាងពណ៌វិញ។', 'This file could not be read as a picture.': 'មិនអាចអានឯកសារនេះជារូបភាពបានទេ។',
+  'Background image added. Press "Remove colour shapes" to see it fully.': 'បានបន្ថែមរូបភាពផ្ទៃខាងក្រោយ។ ចុច "លុបរាងពណ៌" ដើម្បីមើលវាពេញលេញ។',
+  'Removing photo backgrounds…': 'កំពុងលុបផ្ទៃខាងក្រោយរូបថត…',
+  'The layout was changed to the ready-made one for this orientation (background images removed).': 'ប្លង់ត្រូវបានប្តូរទៅប្លង់ស្រាប់សម្រាប់ទិសដៅនេះ (រូបភាពផ្ទៃខាងក្រោយត្រូវបានលុប)។',
+  'Name': 'ឈ្មោះ', 'Position (Khmer)': 'តួនាទី (ខ្មែរ)', 'School name': 'ឈ្មោះសាលា', 'School address & phone': 'អាសយដ្ឋាន និងទូរស័ព្ទសាលា', 'Signer name': 'ឈ្មោះអ្នកចុះហត្ថលេខា', 'Signer title': 'តួនាទីអ្នកចុះហត្ថលេខា'
+});
+KM_PATTERNS.unshift([/^Delete the template "(.+)"\?$/, n => `លុបគំរូ "${n}"?`]);
