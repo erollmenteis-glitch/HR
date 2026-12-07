@@ -200,7 +200,7 @@ function renderShell() {
         </label>
         ${bellButton()}
         ${langButton()}
-        <span class="who">${esc(p.name)} <small>${esc(roleName(p.role))}</small></span>
+        <span class="who"><span class="avatar" aria-hidden="true">${esc((p.name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase())}</span><span class="who-text">${esc(p.name)} <small>${esc(roleName(p.role))}</small></span></span>
         <button class="btn btn-ghost btn-sm" id="logout">Sign out</button>
       </div>
     </header>

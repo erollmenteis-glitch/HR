@@ -87,8 +87,9 @@ export async function refreshBell(first = false) {
   const [alerts, messages] = await Promise.all([safe(computeAlerts(), []), loadMessages()]);
   cache = { alerts, messages };
   const n = alerts.filter(a => a.level !== 'info').length + messages.filter(m => !m.read).length;
-  $('#bell-count').textContent = n || '';
-  $('#bell-count').hidden = !n;
+  const cnt = $('#bell-count'); if (!cnt) return; // signed out meanwhile
+  cnt.textContent = n || '';
+  cnt.hidden = !n;
   if (first) {
     let shown = false; try { shown = sessionStorage.getItem('hr.reminded') === '1'; } catch { /* ignore */ }
     const urgent = alerts.filter(a => a.level === 'urgent').length + messages.filter(m => !m.read).length;

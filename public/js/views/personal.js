@@ -77,7 +77,7 @@ export async function profileCard(el) {
         submitted: true, unlocked: false, submittedAt: serverTimestamp(), ...(p ? { previous: { ...p, previous: null } } : {}) });
       await b.commit();
       Object.assign(state.profile, profileUpdate(d));
-      const who = document.querySelector('.who'); if (who?.firstChild) who.firstChild.nodeValue = d.name + ' ';
+      const who = document.querySelector('.who-text'); if (who?.firstChild) who.firstChild.nodeValue = d.name + ' ';
       toast('Thank you – your personal information has been saved.'); profileCard(el);
       import('../notifications.js').then(m => m.refreshBell?.()).catch(() => {});
     } catch (err) { toast(errMsg(err), 'err'); }
