@@ -1312,3 +1312,23 @@ KM_PATTERNS.unshift(
   [/^KPIs of (\d+) job description\(s\) imported\.$/, n => `បាននាំចូល KPI នៃការពិពណ៌នាការងារ ${n}។`],
   [/^"(.+)" has no job description – create it first on the Job descriptions page$/, t => `"${t}" មិនទាន់មានការពិពណ៌នាការងារ – សូមបង្កើតវាជាមុននៅទំព័រការពិពណ៌នាការងារ`]
 );
+Object.assign(KM, {
+  'ID cards': 'កាតបុគ្គលិក', 'Staff ID cards': 'កាតសម្គាល់បុគ្គលិក', 'Print a test card': 'បោះពុម្ពកាតសាកល្បង', 'Print selected cards': 'បោះពុម្ពកាតដែលបានជ្រើស',
+  'Cards are CR80 size (85.6 × 54 mm) for HiTi card printers (CS-200e, CS-220e, CS-290e …).': 'កាតទំហំ CR80 (85.6 × 54 មម) សម្រាប់ម៉ាស៊ីនបោះពុម្ពកាត HiTi (CS-200e, CS-220e, CS-290e …)។',
+  'Card design': 'ការរចនាកាត', 'Orientation': 'ទិសដៅ', 'Portrait (vertical)': 'បញ្ឈរ', 'Landscape (horizontal)': 'ផ្តេក', 'Valid until': 'មានសុពលភាពដល់',
+  'Main colour': 'ពណ៌ចម្បង', 'Title colour': 'ពណ៌ចំណងជើង', 'Card title': 'ចំណងជើងកាត', 'Card title (Khmer)': 'ចំណងជើងកាត (ខ្មែរ)',
+  'Name in Khmer': 'ឈ្មោះជាភាសាខ្មែរ', 'Barcode of the employee ID': 'បាកូដលេខសម្គាល់បុគ្គលិក', 'Print the back of the card': 'បោះពុម្ពខាងក្រោយកាត',
+  'Back of the card': 'ខាងក្រោយកាត', 'Back of the card (Khmer)': 'ខាងក្រោយកាត (ខ្មែរ)', 'Printer adjustment': 'កែតម្រូវម៉ាស៊ីនបោះពុម្ព',
+  'If the printed card is not centred, move the design (in millimetres, minus = left / up).': 'បើកាតដែលបោះពុម្ពមិននៅកណ្តាល សូមរំកិលការរចនា (គិតជាមីលីម៉ែត្រ ដក = ឆ្វេង / ឡើងលើ)។',
+  'Move right': 'រំកិលទៅស្តាំ', 'Move down': 'រំកិលចុះក្រោម', 'Save design': 'រក្សាទុកការរចនា', 'ID card design saved.': 'បានរក្សាទុកការរចនាកាត។',
+  'Preview': 'មើលជាមុន', 'How to print on the HiTi card printer': 'របៀបបោះពុម្ពលើម៉ាស៊ីនបោះពុម្ពកាត HiTi',
+  'Front and back': 'មុខ និងក្រោយ', 'Fronts only': 'តែខាងមុខ', 'Backs only': 'តែខាងក្រោយ', 'missing': 'គ្មាន', 'no photo': 'គ្មានរូបថត',
+  'Only HR can print staff ID cards.': 'មានតែធនធានមនុស្សទេដែលអាចបោះពុម្ពកាតបុគ្គលិក។',
+  'The print window was blocked. Please allow pop-ups for this site.': 'ផ្ទាំងបោះពុម្ពត្រូវបានរារាំង។ សូមអនុញ្ញាតផ្ទាំងលេចឡើង (pop-ups) សម្រាប់គេហទំព័រនេះ។'
+});
+KM_PATTERNS.unshift(
+  [/^Print selected cards \((\d+)\)$/, n => `បោះពុម្ពកាតដែលបានជ្រើស (${n})`],
+  [/^(\d+) selected without a photo\.(?: (\d+) selected without an employee ID\.)?$/, (a, b) => `${a} នាក់គ្មានរូបថត។${b ? ` ${b} នាក់គ្មានលេខសម្គាល់។` : ''}`],
+  [/^(\d+) selected without an employee ID\.$/, n => `${n} នាក់គ្មានលេខសម្គាល់បុគ្គលិក។`]
+);
+Object.assign(KM, { 'Choose the': 'ជ្រើសរើសម៉ាស៊ីនបោះពុម្ព', 'printer (Destination / Printer).': '(Destination / Printer)។' });

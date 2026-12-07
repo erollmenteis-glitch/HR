@@ -32,7 +32,8 @@ const routes = {
   finance: () => import('./views/finance.js'),
   orgchart: () => import('./views/orgchart.js'),
   jobs: () => import('./views/jobs.js'),
-  service: () => import('./views/service.js')
+  service: () => import('./views/service.js'),
+  idcards: () => import('./views/idcards.js')
 };
 
 // Menu groups: one menu item, with tabs at the top of the page for the pages inside it.
@@ -40,7 +41,7 @@ const GROUPS = {
   hist: { icon: 'history', label: 'Staff history', tabs: [['history', 'history', 'Staff movements'], ['service', 'hourglass', 'Length of service']] },
   home: { icon: 'dashboard', label: 'Dashboard', tabs: [['dashboard', 'dashboard', 'Overview'], ['orgchart', 'orgchart', 'Organisation chart']] },
   kpi: { icon: 'clipboard', label: 'KPI & Evaluation', tabs: [['evaluations', 'clipboard', 'Evaluations'], ['monthly', 'calendar', 'Monthly KPI']] },
-  people: { icon: 'users', label: 'Staff', tabs: [['staff', 'users', 'Staff list'], ['probation', 'sprout', 'Probation'], ['requests', 'file', 'Requests']] },
+  people: { icon: 'users', label: 'Staff', tabs: [['staff', 'users', 'Staff list'], ['probation', 'sprout', 'Probation'], ['requests', 'file', 'Requests'], ['idcards', 'idcard', 'ID cards']] },
   config: { icon: 'settings', label: 'Settings', tabs: [['departments', 'building', 'Departments'], ['roles', 'lock', 'System Roles'], ['settings', 'palette', 'School Settings'], ['branches', 'school', 'Branches'], ['jobs', 'briefcase', 'Job descriptions']] }
 };
 const GROUP_OF = { evaluation: 'kpi', ...Object.fromEntries(Object.entries(GROUPS).flatMap(([g, x]) => x.tabs.map(([r]) => [r, g]))) };
@@ -48,7 +49,7 @@ function canSee(r) {
   return ({
     staff: can('viewStaff'), departments: can('manageDepartments'), roles: can('manageRoles'), settings: can('manageSettings'), branches: can('manageSettings'),
     probation: can('manageProbation') || can('viewProbation') || can('manageDeptEvaluations') || can('reviewAssigned') || state.profile?.employmentStatus === 'probation',
-    setup: can('evaluationSetup'), jobs: can('manageStaff'), service: can('viewStaff'), reports: can('viewReports'), history: can('viewStaff'), finance: can('viewSalary') || can('manageSalary')
+    setup: can('evaluationSetup'), jobs: can('manageStaff'), idcards: can('manageStaff'), service: can('viewStaff'), reports: can('viewReports'), history: can('viewStaff'), finance: can('viewSalary') || can('manageSalary')
   })[r] ?? true;
 }
 const groupTabs = g => GROUPS[g].tabs.filter(([r]) => canSee(r));

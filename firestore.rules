@@ -104,12 +104,12 @@ service cloud.firestore {
 
     // School settings (name, logo, report layout). Readable before sign-in so the login page shows the logo.
     match /settings/{id} {
-      allow get: if id == 'school' || (id in ['probation', 'terms', 'orgchart', 'positionLevels'] && isActive()) || (id == 'telegram' && tgSender());
+      allow get: if id == 'school' || (id in ['probation', 'terms', 'orgchart', 'positionLevels', 'idcard'] && isActive()) || (id == 'telegram' && tgSender());
       allow write: if (id == 'school' && can('manageSettings'))
         || (id == 'probation' && can('manageProbation'))
         || (id in ['telegram', 'terms'] && can('manageSettings'))
         || (id == 'orgchart' && can('manageStaff') && allBr())
-        || (id == 'positionLevels' && can('manageStaff'));
+        || (id in ['positionLevels', 'idcard'] && can('manageStaff'));
     }
 
     // Job descriptions (one per position) – everyone reads, HR writes.
