@@ -6,6 +6,7 @@ import { state, can, school } from '../state.js';
 import { $, $$, esc, toast, openModal, confirmBox, fmtDate, errMsg } from '../ui.js';
 import { notifyTelegram } from '../telegram.js';
 import { brWhere } from '../scope.js';
+import { placeOf } from './settings.js';
 
 export const REQ_TYPES = {
   recommendation: { label: 'Recommendation letter', icon: '✉️', km: 'លិខិតណែនាំ' },
@@ -160,8 +161,8 @@ async function renderOne(el, id) {
         ${pay ? `<p class="muted small"><span>Filled in from the salary recorded on</span> ${fmtDate(pay.effectiveDate)}.</p>` : ''}
         <p class="muted small">The salary is only written in this letter. It is not shown anywhere else or sent to Telegram.</p>` : ''}
       <div class="row"><label>Letter date<input type="date" name="issueDate" value="${new Date().toISOString().slice(0, 10)}" required></label>
-        <label>Signed by (name)<input name="signerName" value="${esc(school().signerName || '')}" data-no-i18n></label>
-        <label>Title<input name="signerTitle" value="${esc(school().signerTitle || 'School Director')}" data-no-i18n></label></div>
+        <label>Signed by (name)<input name="signerName" value="${esc(school(r.branch).signerName || '')}" data-no-i18n></label>
+        <label>Title<input name="signerTitle" value="${esc(school(r.branch).signerTitle || 'School Director')}" data-no-i18n></label></div>
       ${langs.map(l => `<label>${l === 'km' ? 'Letter text (Khmer)' : 'Letter text (English)'}
         <textarea name="body_${l}" rows="12" data-no-i18n class="${l === 'km' ? 'km-input' : ''}">${esc(draftLetter(r.type, l, u, r, pay ? { salary: pay.salary, currency: pay.currency } : {}))}</textarea></label>`).join('')}
       <p class="muted small">The text is pre-filled from the staff profile – check and change anything before issuing.</p>
@@ -219,13 +220,13 @@ async function renderOne(el, id) {
 
 // Printable letter on the school letterhead (one page per language).
 export function printLetter(r) {
-  const s = school(), L = r.letter || {}, T = r.letterTitle || REQ_TYPES[r.type] || { label: r.type, km: '' };
+  const s = school(r.branch), L = r.letter || {}, T = r.letterTitle || REQ_TYPES[r.type] || { label: r.type, km: '' };
   const w = window.open('', '_blank');
   if (!w) return toast('Please allow pop-ups to print the letter.', 'err');
   const page = (l, body) => `<section class="page">
     <div class="h">${s.logo ? `<img src="${esc(s.logo)}">` : ''}<div><div class="n">${esc(s.name)}</div>
       <div class="c">${esc([s.address, s.phone, s.email, s.website].filter(Boolean).join(' · '))}</div></div></div>
-    <div class="meta"><span>${l === 'km' ? 'លេខ' : 'Ref. No.'}: ${esc(L.refNo || '')}</span><span>${l === 'km' ? `ថ្ងៃទី ${dKm(L.issueDate)}` : `Date: ${dEn(L.issueDate)}`}</span></div>
+    <div class="meta"><span>${l === 'km' ? 'លេខ' : 'Ref. No.'}: ${esc(L.refNo || '')}</span><span>${l === 'km' ? `${placeOf(s, true) ? esc(placeOf(s, true)) + ' ' : ''}ថ្ងៃទី ${dKm(L.issueDate)}` : `${placeOf(s) ? esc(placeOf(s)) + ', ' : 'Date: '}${dEn(L.issueDate)}`}</span></div>
     <h2>${esc(l === 'km' ? T.km : T.label.toUpperCase())}</h2>
     <div class="body">${esc(body)}</div>
     <div class="sig"><div class="sp"></div><div class="sl">${esc(L.signerName || '')}</div><div>${esc(L.signerTitle || '')}</div></div>

@@ -2,6 +2,7 @@
 import { db, doc, getDocs, addDoc, updateDoc, deleteDoc, collection, writeBatch, serverTimestamp } from '../firebase.js';
 import { esc, toast, openModal, confirmBox, $, $$ } from '../ui.js';
 import { loadUsers } from './staff.js';
+import { state } from '../state.js';
 
 export async function loadBranches() {
   try {
@@ -24,6 +25,7 @@ export async function ensureBranches(names, existing) {
 
 export async function render(el) {
   const [branches, users] = await Promise.all([loadBranches(), loadUsers()]);
+  state.branches = branches; // printed documents use the latest branch details
   const members = name => users.filter(u => (u.branch || '').toLowerCase() === name.toLowerCase());
   const known = new Set(branches.map(b => b.name.toLowerCase()));
   const missing = [...new Set(users.map(u => (u.branch || '').trim()).filter(n => n && !known.has(n.toLowerCase())))].sort();
@@ -38,9 +40,9 @@ export async function render(el) {
       <button class="btn btn-sm" id="add-missing">Add them to the list</button></div><br>` : ''}
     <div class="card table-wrap">
       ${branches.length ? `<table class="table" id="tbl">
-        <thead><tr><th>Branch</th><th>Code</th><th>Address</th><th>Phone</th><th>Manager</th><th class="num">Staff</th><th></th></tr></thead>
+        <thead><tr><th>Branch</th><th>Code</th><th>Address / location</th><th>Phone</th><th>Manager</th><th class="num">Staff</th><th></th></tr></thead>
         <tbody>${branches.map(b => `<tr>
-          <td><b>${esc(b.name)}</b></td><td>${esc(b.code || '-')}</td><td class="small">${esc(b.address || '-')}</td><td>${esc(b.phone || '-')}</td>
+          <td><b>${esc(b.name)}</b></td><td>${esc(b.code || '-')}</td><td class="small" data-no-i18n>${esc(b.address || '-')}${b.location ? `<div class="muted">📍 ${esc(b.location)}</div>` : ''}${b.reportFooter ? `<div class="muted">🦶 ${esc(b.reportFooter)}</div>` : ''}</td><td>${esc(b.phone || '-')}</td>
           <td>${esc(name(b.managerUid))}</td>
           <td class="num"><a href="#" data-members="${b.id}">${members(b.name).filter(u => u.active).length}</a></td>
           <td class="nowrap"><button class="btn btn-sm" data-edit="${b.id}">Edit</button>
@@ -69,7 +71,14 @@ export async function render(el) {
     openModal(b ? 'Edit branch' : 'Add branch', `
       <div class="row"><label>Branch name<input name="name" value="${esc(b?.name)}" required placeholder="e.g. Phnom Penh Campus"></label>
         <label>Code <small class="muted">(optional)</small><input name="code" value="${esc(b?.code)}" placeholder="e.g. PP"></label></div>
-      <label>Address<input name="address" value="${esc(b?.address)}"></label>
+      <label>Address<input name="address" value="${esc(b?.address)}" data-no-i18n></label>
+      <div class="row"><label>Location <small class="muted">(city written before the date of letters)</small><input name="location" value="${esc(b?.location)}" placeholder="e.g. Poipet" data-no-i18n></label>
+        <label>Location in Khmer<input name="locationKm" value="${esc(b?.locationKm)}" placeholder="e.g. ក្រុងប៉ោយប៉ែត" data-no-i18n></label></div>
+      <div class="row"><label>Email<input name="email" type="email" value="${esc(b?.email)}"></label>
+        <label>Footer of printed documents<input name="reportFooter" value="${esc(b?.reportFooter)}" data-no-i18n></label></div>
+      <div class="row"><label>Letters signed by (name)<input name="signerName" value="${esc(b?.signerName)}" data-no-i18n></label>
+        <label>Signer's title<input name="signerTitle" value="${esc(b?.signerTitle)}" placeholder="e.g. Campus Principal" data-no-i18n></label></div>
+      <p class="muted small">Printed forms, reports and letters of staff in this branch use these details. Empty fields use the School Settings.</p>
       <div class="row"><label>Phone<input name="phone" value="${esc(b?.phone)}"></label>
         <label>Branch manager<select name="managerUid"><option value="">— None —</option>
           ${users.filter(u => u.active).map(u => `<option value="${u.id}" ${u.id === b?.managerUid ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select></label></div>
@@ -77,7 +86,8 @@ export async function render(el) {
       onSubmit: async f => {
         const nm = f.get('name').trim();
         if (branches.some(x => x.id !== b?.id && x.name.toLowerCase() === nm.toLowerCase())) { toast('A branch with this name already exists.', 'err'); return false; }
-        const data = { name: nm, code: f.get('code').trim(), address: f.get('address').trim(), phone: f.get('phone').trim(), managerUid: f.get('managerUid'), updatedAt: serverTimestamp() };
+        const data = { name: nm, code: f.get('code').trim(), address: f.get('address').trim(), phone: f.get('phone').trim(),
+          ...Object.fromEntries(['location', 'locationKm', 'email', 'reportFooter', 'signerName', 'signerTitle'].map(k => [k, f.get(k).trim()])), managerUid: f.get('managerUid'), updatedAt: serverTimestamp() };
         if (!b) { await addDoc(collection(db, 'branches'), { ...data, createdAt: serverTimestamp() }); toast('Branch added.'); return render(el); }
         await updateDoc(doc(db, 'branches', b.id), data);
         if (nm !== b.name) {

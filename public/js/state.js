@@ -5,16 +5,29 @@ export const state = {
   profile: null,   // users/{uid} document
   year: null,      // selected academic year (string, e.g. "2026")
   roles: {},       // roles/{id} documents, loaded at sign-in
-  school: {}       // settings/school document (name, logo, report layout)
+  school: {},      // settings/school document (name, logo, report layout)
+  branches: []     // branches/{id} documents (own address, location, footer for printed documents)
 };
 
 // School profile: settings saved in the app override firebase-config.js defaults.
 export const DEFAULT_SIGNATURES = ['Employee', 'Evaluator', 'Principal / School Director'];
-export function school() {
+// school(branch): the branch's own address, phone, email, location, footer and letter signer replace the
+// school-wide ones when they are filled in.
+export function school(branch = '') {
+  const base = schoolBase(), b = branchInfo(branch);
+  if (!b) return base;
+  const pick = k => (b[k] || '').trim() || base[k];
+  return { ...base, branch: b.name, address: pick('address'), phone: pick('phone'), email: pick('email'), location: pick('location'), locationKm: pick('locationKm'),
+    reportFooter: pick('reportFooter'), signerName: pick('signerName'), signerTitle: pick('signerTitle') };
+}
+export const branchInfo = name => name ? (state.branches || []).find(x => (x.name || '').toLowerCase() === String(name).toLowerCase()) || null : null;
+// Branch used for printed lists and reports: the viewer's own branch, unless they see the whole school.
+export const docBranch = () => (can('allBranches') ? '' : state.profile?.branch || '');
+function schoolBase() {
   const s = state.school || {};
   return {
     name: s.name || SCHOOL.name, subtitle: s.subtitle || SCHOOL.subtitle, logo: s.logo || '',
-    address: s.address || '', phone: s.phone || '', email: s.email || '', website: s.website || '',
+    address: s.address || '', location: s.location || '', locationKm: s.locationKm || '', phone: s.phone || '', email: s.email || '', website: s.website || '',
     reportHeader: s.reportHeader || '', reportFooter: s.reportFooter || '', color: s.color || '', probationMonths: Number(s.probationMonths) || 3,
     signerName: s.signerName || '', signerTitle: s.signerTitle || '', letterPrefix: s.letterPrefix || 'EIS/HR',
     signatures: (s.signatures?.length ? s.signatures : DEFAULT_SIGNATURES).filter(Boolean)

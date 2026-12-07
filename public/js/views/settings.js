@@ -1,7 +1,7 @@
 // School Settings: name, logo, contact details, report header / footer, signature titles, colour.
 // Stored in settings/school (readable before sign-in so the login page can show the logo).
 import { db, doc, getDoc, setDoc, serverTimestamp } from '../firebase.js';
-import { state, school, DEFAULT_SIGNATURES } from '../state.js';
+import { state, school, docBranch, DEFAULT_SIGNATURES } from '../state.js';
 import { $, esc, toast } from '../ui.js';
 
 export async function loadSchoolSettings() {
@@ -28,8 +28,9 @@ function shade(hex, f) { // f < 0 darker, f > 0 mix with white
 export const logoImg = (cls = 'logo') => school().logo ? `<img class="${cls}" src="${esc(school().logo)}" alt="">` : '';
 
 // Header and footer used on printed forms and reports.
-export function printHeader(title, sub = '') {
-  const s = school();
+// branch: the staff member's branch (its address / footer are used); default = the viewer's branch.
+export function printHeader(title, sub = '', branch = docBranch()) {
+  const s = school(branch);
   const contact = [s.address, s.phone, s.email, s.website].filter(Boolean).map(esc).join(' · ');
   return `<header class="doc-header">
     ${s.logo ? `<img class="doc-logo" src="${esc(s.logo)}" alt="">` : ''}
@@ -41,8 +42,10 @@ export function printHeader(title, sub = '') {
     </div>
   </header>`;
 }
-export const printFooter = () => school().reportFooter
-  ? `<footer class="doc-footer small muted" data-no-i18n>${esc(school().reportFooter)}</footer>` : '';
+export const printFooter = (branch = docBranch()) => school(branch).reportFooter
+  ? `<footer class="doc-footer small muted" data-no-i18n>${esc(school(branch).reportFooter)}</footer>` : '';
+// "Poipet, 7 December 2026" / "ក្រុងប៉ោយប៉ែត ថ្ងៃទី ..." – the place written before the date of a letter.
+export const placeOf = (s, km) => (km ? s.locationKm || s.location : s.location) || '';
 export const signatureBlock = () => `<div class="signatures print-only">${school().signatures.map(t =>
   `<div><div class="sig-line"></div>${esc(t)}<br>Date:</div>`).join('')}</div>`;
 
@@ -82,6 +85,9 @@ export async function render(el) {
           <label>Email<input name="email" type="email" value="${esc(s.email)}"></label>
         </div>
         <label>Website<input name="website" value="${esc(s.website)}"></label>
+        <div class="row"><label>Location <small class="muted">(city written before the date of letters)</small><input name="location" value="${esc(s.location)}" placeholder="e.g. Phnom Penh"></label>
+          <label>Location in Khmer<input name="locationKm" value="${esc(s.locationKm)}" placeholder="e.g. រាជធានីភ្នំពេញ" data-no-i18n></label></div>
+        <p class="muted small">Each branch can have its own address, location and footer – see <a href="#/branches">Branches</a>.</p>
         <label>Main colour<input name="color" type="color" value="${esc(s.color || '#1f5fbf')}" class="w-color"></label>
         <label>Default probation length (months)<input name="probationMonths" type="number" min="1" max="24" value="${esc(s.probationMonths)}" class="w-num"></label>
       </div>
@@ -121,7 +127,7 @@ export async function render(el) {
   const collect = () => {
     const f = new FormData($('#set-form'));
     return {
-      name: f.get('name').trim(), subtitle: f.get('subtitle').trim(), address: f.get('address').trim(), phone: f.get('phone').trim(),
+      name: f.get('name').trim(), subtitle: f.get('subtitle').trim(), address: f.get('address').trim(), location: f.get('location').trim(), locationKm: f.get('locationKm').trim(), phone: f.get('phone').trim(),
       email: f.get('email').trim(), website: f.get('website').trim(), color: f.get('color'), logo,
       reportHeader: f.get('reportHeader').trim(), reportFooter: f.get('reportFooter').trim(), probationMonths: Number(f.get('probationMonths')) || 3,
       signerName: f.get('signerName').trim(), signerTitle: f.get('signerTitle').trim(), letterPrefix: f.get('letterPrefix').trim() || 'EIS/HR',

@@ -82,7 +82,7 @@ export async function render(el, id) {
 
     <article class="card form-doc" id="form">
       <div class="form-header">
-        ${printHeader(`Yearly Performance Evaluation – ${ev.year}`)}
+        ${printHeader(`Yearly Performance Evaluation – ${ev.year}`, '', ev.branch || '')}
         <div class="no-print">${statusBadge(ev.status)}</div>
       </div>
 
@@ -165,7 +165,7 @@ export async function render(el, id) {
       </section>` : ''}
 
       ${signatureBlock()}
-      ${printFooter()}
+      ${printFooter(ev.branch || '')}
       <p class="muted small timeline">
         ${ev.submittedAt ? `<span>Self-assessment submitted:</span> ${fmtDate(ev.submittedAt)}. ` : ''}
         ${ev.evaluatedAt ? `<span>Evaluated:</span> ${fmtDate(ev.evaluatedAt)}. ` : ''}

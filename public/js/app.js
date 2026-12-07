@@ -103,6 +103,7 @@ onAuthStateChanged(auth, async user => {
     state.profile = { id: snap.id, ...snap.data() };
     if (state.profile.lang && state.profile.lang !== lang()) return setLang(state.profile.lang);
     await loadRoles();
+    try { state.branches = await (await import('./views/branches.js')).loadBranches(); } catch { state.branches = []; }
     await (await import('./terms.js')).termsGate();
     if (state.profile?.id !== user.uid) return; // signed out on the terms page
     renderShell();

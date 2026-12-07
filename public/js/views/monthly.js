@@ -200,7 +200,7 @@ async function renderForm(el, id) {
     <div class="page-head no-print"><a href="#/monthly" class="link">← Back to monthly KPI</a>
       <button class="btn" onclick="window.print()">🖨 Print / PDF</button></div>
     <article class="card form-doc">
-      <div class="form-header">${printHeader(`Monthly KPI report – ${m.label}`, `${esc(m.staffName)}${m.department ? ' · ' + esc(m.department) : ''}`)}
+      <div class="form-header">${printHeader(`Monthly KPI report – ${m.label}`, `${esc(m.staffName)}${m.department ? ' · ' + esc(m.department) : ''}`, m.branch ?? '')}
         <div>${mBadge(m.status === 'new' ? 'none' : m.status)}</div></div>
       ${due ? `<p class="muted small"><span>Due</span>: ${fmtDate(due)} · <span>Reviewer</span>: ${esc(m.evaluatorName || (m.evaluatorUid ? '' : 'HR admin'))}</p>` : ''}
       ${m.status === 'returned' && m.reviewerComment ? `<p class="note err-note"><b>Returned</b>: ${esc(m.reviewerComment)}</p>` : ''}
@@ -219,7 +219,7 @@ async function renderForm(el, id) {
       ${canReview ? `<label>Reviewer comment<textarea id="rc" rows="2"></textarea></label>`
         : m.reviewerComment && m.status !== 'returned' ? `<p class="muted"><span>Reviewer comment</span>: ${esc(m.reviewerComment)}</p>` : ''}
       ${m.reviewedAt ? `<p class="muted small">${esc(MSTATUS[m.status]?.label || '')} · ${esc(m.reviewedByName || '')} · ${fmtDate(m.reviewedAt)}</p>` : ''}
-      ${printFooter()}
+      ${printFooter(m.branch ?? '')}
     </article>
     <div class="action-bar no-print">
       ${canEdit ? '<button class="btn" id="save">Save draft</button><button class="btn btn-primary" id="submit">Submit</button>' : ''}

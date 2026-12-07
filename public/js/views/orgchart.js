@@ -270,9 +270,9 @@ export async function render(el) {
     <div class="org-controls no-print"><div class="seg" id="org-view"><button type="button" data-v="level" class="${view === 'level' ? 'on' : ''}">📶 By level</button><button type="button" data-v="dept" class="${view === 'dept' ? 'on' : ''}">🏢 By department</button>
       ${branches.length ? `<button type="button" data-v="branch" class="${view === 'branch' ? 'on' : ''}">🏫 By branch</button>` : ''}</div>
       ${branches.length && view !== 'branch' ? `<label class="org-branch-pick">Branch<select id="org-branch"><option value="">All branches</option>${branches.map(b => `<option ${b === branch ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select></label>` : ''}</div>
-    <div class="card form-doc">${printHeader('Organisation chart', `${branch && view !== 'branch' ? `🏫 <span data-no-i18n>${esc(branch)}</span> · ` : ''}${s?.updatedAt ? `<span>Updated</span> ${fmtDate(s.updatedAt.toDate?.() || s.updatedAt)}` : ''}`)}
+    <div class="card form-doc">${printHeader('Organisation chart', `${branch && view !== 'branch' ? `🏫 <span data-no-i18n>${esc(branch)}</span> · ` : ''}${s?.updatedAt ? `<span>Updated</span> ${fmtDate(s.updatedAt.toDate?.() || s.updatedAt)}` : ''}`, view !== 'branch' && branch ? branch : undefined)}
       <p class="muted small no-print">Click a person to see the job description of their position. 📄 = job description available.</p>
-      ${view === 'branch' ? branchChartHtml(s, jds, lv) : view === 'level' ? levelChartHtml(shown, jds, lv) : chartHtml(shown, jds, { lv })}${printFooter()}</div>`;
+      ${view === 'branch' ? branchChartHtml(s, jds, lv) : view === 'level' ? levelChartHtml(shown, jds, lv) : chartHtml(shown, jds, { lv })}${printFooter(view !== 'branch' && branch ? branch : undefined)}</div>`;
   bindChart(el, s, jds);
   $('#org-branch')?.addEventListener('change', e => { try { localStorage.setItem('hr.orgbranch', e.target.value); } catch { /* ignore */ } render(el); });
   el.querySelectorAll('#org-view [data-v]').forEach(b => b.onclick = () => { try { localStorage.setItem('hr.orgview', b.dataset.v); } catch { /* ignore */ } render(el); });

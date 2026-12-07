@@ -1235,3 +1235,9 @@ Object.assign(KM, {
   'Without it, the person only sees staff and records of the branch they are in. HR Admin always sees all branches.': 'បើគ្មានសិទ្ធិនេះ អ្នកប្រើមើលឃើញតែបុគ្គលិក និងកំណត់ត្រានៃសាខាដែលខ្លួនស្ថិតនៅប៉ុណ្ណោះ។ អ្នកគ្រប់គ្រងធនធានមនុស្សមើលឃើញគ្រប់សាខាជានិច្ច។'
 });
 KM_PATTERNS.unshift([/^Branch set to (.+) – you can only add staff to your own branch$/, (m, b) => `សាខាត្រូវបានកំណត់ជា ${b} – អ្នកអាចបន្ថែមបុគ្គលិកបានតែក្នុងសាខារបស់អ្នកប៉ុណ្ណោះ`]);
+Object.assign(KM, {
+  'Location': 'ទីតាំង', '(city written before the date of letters)': '(ទីក្រុងដែលសរសេរមុនកាលបរិច្ឆេទលិខិត)', 'Location in Khmer': 'ទីតាំងជាភាសាខ្មែរ',
+  'Footer of printed documents': 'បាតកថានៃឯកសារបោះពុម្ព', 'Address / location': 'អាសយដ្ឋាន / ទីតាំង',
+  'Printed forms, reports and letters of staff in this branch use these details. Empty fields use the School Settings.': 'ទម្រង់ របាយការណ៍ និងលិខិតដែលបោះពុម្ពសម្រាប់បុគ្គលិកក្នុងសាខានេះ ប្រើព័ត៌មានទាំងនេះ។ ប្រអប់ដែលទទេ នឹងប្រើព័ត៌មានពីការកំណត់សាលា។',
+  'Each branch can have its own address, location and footer – see': 'សាខានីមួយៗអាចមានអាសយដ្ឋាន ទីតាំង និងបាតកថាផ្ទាល់ខ្លួន – សូមមើល'
+});

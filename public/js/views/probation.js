@@ -5,7 +5,7 @@ import { db, doc, getDoc, getDocs, addDoc, updateDoc, setDoc, collection, query,
 import { state, can, school } from '../state.js';
 import { $, $$, esc, toast, confirmBox, openModal, fmtDate, errMsg } from '../ui.js';
 import { SCALE } from '../scoring.js';
-import { printHeader, printFooter } from './settings.js';
+import { printHeader, printFooter, placeOf } from './settings.js';
 import { notifyTelegram } from '../telegram.js';
 import { brWhere, brWhereFor } from '../scope.js';
 
@@ -260,7 +260,7 @@ async function renderOne(el, id) {
       <div class="btn-row">${p.status === 'passed' ? '<button class="btn" id="letter">📄 Confirmation letter</button>' : ''}
         <button class="btn" onclick="window.print()">🖨 Print / PDF</button></div></div>
     <article class="card form-doc">
-      <div class="form-header">${printHeader('Probation review', esc(p.staffName))}<div>${probBadge(p.status)}</div></div>
+      <div class="form-header">${printHeader('Probation review', esc(p.staffName), p.branch || '')}<div>${probBadge(p.status)}</div></div>
       <dl class="info-grid">
         <div><dt>Employee name</dt><dd>${esc(p.staffName)}</dd></div>
         <div><dt>Employee ID</dt><dd>${esc(p.employeeId || '-')}</dd></div>
@@ -307,7 +307,7 @@ async function renderOne(el, id) {
           ${p.hrComment ? `<div class="readonly-text">${esc(p.hrComment)}</div>` : ''}
           <p class="muted small">${esc(p.decidedByName || '')} · ${fmtDate(p.decidedAt)}</p>`}
       </section>` : ''}
-      ${printFooter()}
+      ${printFooter(p.branch || '')}
     </article>
     <div class="action-bar no-print">
       ${canReview ? '<button class="btn" id="save">Save draft</button><button class="btn btn-primary" id="submit">Submit to HR</button>' : ''}
@@ -406,7 +406,7 @@ async function notify(uid, title, body, link) {
 }
 
 function letter(p) {
-  const s = school();
+  const s = school(p.branch);
   const w = window.open('', '_blank');
   if (!w) return toast('Please allow pop-ups to print the letter.', 'err');
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Confirmation of employment – ${esc(p.staffName)}</title>
@@ -415,14 +415,14 @@ function letter(p) {
     .n{font-weight:700;color:#1f5fbf;font-size:1.2rem}.sig{margin-top:70px;display:flex;justify-content:space-between}.sig div{border-top:1px solid #000;padding-top:6px;width:40%;text-align:center}
     .f{margin-top:40px;font-size:.8rem;color:#777;text-align:center}</style></head><body>
     <div class="h">${s.logo ? `<img src="${esc(s.logo)}">` : ''}<div><div class="n">${esc(s.name)}</div><div style="font-size:.85rem;color:#666">${esc([s.address, s.phone, s.email].filter(Boolean).join(' · '))}</div></div></div>
-    <p>${fmtDate(new Date())}</p>
+    <p>${placeOf(s) ? esc(placeOf(s)) + ', ' : ''}${fmtDate(new Date())}</p>
     <p><b>${esc(p.staffName)}</b><br>${esc(p.position || '')}${p.department ? ', ' + esc(p.department) : ''}${p.employeeId ? `<br>Employee ID: ${esc(p.employeeId)}` : ''}</p>
     <h2 style="font-size:1.15rem">Confirmation of employment</h2>
     <p>Dear ${esc(p.staffName)},</p>
     <p>We are pleased to inform you that you have successfully completed your probation period from ${fmtDate(p.startDate)} to ${fmtDate(p.endDate)}.
     Your employment as <b>${esc(p.position || 'staff member')}</b> is hereby confirmed as full-time staff with effect from <b>${fmtDate(p.effectiveDate || p.endDate)}</b>.</p>
     <p>Thank you for your contribution. We look forward to your continued success at ${esc(s.name)}.</p>
-    <div class="sig"><div>${esc(s.signatures[s.signatures.length - 1] || 'School Director')}</div><div>Employee</div></div>
+    <div class="sig"><div>${s.signerName ? `${esc(s.signerName)}<br>` : ''}${esc(s.signerTitle || s.signatures[s.signatures.length - 1] || 'School Director')}</div><div>Employee</div></div>
     ${s.reportFooter ? `<div class="f">${esc(s.reportFooter)}</div>` : ''}
     <script>onload=()=>print()<\/script></body></html>`);
   w.document.close();

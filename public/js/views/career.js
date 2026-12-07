@@ -45,7 +45,7 @@ export function bindLetters(root, list) {
   $$('[data-letter]', root).forEach(b => b.onclick = async () => {
     const c = list.find(x => x.id === b.dataset.letter);
     const { printLetter } = await import('./requests.js');
-    printLetter({ staffName: c.staffName, letter: c.letter, letterTitle: letterTitle(c) });
+    printLetter({ staffName: c.staffName, branch: c.branch, letter: c.letter, letterTitle: letterTitle(c) });
   });
 }
 const isPromo = c => c.toPosition && c.toPosition !== c.fromPosition;
@@ -124,7 +124,7 @@ export async function careerDialog(u, depts = [], done = () => {}) {
           const year = c.effectiveDate.slice(0, 4);
           const seq = await runTransaction(db, async t => { const r = doc(db, 'counters', 'letters-' + year), x = await t.get(r); const n = (x.exists() ? x.data().n : 0) + 1; t.set(r, { n }); return n; });
           rec.letter = { refNo: `${(school().letterPrefix || 'HR').toUpperCase()}/${year}/${String(seq).padStart(4, '0')}`, issueDate: new Date().toISOString().slice(0, 10),
-            signerName: school().signerName, signerTitle: school().signerTitle || 'School Director', bodies };
+            signerName: school(u.branch).signerName, signerTitle: school(u.branch).signerTitle || 'School Director', bodies };
         }
         const ref = await addDoc(collection(db, 'careerChanges'), rec);
         if (posChange || deptChange) await updateDoc(doc(db, 'users', u.id), { ...(posChange ? { position: rec.toPosition } : {}), ...(deptChange ? { department: rec.toDepartment } : {}), updatedAt: serverTimestamp() });
@@ -135,7 +135,7 @@ export async function careerDialog(u, depts = [], done = () => {}) {
             link: '#/profile', read: false, fromUid: state.profile.id, fromName: state.profile.name, createdAt: serverTimestamp() }).catch(e => console.warn(e));
         }
         if (f.get('tg') === 'on' && posChange) notifyTelegram('promotion', 'promotion', { name: u.name, from: rec.fromPosition, to: rec.toPosition, department: rec.toDepartment || u.department || '', date: rec.effectiveDate }, '');
-        if (rec.letter) { const { printLetter } = await import('./requests.js'); printLetter({ staffName: u.name, letter: rec.letter, letterTitle: letterTitle(rec) }); }
+        if (rec.letter) { const { printLetter } = await import('./requests.js'); printLetter({ staffName: u.name, branch: u.branch || '', letter: rec.letter, letterTitle: letterTitle(rec) }); }
         toast(posChange ? `${u.name} is now ${rec.toPosition}.` : 'Salary updated.'); done(ref.id);
       } catch (e) { toast(errMsg(e), 'err'); return false; }
     }

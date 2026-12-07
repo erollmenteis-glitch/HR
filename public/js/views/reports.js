@@ -110,7 +110,7 @@ export async function render(el) {
     const title = c.title || `Evaluation results – ${year}`;
     $('#out').innerHTML = `
       <article class="card report-doc">
-        ${printHeader(title, `<span>${esc(filterText(c) || 'All staff')}</span> · ${list.length} <span>staff</span> · <span>Printed</span> ${fmtDate(new Date())}`)}
+        ${printHeader(title, `<span>${esc(filterText(c) || 'All staff')}</span> · ${list.length} <span>staff</span> · <span>Printed</span> ${fmtDate(new Date())}`, c.branch || undefined)}
         ${c.charts ? `<div class="grid-2 report-summary">
           <div><h2>Grade distribution (${final.length} completed)</h2>
             ${GRADES.map(g => { const n = final.filter(r => r.scores.grade === g.grade).length;
@@ -127,7 +127,7 @@ export async function render(el) {
           <tbody>${list.map((r, i) => `<tr><td>${i + 1}</td>${cols.map(([k]) => `<td class="${NUM.has(k) ? 'num' : ''}">${['status', 'grade', 'staffName'].includes(k) ? value(r, k, true) : esc(value(r, k, true))}</td>`).join('')}</tr>`).join('')
             || `<tr><td colspan="${cols.length + 1}" class="empty">No staff match these filters.</td></tr>`}</tbody>
         </table></div>
-        ${printFooter()}
+        ${printFooter(c.branch || undefined)}
       </article>`;
     return { c, list, cols, title };
   };

@@ -112,7 +112,7 @@ async function renderPerson(el, uid) {
     <div class="page-head no-print">${can('viewStaff') ? '<a href="#/history" class="link">← Staff history</a>' : '<span></span>'}
       <div class="btn-row"><button class="btn" id="xl">⬇ Excel</button><button class="btn" onclick="window.print()">🖨 Print / PDF</button></div></div>
     <article class="card form-doc">
-      ${printHeader('Staff history report', `<span data-no-i18n>${esc(u.name)}</span> · <span>printed</span> ${fmtDate(new Date())}`)}
+      ${printHeader('Staff history report', `<span data-no-i18n>${esc(u.name)}</span> · <span>printed</span> ${fmtDate(new Date())}`, u.branch || '')}
       <dl class="info-grid">
         <div><dt>Employee name</dt><dd data-no-i18n>${esc(u.name)}</dd></div><div><dt>Employee ID</dt><dd>${esc(u.employeeId || '-')}</dd></div>
         <div><dt>Position</dt><dd data-no-i18n>${esc(u.position || '-')}</dd></div><div><dt>Department</dt><dd data-no-i18n>${esc(u.department || '-')}</dd></div>
@@ -135,7 +135,7 @@ async function renderPerson(el, uid) {
           <span class="tl-icon">${CATS[e.cat].icon}</span><div><b>${esc(e.title)}</b>${e.detail ? `<div class="muted small" data-no-i18n>${esc(e.detail)}</div>` : ''}</div></li>`).join('')}</ol>`
           : '<p class="muted">Nothing recorded yet.</p>'}
       </section>
-      ${printFooter()}
+      ${printFooter(u.branch || '')}
     </article>`;
   $$('.chip', el).forEach(b => b.onclick = () => {
     $$('.chip', el).forEach(x => x.classList.toggle('on', x === b));
