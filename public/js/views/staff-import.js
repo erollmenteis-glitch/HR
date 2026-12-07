@@ -40,13 +40,14 @@ const COLS = [
   { key: 'phone', head: 'Phone', width: 16 },
   { key: 'active', head: 'Active (Yes/No)', width: 14 },
   { key: 'employmentStatus', head: 'Employment status', width: 16 },
-  { key: 'probationEnd', head: 'Probation end (YYYY-MM-DD)', width: 22 }
+  { key: 'probationEnd', head: 'Probation end (YYYY-MM-DD)', width: 22 },
+  { key: 'khmerName', head: 'Name in Khmer', width: 24 }
 ];
 
 const norm = s => String(s ?? '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
 const HEAD_MAP = Object.fromEntries(COLS.flatMap(c => [[norm(c.head), c.key], [norm(c.key), c.key]]));
 HEAD_MAP[norm('Evaluator email')] = 'evaluatorEmail'; HEAD_MAP[norm('Full name')] = 'name'; HEAD_MAP[norm('Name')] = 'name'; HEAD_MAP[norm('Password')] = 'password';
-HEAD_MAP[norm('Start date')] = 'startDate'; HEAD_MAP[norm('Active')] = 'active'; HEAD_MAP[norm('Role')] = 'role';
+HEAD_MAP[norm('Khmer name')] = 'khmerName'; HEAD_MAP[norm('Start date')] = 'startDate'; HEAD_MAP[norm('Active')] = 'active'; HEAD_MAP[norm('Role')] = 'role';
 
 const matchOption = (val, map, fallback) => {
   const v = norm(val);
@@ -140,7 +141,7 @@ export async function exportStaff(users) {
   const byId = Object.fromEntries(users.map(u => [u.id, u]));
   const rows = [COLS.map(c => c.head), ...users.map(u => [
     u.name, u.email, '', u.employeeId, u.nationality || '', u.position, u.department, u.branch || '', STAFF_TYPES[u.staffType] || '', roleName(u.role) || '',
-    byId[u.evaluatorUid]?.email || byId[u.evaluatorUid]?.employeeId || '', u.startDate || '', u.phone || '', u.active ? 'Yes' : 'No', u.employmentStatus === 'probation' ? 'Probation' : u.employmentStatus === 'resigned' ? 'Resigned' : u.employmentStatus === 'probation_failed' ? 'Not passed' : 'Full-time', u.probationEnd || ''
+    byId[u.evaluatorUid]?.email || byId[u.evaluatorUid]?.employeeId || '', u.startDate || '', u.phone || '', u.active ? 'Yes' : 'No', u.employmentStatus === 'probation' ? 'Probation' : u.employmentStatus === 'resigned' ? 'Resigned' : u.employmentStatus === 'probation_failed' ? 'Not passed' : 'Full-time', u.probationEnd || '', u.khmerName || u.khmerNameP || ''
   ])];
   const ws = XLSX.utils.aoa_to_sheet(rows);
   autoWidth(ws, COLS.map(c => c.width));
@@ -178,6 +179,7 @@ async function parseFile(file, users, depts, branches = []) {
       employeeId: String(o.employeeId ?? '').trim(),
       position: String(o.position ?? '').trim(),
       nationality: String(o.nationality ?? '').trim(),
+      khmerName: String(o.khmerName ?? '').trim(),
       department: String(o.department ?? '').trim(),
       branch: String(o.branch ?? '').trim(),
       phone: String(o.phone ?? '').trim(),
@@ -338,6 +340,7 @@ async function runImport(rows, users, depts, form, branches = []) {
     const data = {
       name: r.name, employeeId: r.employeeId, position: r.position, nationality: r.nationality, department: r.department, branch: r.branch || r.existing?.branch || '',
       staffType: r.staffType, role: r.role, startDate: r.startDate, phone: r.phone, active: r.active,
+      ...(r.khmerName ? { khmerName: r.khmerName } : {}),
       updatedAt: serverTimestamp()
     };
     try {

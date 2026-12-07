@@ -1358,3 +1358,4 @@ Object.assign(KM, {
   'Name': 'ឈ្មោះ', 'Position (Khmer)': 'តួនាទី (ខ្មែរ)', 'School name': 'ឈ្មោះសាលា', 'School address & phone': 'អាសយដ្ឋាន និងទូរស័ព្ទសាលា', 'Signer name': 'ឈ្មោះអ្នកចុះហត្ថលេខា', 'Signer title': 'តួនាទីអ្នកចុះហត្ថលេខា'
 });
 KM_PATTERNS.unshift([/^Delete the template "(.+)"\?$/, n => `លុបគំរូ "${n}"?`]);
+Object.assign(KM, { 'Search name, Khmer name, position…': 'ស្វែងរកឈ្មោះ ឈ្មោះខ្មែរ មុខតំណែង…' });

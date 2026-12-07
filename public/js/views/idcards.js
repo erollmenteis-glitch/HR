@@ -54,7 +54,7 @@ export async function render(el) {
   const staff = users.filter(u => u.active !== false && u.employmentStatus !== 'resigned').sort((a, b) => (a.name || '').localeCompare(b.name || ''));
   const personal = new Map(); // Khmer names are in each person's personal information
   await Promise.all(staff.map(u => getDoc(doc(db, 'staffPersonal', u.id)).then(s => s.exists() && personal.set(u.id, s.data())).catch(() => {})));
-  staff.forEach(u => { u.khmerName = personal.get(u.id)?.khmerName || ''; });
+  staff.forEach(u => { u.khmerName = u.khmerName || personal.get(u.id)?.khmerName || ''; });
 
   let templates = tl.list, active = tl.active, tpl = structuredClone(templates.find(t => t.id === active) || templates[0]);
   let src = templates.find(t => t.id === active) || templates[0]; // the list entry being edited

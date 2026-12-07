@@ -40,11 +40,15 @@ export async function render(el) {
     : [myBranch()].filter(Boolean);
   const admin = can('manageStaff');
   const deptNames = [...new Set([...depts.map(d => d.name), ...users.map(u => u.department).filter(Boolean)])].sort();
+  // Khmer name: on the staff profile; for older staff it may only be in their personal information (HR can read it)
+  if (admin) await Promise.all(users.filter(u => !u.khmerName).map(u => getDoc(doc(db, 'staffPersonal', u.id))
+    .then(s => { if (s.exists() && s.data().khmerName) u.khmerNameP = s.data().khmerName; }).catch(() => {})));
+  const kmName = u => u.khmerName || u.khmerNameP || '';
   el.innerHTML = `
     <div class="page-head">
       <h1>Staff</h1>
       <div class="btn-row">
-        <input type="search" id="q" placeholder="Search name, position, nationality…">
+        <input type="search" id="q" placeholder="Search name, Khmer name, position…">
         <select id="nat"><option value="">All nationalities</option>
           ${[...new Set(users.map(u => u.nationality).filter(Boolean))].sort().map(n => `<option>${esc(n)}</option>`).join('')}</select>
         <select id="dep"><option value="">All departments</option>${deptNames.map(n => `<option>${esc(n)}</option>`).join('')}</select>
@@ -60,16 +64,14 @@ export async function render(el) {
     </div>
     <div class="card table-wrap">
       <table class="table" id="tbl">
-        <thead><tr><th>Name</th><th>Employee ID</th><th>Nationality</th><th>Position</th><th>Department</th><th>Type</th><th>Role</th><th>Evaluator</th><th>Start date</th><th>Status</th>${admin ? '<th></th>' : ''}</tr></thead>
+        <thead><tr><th>Name</th><th>Name in Khmer</th><th>Employee ID</th><th>Position</th><th>Department</th><th>Evaluator</th><th>Start date</th><th>Status</th>${admin ? '<th></th>' : ''}</tr></thead>
         <tbody>${users.map(u => `
-          <tr data-es="${esc(u.employmentStatus || 'fulltime')}" data-nat="${esc(u.nationality || '')}" data-dep="${esc(u.department || '')}" data-br="${esc(u.branch || '')}" data-search="${esc([u.name, u.email, u.department, u.branch, u.position, u.employeeId, u.nationality].join(' ').toLowerCase())}">
+          <tr data-es="${esc(u.employmentStatus || 'fulltime')}" data-nat="${esc(u.nationality || '')}" data-dep="${esc(u.department || '')}" data-br="${esc(u.branch || '')}" data-search="${esc([u.name, kmName(u), u.email, u.department, u.branch, u.position, u.employeeId, u.nationality].join(' ').toLowerCase())}">
             <td><div class="name-cell">${admin ? `<button type="button" class="av-btn" data-photo="${u.id}" title="Photo">${avatar(u.id, u.name, 'avatar-sm')}</button>` : avatar(u.id, u.name, 'avatar-sm')}<div><b>${esc(u.name)}</b><div class="muted small">${u.email ? esc(u.email) : `<span>Signs in with Employee ID</span> ${esc(u.loginId || u.employeeId || '')}`}</div></div></div></td>
+            <td class="km-cell" data-no-i18n>${esc(kmName(u) || '-')}</td>
             <td>${esc(u.employeeId || '-')}</td>
-            <td>${esc(u.nationality || '-')}</td>
             <td>${esc(u.position || '-')}</td>
             <td>${esc(u.department || '-')}${u.branch ? `<div class="muted small">🏫 ${esc(u.branch)}</div>` : ''}</td>
-            <td>${esc(STAFF_TYPES[u.staffType] || '-')}</td>
-            <td>${esc(roleName(u.role))}</td>
             <td>${esc(users.find(x => x.id === u.evaluatorUid)?.name || '-')}</td>
             <td>${fmtDate(u.startDate)}</td>
             <td>${u.active ? '<span class="badge b-green">Active</span>' : '<span class="badge b-gray">Inactive</span>'}
@@ -130,6 +132,9 @@ function editStaff(u, users, depts, done, branchNames = [], jds = []) {
   const m = openModal(u ? 'Edit staff' : 'Add staff', `
     <div class="row">
       <label>Full name<input name="name" value="${esc(u?.name)}" required></label>
+      <label>Name in Khmer<input name="khmerName" value="${esc(u?.khmerName || u?.khmerNameP || '')}" class="km-input" data-no-i18n></label>
+    </div>
+    <div class="row">
       <label>Employee ID<input name="employeeId" value="${esc(u?.employeeId)}"></label>
     </div>
     <div class="row">
@@ -178,7 +183,7 @@ function editStaff(u, users, depts, done, branchNames = [], jds = []) {
       const probationEnd = f.get('probationEnd');
       if (wantProbation && !probationEnd) { toast('Please choose the end of probation.', 'err'); return false; }
       const data = {
-        name: f.get('name').trim(), employeeId: f.get('employeeId').trim(), phone: (f.get('phone') || '').trim(),
+        name: f.get('name').trim(), khmerName: (f.get('khmerName') || '').trim(), employeeId: f.get('employeeId').trim(), phone: (f.get('phone') || '').trim(),
         position: f.get('position').trim(), nationality: f.get('nationality').trim(), department: f.get('department').trim(), branch: allBranches() ? (f.get('branch') ?? u?.branch ?? '').trim() : myBranch(), staffType: f.get('staffType'),
         role: f.get('role') || curRole, evaluatorUid: f.get('evaluatorUid'), startDate: f.get('startDate'),
         active: f.get('active') === 'on', updatedAt: serverTimestamp(),

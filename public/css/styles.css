@@ -677,3 +677,4 @@ body.no-scroll { overflow: hidden; }
 .idc-layers li:hover { background: var(--gray-l); } .idc-layers li.on { background: var(--primary-l, #e0e7ff); font-weight: 600; }
 .idc-num label { min-width: 90px; flex: 1; }
 .idc-num input[type=color], .idc-side-panel input[type=color] { height: 38px; padding: 3px 6px; }
+.table td.km-cell { white-space: nowrap; }
