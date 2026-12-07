@@ -463,3 +463,13 @@ body.no-scroll { overflow: hidden; }
 .org-branch-pick { flex-direction: row; align-items: center; gap: 8px; }
 .org-branch-pick select { width: auto; }
 .org-branch { width: 240px; }
+
+/* Length of service by department, job descriptions by department */
+.svc-h { font-size: 1rem; margin: 18px 0 8px; }
+.svc-dept td, .svc-dept th { white-space: nowrap; }
+.svc-total td { border-top: 2px solid var(--border); background: #fafbfd; }
+.svc-group td { background: var(--primary-l); color: var(--primary); }
+.jd-dept .chip { margin: 2px; }
+.org-dept-link { font-weight: 700; color: var(--primary); font-size: .92rem; background: none; border: 0; cursor: pointer; padding: 0; }
+.org-dept-link:hover { text-decoration: underline; }
+.jd-dept-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }

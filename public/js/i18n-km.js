@@ -1221,3 +1221,11 @@ Object.assign(KM, {
 
 Object.assign(KM, { 'By branch': 'តាមសាខា', 'No branch': 'គ្មានសាខា', 'All branches': 'សាខាទាំងអស់', 'Branch': 'សាខា' });
 Object.assign(KM, { 'after that, only HR can open it again': 'បន្ទាប់ពីនោះ មានតែធនធានមនុស្សអាចបើកម្តងទៀត', 'You can do this': 'អ្នកអាចធ្វើបាន' });
+
+Object.assign(KM, {
+  'Group the staff list by department': 'ដាក់បញ្ជីបុគ្គលិកជាក្រុមតាមផ្នែក', 'Length of service by department': 'រយៈពេលបម្រើការងារតាមផ្នែក', 'Average': 'មធ្យម',
+  'All departments': 'ផ្នែកទាំងអស់', 'No department': 'គ្មានផ្នែក', 'Staff': 'បុគ្គលិក', 'staff': 'នាក់', 'average': 'មធ្យម',
+  'Print department': 'បោះពុម្ពតាមផ្នែក', 'Positions without a job description': 'តួនាទីដែលគ្មានការពិពណ៌នាការងារ', '— No department —': '— គ្មានផ្នែក —',
+  'Job descriptions of this department': 'ការពិពណ៌នាការងាររបស់ផ្នែកនេះ', 'No job description yet': 'មិនទាន់មានការពិពណ៌នាការងារ',
+  'No job descriptions for this department yet': 'មិនទាន់មានការពិពណ៌នាការងារសម្រាប់ផ្នែកនេះ'
+});

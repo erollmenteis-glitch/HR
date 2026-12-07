@@ -121,7 +121,7 @@ export function chartHtml(s, jds, { compact = false, lv = null } = {}) {
     <div class="org-top"><div class="org-school">${school().logo ? `<img src="${esc(school().logo)}" alt="">` : '🏫'} <b data-no-i18n>${esc(school().name)}</b></div>
       ${s.leaders.length ? `<div class="org-leaders">${[...s.leaders].sort(byLevel).map(l => person(l, jds, 'leader').replace('<span class="org-txt">', `<span class="lvl-n lvl-mini" title="${esc(lvlName(L(l)))}">${L(l)}</span><span class="org-txt">`)).join('')}</div>` : ''}</div>
     <div class="org-depts">${depts.map(d => `<div class="org-dept">
-      <div class="org-dept-name">${d.name ? `🏢 <span data-no-i18n>${esc(d.name)}</span>` : '<span>Other staff</span>'}</div>
+      <div class="org-dept-name">${d.name ? `<button type="button" class="link org-dept-link" data-dept-jd="${esc(d.name)}" title="Job descriptions of this department">🏢 <span data-no-i18n>${esc(d.name)}</span> 📄</button>` : '<span>Other staff</span>'}</div>
       ${headTag(d.head)}
       <div class="org-members">${members(d)}</div>
     </div>`).join('')}</div></div>`;
@@ -181,6 +181,7 @@ export function levelChartHtml(s, jds, lv) {
 
 export function bindChart(root, s, jds) {
   $$('[data-pos]', root).forEach(b => b.onclick = () => showJD(b.dataset.pos, jds, s));
+  $$('[data-dept-jd]', root).forEach(b => b.onclick = () => showDeptJDs(b.dataset.deptJd, jds, s));
 }
 
 // ---- one job description
@@ -210,6 +211,31 @@ export async function showJD(position, jds, s) {
     ${can('manageStaff') ? `<p class="no-print"><a href="#/jobs${j ? '/' + j.id : '/new/' + encodeURIComponent(position)}" class="link" data-close>${j ? '✏️ Edit job description' : '+ Write the job description'}</a></p>` : ''}`,
   { wide: true, submitLabel: '🖨 Print', onSubmit: () => { if (j) printJD(j); return false; } });
   if (!j) $('[type=submit]', m.form).remove();
+}
+// Several job descriptions in one printout (e.g. a whole department), one per page.
+export function printJDs(list, dept = '') {
+  if (!list.length) return;
+  const w = window.open('', '_blank'); if (!w) return toast('Please allow pop-ups to print.', 'err');
+  const css = [...document.querySelectorAll('link[rel=stylesheet]')].map(l => `<link rel="stylesheet" href="${l.href}">`).join('');
+  const t = lang() === 'km' ? 'ការពិពណ៌នាការងារ' : 'Job description';
+  w.document.write(`<!doctype html><html lang="${lang()}"><head><meta charset="utf-8"><title>${esc(t)} – ${esc(dept)}</title>${css}
+    <style>body{background:#fff;padding:24px;max-width:820px;margin:auto}.form-doc{page-break-after:always;margin-bottom:28px}</style></head><body class="${lang() === 'km' ? 'lang-km' : ''}">
+    ${list.map(j => `<article class="form-doc">${printHeader(t, `${esc(tl(j))}${dept ? ` · ${esc(dept)}` : ''}`)}${jdHtml(j)}${printFooter()}</article>`).join('')}
+    <script>onload=()=>setTimeout(()=>print(),400)<\/script></body></html>`);
+  w.document.close();
+}
+// A department's job descriptions (click on a department name on the chart).
+export function showDeptJDs(dept, jds, s) {
+  const people = s ? [...s.leaders, ...s.departments.flatMap(d => [d.head, ...d.members.map(m => ({ ...m, department: m.department || d.name }))]).filter(Boolean)] : [];
+  const positions = [...new Set(people.filter(p => (p.department || '') === dept || s.departments.find(d => d.name === dept)?.head?.uid === p.uid).map(p => p.position).filter(Boolean))];
+  const list = jds.filter(j => (j.department || '') === dept || positions.some(p => key(p) === key(j.title)));
+  const m = openModal(`${dept} – ${lang() === 'km' ? 'ការពិពណ៌នាការងារ' : 'Job descriptions'}`, list.length
+    ? `<ul class="jd-dept-list">${list.map(j => `<li><button type="button" class="org-group" data-pos="${esc(j.title)}"><b data-no-i18n>${esc(tl(j))}</b> 📄</button></li>`).join('')}</ul>
+       ${positions.filter(p => !jdFor(jds, p)).length ? `<p class="muted small"><span>No job description yet</span>: <span data-no-i18n>${positions.filter(p => !jdFor(jds, p)).map(esc).join(', ')}</span></p>` : ''}`
+    : '<p class="empty">No job descriptions for this department yet.</p>',
+    { wide: true, submitLabel: '🖨 Print department', onSubmit: () => { printJDs(list, dept); return false; } });
+  if (!list.length) $('[type=submit]', m.form).remove();
+  m.form.querySelectorAll('[data-pos]').forEach(b => b.onclick = () => { m.close(); showJD(b.dataset.pos, jds, s); });
 }
 export function printJD(j) {
   const w = window.open('', '_blank'); if (!w) return toast('Please allow pop-ups to print.', 'err');

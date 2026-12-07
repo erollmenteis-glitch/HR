@@ -4,7 +4,7 @@ import { can } from '../state.js';
 import { $, $$, esc, toast, confirmBox, errMsg } from '../ui.js';
 import { tl } from '../i18n.js';
 import { POSITIONS } from '../defaults.js';
-import { loadJDs, loadSnapshot, jdHtml, printJD, loadLevels, levelOf, guessLevel, fillSuggestedLevels } from './orgchart.js';
+import { loadJDs, loadSnapshot, jdHtml, printJD, printJDs, loadLevels, levelOf, guessLevel, fillSuggestedLevels } from './orgchart.js';
 
 const key = s => (s || '').trim().toLowerCase();
 
@@ -20,17 +20,32 @@ export async function render(el, id, prefill) {
   const inUse = [...new Set(people.map(p => p.position).filter(Boolean))];
   const missing = inUse.filter(p => !jds.some(j => key(j.title) === key(p))).sort();
   const count = pos => people.filter(p => key(p.position) === key(pos)).length;
+  // department of a position: the job description's own department, else where most holders work
+  const deptOfPos = pos => { const j = jds.find(x => key(x.title) === key(pos)); if (j?.department) return j.department;
+    const c = {}; people.filter(p => key(p.position) === key(pos)).forEach(p => { c[p.department || ''] = (c[p.department || ''] || 0) + 1; });
+    return Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0] || ''; };
+  const depts = [...new Set([...jds.map(j => deptOfPos(j.title)), ...missing.map(deptOfPos)])].sort((a, b) => (a ? 0 : 1) - (b ? 0 : 1) || a.localeCompare(b));
+  let fdep = ''; try { fdep = localStorage.getItem('hr.jddept') || ''; } catch { /* ignore */ }
+  if (!depts.includes(fdep)) fdep = '';
+  const shown = depts.filter(d => !fdep || d === fdep);
   el.innerHTML = `
     <div class="page-head"><h1>Job descriptions</h1><div class="btn-row"><a class="btn" href="#/orgchart">🏢 Organisation chart</a><a class="btn" href="#/jobs/levels">📶 Position levels</a><a class="btn btn-primary" href="#/jobs/new">+ New job description</a></div></div>
     <p class="muted">Write one job description per position. Staff see it on the organisation chart and on their profile, in English or Khmer.</p>
-    ${missing.length ? `<div class="card"><h2>Positions without a job description</h2><div class="chips">${missing.map(p =>
-      `<a class="chip" href="#/jobs/new/${encodeURIComponent(p)}" data-no-i18n>+ ${esc(p)} <span class="muted">(${count(p)})</span></a>`).join('')}</div></div>` : ''}
-    <div class="card">${jds.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Position</th><th>Level</th><th>Department</th><th>Reports to</th><th class="num">Staff</th><th></th></tr></thead><tbody>
-      ${jds.sort((a, b) => a.title.localeCompare(b.title)).map(j => `<tr><td data-no-i18n><b>${esc(j.title)}</b>${j.titleKm ? `<div class="muted small">${esc(j.titleKm)}</div>` : ''}</td>
-        <td class="nowrap"><span class="lvl-n">${levelOf(lv, j.title)}</span></td><td data-no-i18n>${esc(j.department || '-')}</td><td data-no-i18n>${esc(j.reportsTo || '-')}</td><td class="num">${count(j.title)}</td>
-        <td class="nowrap"><a class="btn btn-sm" href="#/jobs/${j.id}">Edit</a> <button class="btn btn-sm" data-print="${j.id}">🖨</button>
-          <button class="btn btn-sm btn-danger-ghost" data-del="${j.id}">Delete</button></td></tr>`).join('')}</tbody></table></div>`
-      : '<p class="empty">No job descriptions yet.</p>'}</div>`;
+    <div class="card no-print"><div class="row"><label>Department<select id="jd-dep"><option value="">All departments</option>${depts.map(d => `<option value="${esc(d)}" ${d === fdep ? 'selected' : ''}>${d ? esc(d) : '— No department —'}</option>`).join('')}</select></label></div></div>
+    ${shown.map(d => { const list = jds.filter(j => deptOfPos(j.title) === d).sort((a, b) => levelOf(lv, a.title) - levelOf(lv, b.title) || a.title.localeCompare(b.title));
+      const miss = missing.filter(p => deptOfPos(p) === d);
+      return `<div class="card jd-dept"><div class="card-head"><h2>🏢 ${d ? `<span data-no-i18n>${esc(d)}</span>` : '<span>No department</span>'} <span class="muted small">(${list.length})</span></h2>
+          ${list.length ? `<button class="btn btn-sm" data-print-dept="${esc(d)}">🖨 Print department</button>` : ''}</div>
+        ${miss.length ? `<p class="small"><b>Positions without a job description</b>: ${miss.map(p => `<a class="chip" href="#/jobs/new/${encodeURIComponent(p)}" data-no-i18n>+ ${esc(p)} <span class="muted">(${count(p)})</span></a>`).join(' ')}</p>` : ''}
+        ${list.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Position</th><th>Level</th><th>Reports to</th><th class="num">Staff</th><th></th></tr></thead><tbody>
+          ${list.map(j => `<tr><td data-no-i18n><b>${esc(j.title)}</b>${j.titleKm ? `<div class="muted small">${esc(j.titleKm)}</div>` : ''}</td>
+            <td class="nowrap"><span class="lvl-n">${levelOf(lv, j.title)}</span></td><td data-no-i18n>${esc(j.reportsTo || '-')}</td><td class="num">${count(j.title)}</td>
+            <td class="nowrap"><a class="btn btn-sm" href="#/jobs/${j.id}">Edit</a> <button class="btn btn-sm" data-print="${j.id}">🖨</button>
+              <button class="btn btn-sm btn-danger-ghost" data-del="${j.id}">Delete</button></td></tr>`).join('')}</tbody></table></div>` : ''}
+      </div>`; }).join('') || '<div class="card empty">No job descriptions yet.</div>'}`;
+  $('#jd-dep').onchange = e => { try { localStorage.setItem('hr.jddept', e.target.value); } catch { /* ignore */ } render(el); };
+  $$('[data-print-dept]', el).forEach(b => b.onclick = () => printJDs(jds.filter(j => deptOfPos(j.title) === b.dataset.printDept)
+    .sort((a, c) => levelOf(lv, a.title) - levelOf(lv, c.title) || a.title.localeCompare(c.title)), b.dataset.printDept));
   $$('[data-print]', el).forEach(b => b.onclick = () => printJD(jds.find(j => j.id === b.dataset.print)));
   $$('[data-del]', el).forEach(b => b.onclick = async () => {
     if (!await confirmBox('Delete this job description?')) return;
