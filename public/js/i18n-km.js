@@ -1282,3 +1282,14 @@ KM_PATTERNS.unshift(
   [/^KPIs: (\d+) from the job description · (\d+) from a KPI template$/, (a, b) => `KPI៖ ${a} ពីការពិពណ៌នាការងារ · ${b} ពីគំរូ KPI`]
 );
 Object.assign(KM, { 'Edit KPIs': 'កែ KPI', 'Suggest from responsibilities': 'ស្នើពីភារកិច្ច', 'Use the job description KPIs': 'ប្រើ KPI នៃការពិពណ៌នាការងារ', 'target': 'គោលដៅ' });
+Object.assign(KM, {
+  'Delete selected': 'លុបដែលបានជ្រើស', 'Select all': 'ជ្រើសទាំងអស់',
+  'Tick the box in the header to select all forms shown.': 'គូសប្រអប់នៅក្បាលតារាង ដើម្បីជ្រើសទម្រង់ទាំងអស់ដែលបង្ហាញ។',
+  'Only forms not yet submitted (draft) can be deleted.': 'អាចលុបបានតែទម្រង់ដែលមិនទាន់បញ្ជូន (សេចក្តីព្រាង) ប៉ុណ្ណោះ។'
+});
+KM_PATTERNS.unshift(
+  [/^Delete selected \((\d+)\)$/, n => `លុបដែលបានជ្រើស (${n})`],
+  [/^(\d+) form\(s\) deleted\.$/, n => `បានលុបទម្រង់ ${n}។`],
+  [/^Delete (\d+) evaluation form\(s\) permanently\?(?: (\d+) of them already have a self-assessment or a result, which will be lost\.)? Monthly KPI reports are kept and come back if a form is generated again\.$/,
+    (n, d) => `លុបទម្រង់វាយតម្លៃ ${n} ជាអចិន្ត្រៃយ៍?${d ? ` ក្នុងនោះ ${d} មានការវាយតម្លៃខ្លួនឯង ឬលទ្ធផលរួចហើយ ដែលនឹងបាត់បង់។` : ''} របាយការណ៍ KPI ប្រចាំខែនៅរក្សាទុក ហើយនឹងត្រឡប់មកវិញ បើបង្កើតទម្រង់ម្តងទៀត។`]
+);
