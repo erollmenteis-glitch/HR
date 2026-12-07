@@ -1220,3 +1220,4 @@ Object.assign(KM, {
 });
 
 Object.assign(KM, { 'By branch': 'តាមសាខា', 'No branch': 'គ្មានសាខា', 'All branches': 'សាខាទាំងអស់', 'Branch': 'សាខា' });
+Object.assign(KM, { 'after that, only HR can open it again': 'បន្ទាប់ពីនោះ មានតែធនធានមនុស្សអាចបើកម្តងទៀត', 'You can do this': 'អ្នកអាចធ្វើបាន' });
