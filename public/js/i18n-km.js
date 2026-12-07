@@ -1218,3 +1218,5 @@ Object.assign(KM, {
   'You do not have access to this report': 'អ្នកមិនមានសិទ្ធិមើលរបាយការណ៍នេះទេ',
   '< 1 year': '< ១ ឆ្នាំ', '1 – 3 years': '១ – ៣ ឆ្នាំ', '3 – 5 years': '៣ – ៥ ឆ្នាំ', '5 – 10 years': '៥ – ១០ ឆ្នាំ', '10+ years': '១០+ ឆ្នាំ'
 });
+
+Object.assign(KM, { 'By branch': 'តាមសាខា', 'No branch': 'គ្មានសាខា', 'All branches': 'សាខាទាំងអស់', 'Branch': 'សាខា' });

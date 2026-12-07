@@ -456,3 +456,10 @@ body.no-scroll { overflow: hidden; }
 .svc-soon { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
 .stat-value.small-val { font-size: 1.05rem; }
 .row-former td { color: var(--muted); }
+
+/* Organisation chart by branch + branch filter */
+.org-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 12px; }
+.org-controls .seg { margin: 0; }
+.org-branch-pick { flex-direction: row; align-items: center; gap: 8px; }
+.org-branch-pick select { width: auto; }
+.org-branch { width: 240px; }

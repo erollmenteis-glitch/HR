@@ -126,6 +126,38 @@ export function chartHtml(s, jds, { compact = false, lv = null } = {}) {
       <div class="org-members">${members(d)}</div>
     </div>`).join('')}</div></div>`;
 }
+// Everyone in the snapshot, with their department.
+const everyone = s => [...s.leaders, ...s.departments.flatMap(d => [d.head, ...d.members.map(m => ({ ...m, department: m.department || d.name }))]).filter(Boolean)]
+  .map(x => ({ ...x, department: x.department || s.departments.find(d => d.head?.uid === x.uid)?.name || '' }));
+export const branchesOf = s => s ? [...new Set(everyone(s).map(x => x.branch).filter(Boolean))].sort() : [];
+// Only the people of one branch ('' = all branches).
+export function filterSnap(s, branch) {
+  if (!s || !branch) return s;
+  const ok = x => x && (x.branch || '') === branch;
+  const departments = s.departments.map(d => ({ ...d, head: ok(d.head) ? d.head : null, members: d.members.filter(ok) })).filter(d => d.head || d.members.length);
+  const leaders = s.leaders.filter(ok);
+  return { ...s, leaders, departments, count: leaders.length + departments.reduce((n, d) => n + (d.head ? 1 : 0) + d.members.length, 0) };
+}
+// One column per branch, people ordered by position level.
+export function branchChartHtml(s, jds, lv) {
+  if (!s || !s.count) return chartHtml(s, jds);
+  const L = x => levelOf(lv, x.position);
+  const lvlName = n => { const l = lv.levels.find(x => x.n === n); return l ? (lang() === 'km' && l.nameKm ? l.nameKm : l.name) : `Level ${n}`; };
+  const all = everyone(s), names = [...new Set(all.map(x => x.branch || ''))].sort((a, b) => (a ? 0 : 1) - (b ? 0 : 1) || a.localeCompare(b));
+  const col = people => {
+    const out = []; let cur = null;
+    for (const x of people.sort((a, b) => L(a) - L(b) || (a.position || '').localeCompare(b.position || '') || a.name.localeCompare(b.name))) {
+      if (L(x) !== cur) { cur = L(x); out.push(`<div class="org-lvl-sep"><span class="lvl-n">${cur}</span><span data-no-i18n>${esc(lvlName(cur))}</span></div>`); }
+      out.push(person(x, jds).replace('</span></span></button>', `</span>${x.department ? `<span class="org-dept-tag" data-no-i18n>${esc(x.department)}</span>` : ''}</span></button>`));
+    }
+    return out.join('');
+  };
+  return `<div class="org org-branches"><div class="org-top"><div class="org-school">${school().logo ? `<img src="${esc(school().logo)}" alt="">` : '🏫'} <b data-no-i18n>${esc(school().name)}</b></div></div>
+    <div class="org-depts">${names.map(b => { const ppl = all.filter(x => (x.branch || '') === b);
+      return `<div class="org-dept org-branch"><div class="org-dept-name">${b ? `🏫 <span data-no-i18n>${esc(b)}</span>` : '<span>No branch</span>'} <span class="muted small">(${ppl.length})</span></div>
+        <div class="org-members">${col(ppl)}</div></div>`; }).join('')}</div></div>`;
+}
+
 export function levelChartHtml(s, jds, lv) {
   if (!s || !s.count) return chartHtml(s, jds);
   const all = [...s.leaders, ...s.departments.flatMap(d => [d.head, ...d.members.map(m => ({ ...m, department: m.department || d.name }))]).filter(Boolean)]
@@ -200,15 +232,21 @@ export async function dashboardCard() {
 export async function render(el) {
   const [s, jds] = await Promise.all([loadSnapshot(), loadJDs()]);
   const lv = await loadLevels();
-  let view = 'level'; try { view = localStorage.getItem('hr.orgview') || 'level'; } catch { /* ignore */ }
+  let view = 'level', branch = ''; try { view = localStorage.getItem('hr.orgview') || 'level'; branch = localStorage.getItem('hr.orgbranch') || ''; } catch { /* ignore */ }
+  const branches = branchesOf(s); if (!branches.includes(branch)) branch = '';
+  if (view === 'branch' && !branches.length) view = 'level';
+  const shown = filterSnap(s, branch);
   el.innerHTML = `<div class="page-head no-print"><h1>Organisation chart</h1><div class="btn-row" id="org-tools">
       ${can('manageStaff') ? '<button class="btn" id="org-refresh">↻ Refresh</button><a class="btn" href="#/jobs">📄 Job descriptions</a>' : ''}
       <button class="btn" onclick="window.print()">🖨 Print / PDF</button></div></div>
-    <div class="seg no-print" id="org-view"><button type="button" data-v="level" class="${view === 'level' ? 'on' : ''}">📶 By level</button><button type="button" data-v="dept" class="${view === 'dept' ? 'on' : ''}">🏢 By department</button></div>
-    <div class="card form-doc">${printHeader('Organisation chart', s?.updatedAt ? `<span>Updated</span> ${fmtDate(s.updatedAt.toDate?.() || s.updatedAt)}` : '')}
+    <div class="org-controls no-print"><div class="seg" id="org-view"><button type="button" data-v="level" class="${view === 'level' ? 'on' : ''}">📶 By level</button><button type="button" data-v="dept" class="${view === 'dept' ? 'on' : ''}">🏢 By department</button>
+      ${branches.length ? `<button type="button" data-v="branch" class="${view === 'branch' ? 'on' : ''}">🏫 By branch</button>` : ''}</div>
+      ${branches.length && view !== 'branch' ? `<label class="org-branch-pick">Branch<select id="org-branch"><option value="">All branches</option>${branches.map(b => `<option ${b === branch ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select></label>` : ''}</div>
+    <div class="card form-doc">${printHeader('Organisation chart', `${branch && view !== 'branch' ? `🏫 <span data-no-i18n>${esc(branch)}</span> · ` : ''}${s?.updatedAt ? `<span>Updated</span> ${fmtDate(s.updatedAt.toDate?.() || s.updatedAt)}` : ''}`)}
       <p class="muted small no-print">Click a person to see the job description of their position. 📄 = job description available.</p>
-      ${view === 'level' ? levelChartHtml(s, jds, lv) : chartHtml(s, jds, { lv })}${printFooter()}</div>`;
+      ${view === 'branch' ? branchChartHtml(s, jds, lv) : view === 'level' ? levelChartHtml(shown, jds, lv) : chartHtml(shown, jds, { lv })}${printFooter()}</div>`;
   bindChart(el, s, jds);
+  $('#org-branch')?.addEventListener('change', e => { try { localStorage.setItem('hr.orgbranch', e.target.value); } catch { /* ignore */ } render(el); });
   el.querySelectorAll('#org-view [data-v]').forEach(b => b.onclick = () => { try { localStorage.setItem('hr.orgview', b.dataset.v); } catch { /* ignore */ } render(el); });
   $('#org-refresh')?.addEventListener('click', async () => { await loadSnapshot({ refresh: true }); toast('Organisation chart updated.'); render(el); });
 }
