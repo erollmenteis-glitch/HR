@@ -10,6 +10,7 @@ import { startProbation, addMonths, closeProbationsFor } from './probation.js';
 import { notifyTelegram } from '../telegram.js';
 import { brWhere, allBranches, myBranch } from '../scope.js';
 import { positionSelect, positionHint, deptSelect, linkPositionToDept } from './lookups.js';
+import { avatar, photoDialog } from '../photos.js';
 
 export const RESIGN_REASONS = ['Personal reasons', 'Better job opportunity', 'Relocation / moving away', 'Further study', 'Health reasons', 'Family reasons', 'End of contract', 'Retirement', 'Other'];
 const FORMER = ['resigned', 'probation_failed'];
@@ -62,7 +63,7 @@ export async function render(el) {
         <thead><tr><th>Name</th><th>Employee ID</th><th>Nationality</th><th>Position</th><th>Department</th><th>Type</th><th>Role</th><th>Evaluator</th><th>Start date</th><th>Status</th>${admin ? '<th></th>' : ''}</tr></thead>
         <tbody>${users.map(u => `
           <tr data-es="${esc(u.employmentStatus || 'fulltime')}" data-nat="${esc(u.nationality || '')}" data-dep="${esc(u.department || '')}" data-br="${esc(u.branch || '')}" data-search="${esc([u.name, u.email, u.department, u.branch, u.position, u.employeeId, u.nationality].join(' ').toLowerCase())}">
-            <td><b>${esc(u.name)}</b><div class="muted small">${u.email ? esc(u.email) : `<span>Signs in with Employee ID</span> ${esc(u.loginId || u.employeeId || '')}`}</div></td>
+            <td><div class="name-cell">${admin ? `<button type="button" class="av-btn" data-photo="${u.id}" title="Photo">${avatar(u.id, u.name, 'avatar-sm')}</button>` : avatar(u.id, u.name, 'avatar-sm')}<div><b>${esc(u.name)}</b><div class="muted small">${u.email ? esc(u.email) : `<span>Signs in with Employee ID</span> ${esc(u.loginId || u.employeeId || '')}`}</div></div></div></td>
             <td>${esc(u.employeeId || '-')}</td>
             <td>${esc(u.nationality || '-')}</td>
             <td>${esc(u.position || '-')}</td>
@@ -96,6 +97,7 @@ export async function render(el) {
   $('#dep').oninput = filter;
   if ($('#br')) $('#br').oninput = filter;
   if (!admin) return;
+  $$('[data-photo]', el).forEach(b => b.onclick = () => photoDialog(users.find(u => u.id === b.dataset.photo)));
   $('#add').onclick = () => editStaff(null, users, depts, () => render(el), branchNames, jds);
   $('#xl-tpl').onclick = () => downloadTemplate(depts, branches).catch(e => toast(e.message, 'err'));
   $('#xl-import').onclick = () => importDialog(users, depts, () => render(el), branches);

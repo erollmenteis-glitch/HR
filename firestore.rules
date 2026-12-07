@@ -131,6 +131,15 @@ service cloud.firestore {
       allow delete: if hr();
     }
 
+    // Staff photos (small square JPEG as a data URL): everyone signed in sees them; the person or HR changes them.
+    match /staffPhotos/{uid} {
+      allow read: if isActive();
+      allow create, update: if isActive() && (request.auth.uid == uid || (can('manageStaff') && userInBr(uid)))
+        && request.resource.data.uid == uid && request.resource.data.data is string
+        && request.resource.data.data.matches('^data:image/(jpeg|png);base64,.*') && request.resource.data.data.size() < 300000;
+      allow delete: if isActive() && (request.auth.uid == uid || (can('manageStaff') && userInBr(uid)));
+    }
+
     // Telegram messages queued by staff who cannot read the bot token; sent by the next HR / manager browser.
     match /telegramOutbox/{id} {
       allow create: if isActive() && request.resource.data.fromUid == request.auth.uid

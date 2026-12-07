@@ -93,7 +93,7 @@ export async function loadSnapshot({ refresh = false } = {}) {
 function person(x, jds, cls = '') {
   const jd = jdFor(jds, x.position);
   return `<button type="button" class="org-person ${cls} ${x.uid === state.profile.id ? 'me' : ''}" data-pos="${esc(x.position)}" title="${jd ? 'Job description' : ''}">
-    <span class="org-av">${esc(initials(x.name))}</span><span class="org-txt"><b data-no-i18n>${esc(x.name)}</b>
+    <span class="org-av" data-photo-uid="${esc(x.uid || '')}">${esc(initials(x.name))}</span><span class="org-txt"><b data-no-i18n>${esc(x.name)}</b>
     <span class="org-pos" data-no-i18n>${esc(jd ? tl(jd) : x.position || '—')}${jd ? ' 📄' : ''}</span></span></button>`;
 }
 export function chartHtml(s, jds, { compact = false, lv = null } = {}) {

@@ -1248,3 +1248,18 @@ Object.assign(KM, {
   'From the': 'ពីបញ្ជី', 'list.': '។'
 });
 KM_PATTERNS.unshift([/^Position "(.+)" has no job description$/, p => `តួនាទី "${p}" មិនទាន់មានការពិពណ៌នាការងារ`]);
+Object.assign(KM, {
+  'Change photo': 'ប្តូររូបថត', 'Photo': 'រូបថត', 'Save photo': 'រក្សាទុករូបថត', 'Remove photo': 'លុបរូបថត', 'Photo saved.': 'បានរក្សាទុករូបថត។', 'Photo removed.': 'បានលុបរូបថត។',
+  'Choose a picture': 'ជ្រើសរើសរូបភាព', '(JPG or PNG – it is cut to a square)': '(JPG ឬ PNG – នឹងកាត់ជារាងការ៉េ)', 'This file is not a picture.': 'ឯកសារនេះមិនមែនជារូបភាពទេ។',
+  'Evaluation period starts': 'ការវាយតម្លៃចាប់ផ្តើម', '(time to evaluate – staff and evaluators get a notification)': '(ពេលវេលាវាយតម្លៃ – បុគ្គលិក និងអ្នកវាយតម្លៃនឹងទទួលបានការជូនដំណឹង)',
+  'It is time for your yearly evaluation – please fill in your self-assessment.': 'ដល់ពេលវាយតម្លៃប្រចាំឆ្នាំរបស់អ្នកហើយ – សូមបំពេញការវាយតម្លៃខ្លួនឯង។',
+  'Time for your yearly evaluation': 'ដល់ពេលវាយតម្លៃប្រចាំឆ្នាំរបស់អ្នក', 'Evaluation period started': 'ការវាយតម្លៃបានចាប់ផ្តើម',
+  'Reminder: self-assessment': 'រំលឹក៖ ការវាយតម្លៃខ្លួនឯង', 'Reminder: evaluations to review': 'រំលឹក៖ ទម្រង់វាយតម្លៃដែលត្រូវពិនិត្យ'
+});
+KM_PATTERNS.unshift(
+  [/^Photo – (.+)$/, n => `រូបថត – ${n}`],
+  [/^Your yearly evaluation starts on (.+)\.$/, d => `ការវាយតម្លៃប្រចាំឆ្នាំរបស់អ្នកចាប់ផ្តើមនៅ ${d}។`],
+  [/^Evaluation time: (\d+) staff you evaluate have not sent their self-assessment yet\.$/, n => `ពេលវាយតម្លៃ៖ បុគ្គលិក ${n} នាក់ដែលអ្នកវាយតម្លៃ មិនទាន់ផ្ញើការវាយតម្លៃខ្លួនឯងនៅឡើយ។`],
+  [/^Evaluation time: (\d+) staff have no (\d+) evaluation form yet\.$/, (n, y) => `ពេលវាយតម្លៃ៖ បុគ្គលិក ${n} នាក់ មិនទាន់មានទម្រង់វាយតម្លៃឆ្នាំ ${y}។`],
+  [/^The evaluation period starts on (.+) \((\d+) days left\) – generate the evaluation forms\.$/, (d, n) => `ការវាយតម្លៃចាប់ផ្តើមនៅ ${d} (នៅសល់ ${n} ថ្ងៃ) – សូមបង្កើតទម្រង់វាយតម្លៃ។`]
+);

@@ -8,6 +8,7 @@ import { lang, toggleLang, setLang, startTranslator } from './i18n.js';
 import { bellButton, initBell, refreshBell } from './notifications.js';
 import { $, esc, toast, errMsg, fmtDate } from './ui.js';
 import { seedDefaults } from './views/setup.js';
+import { avatar, startPhotos } from './photos.js';
 
 const routes = {
   dashboard: () => import('./views/dashboard.js'),
@@ -200,7 +201,7 @@ function renderShell() {
         </label>
         ${bellButton()}
         ${langButton()}
-        <span class="who"><span class="avatar" aria-hidden="true">${esc((p.name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase())}</span><span class="who-text">${esc(p.name)} <small>${esc(roleName(p.role))}</small></span></span>
+        <span class="who"><a href="#/profile" title="My Profile" class="who-av">${avatar(p.id, p.name)}</a><span class="who-text">${esc(p.name)} <small>${esc(roleName(p.role))}</small></span></span>
         <button class="btn btn-ghost btn-sm" id="logout">Sign out</button>
       </div>
     </header>
@@ -216,6 +217,7 @@ function renderShell() {
   $('#year').onchange = e => { state.year = e.target.value; localStorage.setItem('hr.year', state.year); route(); refreshBell(); };
   route();
   initBell();
+  startPhotos();
   // unread announcements badge on the menu
   import('./views/announcements.js').then(async m => {
     const n = m.unseen(await m.loadAnnouncements()).length;

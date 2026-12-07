@@ -34,10 +34,29 @@ export async function computeAlerts() {
     return null;
   };
 
+  const started = !cycle?.evalStart || daysUntil(cycle.evalStart) <= 0; // evaluation period has started
   if (mine?.status === 'draft') {
     const a = cycle?.selfDeadline ? dl(cycle.selfDeadline, 'Your self-assessment') : null;
     alerts.push(a ? { ...a, link: `#/evaluation/${mine.id}` }
+      : cycle?.evalStart && !started ? { level: 'info', text: `Your yearly evaluation starts on ${fmtDate(cycle.evalStart)}.`, link: `#/evaluation/${mine.id}` }
+      : cycle?.evalStart ? { level: 'soon', text: 'It is time for your yearly evaluation – please fill in your self-assessment.', link: `#/evaluation/${mine.id}` }
       : { level: 'info', text: 'Your yearly evaluation form is ready – please fill in your self-assessment.', link: `#/evaluation/${mine.id}` });
+  }
+  // evaluators: the period is open but some of their staff have not sent the self-assessment yet
+  const notSent = toReview.filter(e => e.status === 'draft');
+  if (cycle?.evalStart && started && notSent.length) alerts.push({ level: 'info', text: `Evaluation time: ${notSent.length} staff you evaluate have not sent their self-assessment yet.`, link: '#/evaluations' });
+  // HR: time to evaluate – staff without a form
+  if (can('manageEvaluations') && cycle?.evalStart) {
+    const d = daysUntil(cycle.evalStart);
+    if (d > 0 && d <= remind) alerts.push({ level: 'soon', text: `The evaluation period starts on ${fmtDate(cycle.evalStart)} (${d} days left) – generate the evaluation forms.`, link: '#/evaluations' });
+    if (d <= 0) {
+      const { loadAllEvaluations } = await import('./views/evaluations.js');
+      const { loadUsers } = await import('./views/staff.js');
+      const [all, users] = await Promise.all([safe(loadAllEvaluations(year), []), safe(loadUsers(), [])]);
+      const has = new Set(all.map(e => e.uid));
+      const missing = users.filter(u => u.active && !['resigned', 'probation_failed', 'suspended'].includes(u.employmentStatus) && !has.has(u.id));
+      if (missing.length) alerts.push({ level: 'urgent', text: `Evaluation time: ${missing.length} staff have no ${year} evaluation form yet.`, link: '#/evaluations' });
+    }
   }
   if (mine?.status === 'evaluated') alerts.push({ level: 'soon', text: 'Your evaluation result is ready – please read and acknowledge it.', link: `#/evaluation/${mine.id}` });
   const waiting = toReview.filter(e => e.status === 'self_submitted');
@@ -107,6 +126,7 @@ export function bellButton() {
 let bound = false;
 export function initBell() {
   refreshBell(true);
+  sendEvalReminders().catch(e => console.warn(e));
   if (bound) return;
   bound = true;
   setInterval(() => { if (state.profile) refreshBell(); }, 5 * 60 * 1000);
@@ -213,3 +233,54 @@ export async function openReminderDialog(forms, users, cycle) {
   m.form.addEventListener('input', who);
   fill();
 }
+
+// ---- automatic evaluation reminders ------------------------------------------------------
+// Sent from the browser of HR (evaluation setup + manage evaluations) each time the app opens:
+//  - when the evaluation period starts: every staff member with a form in draft + their evaluators,
+//  - … days before the self-assessment deadline: staff who have not sent it yet,
+//  - … days before the review deadline: evaluators with forms waiting.
+// Each person is reminded once per step (the list is kept in the cycle document). Telegram gets one post per step.
+export async function sendEvalReminders() {
+  if (!can('manageEvaluations') || !can('evaluationSetup')) return 0;
+  const year = state.year, today = new Date().toISOString().slice(0, 10);
+  const { loadCycle } = await import('./views/setup.js');
+  const { loadAllEvaluations } = await import('./views/evaluations.js');
+  const cycle = await safe(loadCycle(year), null);
+  if (!cycle) return 0;
+  const forms = await safe(loadAllEvaluations(year), []);
+  const remind = Number(cycle.reminderDays ?? 7), sent = cycle.reminded || {};
+  const steps = [];
+  const due = (date, d = daysUntil(date)) => date && d >= 0 && d <= remind;
+  if (cycle.evalStart && daysUntil(cycle.evalStart) <= 0) {
+    const staff = forms.filter(e => e.status === 'draft');
+    const evs = groupBy(forms.filter(e => e.evaluatorUid && ['draft', 'self_submitted'].includes(e.status)), 'evaluatorUid');
+    steps.push({ step: 'open', tg: { year, start: cycle.evalStart, selfDeadline: cycle.selfDeadline, reviewDeadline: cycle.reviewDeadline, kind: 'open' }, msgs: [
+      ...staff.map(e => [e.uid, 'Time for your yearly evaluation', `The ${year} evaluation period has started. Please fill in your self-assessment${cycle.selfDeadline ? ` by ${fmtDate(cycle.selfDeadline)}` : ''}.`, `#/evaluation/${e.id}`]),
+      ...Object.entries(evs).map(([uid, l]) => ['ev:' + uid, 'Evaluation period started', `You evaluate ${l.length} staff this year${cycle.reviewDeadline ? ` – review deadline ${fmtDate(cycle.reviewDeadline)}` : ''}.`, '#/evaluations'])] });
+  }
+  if (due(cycle.selfDeadline)) steps.push({ step: 'self', tg: { year, selfDeadline: cycle.selfDeadline, kind: 'self' }, msgs: forms.filter(e => e.status === 'draft')
+    .map(e => [e.uid, 'Reminder: self-assessment', `Please send your ${year} self-assessment by ${fmtDate(cycle.selfDeadline)}.`, `#/evaluation/${e.id}`]) });
+  if (due(cycle.reviewDeadline)) steps.push({ step: 'review', tg: { year, reviewDeadline: cycle.reviewDeadline, kind: 'review' }, msgs: Object.entries(groupBy(forms.filter(e => e.status === 'self_submitted' && e.evaluatorUid), 'evaluatorUid'))
+    .map(([uid, l]) => ['ev:' + uid, 'Reminder: evaluations to review', `${l.length} evaluation form(s) are waiting for your review – deadline ${fmtDate(cycle.reviewDeadline)}.`, '#/evaluations']) });
+
+  let n = 0; const update = {};
+  for (const s of steps) {
+    const done = new Set(sent[s.step] || []), fresh = s.msgs.filter(([k]) => !done.has(k));
+    for (const [k, title, body, link] of fresh) {
+      try {
+        await addDoc(collection(db, 'notifications'), { uid: k.replace(/^ev:/, ''), title, body, link, read: false, auto: true,
+          fromUid: state.profile.id, fromName: state.profile.name, createdAt: serverTimestamp() });
+        done.add(k); n++;
+      } catch (e) { console.warn(e); }
+    }
+    if (fresh.length) update[`reminded.${s.step}`] = [...done];
+    if (!sent[s.step + 'Tg'] && s.msgs.length) {
+      const { notifyTelegram } = await import('./telegram.js');
+      notifyTelegram('evaluation', 'evalReminder', { ...s.tg, count: s.msgs.filter(([k]) => !k.startsWith('ev:')).length }, '#/evaluations');
+      update[`reminded.${s.step}Tg`] = today;
+    }
+  }
+  if (Object.keys(update).length) { try { await updateDoc(doc(db, 'cycles', year), update); } catch (e) { console.warn(e); } }
+  return n;
+}
+function groupBy(list, k) { return list.reduce((o, x) => ((o[x[k]] ||= []).push(x), o), {}); }

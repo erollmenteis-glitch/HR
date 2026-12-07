@@ -76,6 +76,14 @@ const T = {
     en: [`📋 <b>${x.count} evaluation form(s) created – ${h(x.year)}</b>`, line('For', x.scope), 'Staff can now fill in their self-assessment.'],
     km: [`📋 <b>បានបង្កើតទម្រង់វាយតម្លៃ ${km(x.count)} – ឆ្នាំ ${km(h(x.year))}</b>`, line('សម្រាប់', x.scope), 'បុគ្គលិកអាចបំពេញការវាយតម្លៃខ្លួនឯងបានហើយ។']
   }),
+  evalReminder: x => ({
+    en: [x.kind === 'open' ? `⏰ <b>Evaluation period ${h(x.year)} has started</b>` : x.kind === 'self' ? `⏰ <b>Reminder: self-assessment ${h(x.year)}</b>` : `⏰ <b>Reminder: evaluator reviews ${h(x.year)}</b>`,
+      x.kind !== 'review' && x.count ? `${h(x.count)} staff still need to fill in their self-assessment.` : '',
+      line('Self-assessment deadline', x.selfDeadline && d(x.selfDeadline)), line('Review deadline', x.reviewDeadline && d(x.reviewDeadline))],
+    km: [x.kind === 'open' ? `⏰ <b>ការវាយតម្លៃប្រចាំឆ្នាំ ${km(h(x.year))} បានចាប់ផ្តើមហើយ</b>` : x.kind === 'self' ? `⏰ <b>រំលឹក៖ ការវាយតម្លៃខ្លួនឯង ${km(h(x.year))}</b>` : `⏰ <b>រំលឹក៖ ការពិនិត្យរបស់អ្នកវាយតម្លៃ ${km(h(x.year))}</b>`,
+      x.kind !== 'review' && x.count ? `បុគ្គលិក ${km(x.count)} នាក់ មិនទាន់បំពេញការវាយតម្លៃខ្លួនឯង។` : '',
+      line('ថ្ងៃផុតកំណត់វាយតម្លៃខ្លួនឯង', x.selfDeadline && d(x.selfDeadline)), line('ថ្ងៃផុតកំណត់ពិនិត្យ', x.reviewDeadline && d(x.reviewDeadline))]
+  }),
   evalSelf: x => ({
     en: ['🖊 <b>Self-assessment submitted</b>', line('Name', x.name), line('Year', x.year), line('Evaluator', x.evaluator)],
     km: ['🖊 <b>បានដាក់ស្នើការវាយតម្លៃខ្លួនឯង</b>', line('ឈ្មោះ', x.name), line('ឆ្នាំ', x.year), line('អ្នកវាយតម្លៃ', x.evaluator)]

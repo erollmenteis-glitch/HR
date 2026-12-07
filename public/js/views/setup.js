@@ -56,6 +56,7 @@ export async function render(el) {
           <label>KPI weight (%)<input type="number" name="kpiWeight" min="0" max="100" value="${esc(cycle.kpiWeight)}" required></label>
           <label>Competency weight (%)<input type="number" name="competencyWeight" min="0" max="100" value="${esc(cycle.competencyWeight)}" required></label>
         </div>
+        <label>Evaluation period starts <small class="muted">(time to evaluate – staff and evaluators get a notification)</small><input type="date" name="evalStart" value="${esc(cycle.evalStart || '')}"></label>
         <div class="row">
           <label>Self-assessment deadline<input type="date" name="selfDeadline" value="${esc(cycle.selfDeadline)}"></label>
           <label>Evaluator review deadline<input type="date" name="reviewDeadline" value="${esc(cycle.reviewDeadline)}"></label>
@@ -168,7 +169,7 @@ export async function render(el) {
     if (kw + cw !== 100) return toast('KPI weight + competency weight must equal 100%.', 'err');
     await setDoc(doc(db, 'cycles', year), {
       ...cycle, year, kpiWeight: kw, competencyWeight: cw,
-      selfDeadline: f.get('selfDeadline'), reviewDeadline: f.get('reviewDeadline'),
+      evalStart: f.get('evalStart') || '', selfDeadline: f.get('selfDeadline'), reviewDeadline: f.get('reviewDeadline'),
       startMonth: Number(f.get('startMonth')) || 1, monthlyDueDay: Number(f.get('monthlyDueDay')) || 5,
       reminderDays: Number(f.get('reminderDays') ?? 7), updatedAt: serverTimestamp()
     });
