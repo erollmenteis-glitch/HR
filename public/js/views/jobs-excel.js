@@ -23,7 +23,21 @@ const jdRow = (j, lv) => [j.title, j.titleKm || '', j.department || '', j.report
 const kpiRow = (j, k) => [j.title, k.title, k.titleKm || '', Number(k.weight), k.target ?? '', k.unit || '', DIR[k.higherIsBetter === false ? 'down' : 'up'],
   k.monthly === false ? 'No' : 'Yes', k.monthlyTarget || '', AGG[defaultAgg(k)]];
 
-function instructions(lv) {
+function instructions(lv, kpiOnly) {
+  const kpiPart = [['Sheet "KPIs" – one row per KPI of a position' + (kpiOnly ? '' : ' (optional)')], ['Column', 'Required', 'What to write'],
+    ['Position', 'Yes', kpiOnly ? 'Exactly the position of a job description, e.g. "Teacher" (see the Lists sheet).' : 'The position the KPI belongs to (same name as in the Job descriptions sheet).'],
+    ['Indicator', 'Yes', 'The KPI, e.g. "Lesson plans submitted on time".'],
+    ['Indicator (Khmer)', 'No', 'Khmer name of the indicator.'],
+    ['Weight %', 'Yes', 'The weights of one position must add up to 100.'],
+    ['Yearly target', 'Yes', 'e.g. 90'],
+    ['Unit', 'No', 'e.g. %, hours, cases'],
+    ['Direction', 'No', `${Object.values(DIR).join(' | ')} (default: Higher is better)`],
+    ['Report monthly', 'No', 'Yes | No (default: Yes)'],
+    ['Monthly target', 'No', 'Optional target for one month.'],
+    ['Yearly total from months', 'No', `${Object.values(AGG).join(' | ')}`]];
+  if (kpiOnly) return [['How to fill in the KPIs of job descriptions'], [], ...kpiPart, [],
+    ['Import: the KPI list of each position in the file is replaced; positions not in the file keep their KPIs.'],
+    ['Evaluation forms already generated keep their own copy.']];
   return [['How to fill in the job description file'], [],
     ['Sheet "Job descriptions" – one row per position'], ['Column', 'Required', 'What to write'],
     ['Position', 'Yes', 'Exactly as in the staff profiles, e.g. "Teacher". A position that already has a job description is updated.'],
@@ -34,33 +48,26 @@ function instructions(lv) {
     ['Purpose', 'No', 'Purpose of the job (English / Khmer).'],
     ['Main responsibilities', 'No', 'One responsibility per line inside the cell (press Alt+Enter for a new line).'],
     ['Qualifications and skills', 'No', 'One per line inside the cell (Alt+Enter).'],
-    [], ['Sheet "KPIs" – one row per KPI of a position (optional)'], ['Column', 'Required', 'What to write'],
-    ['Position', 'Yes', 'The position the KPI belongs to (same name as in the Job descriptions sheet).'],
-    ['Indicator', 'Yes', 'The KPI, e.g. "Lesson plans submitted on time".'],
-    ['Weight %', 'Yes', 'The weights of one position must add up to 100.'],
-    ['Yearly target', 'Yes', 'e.g. 90'],
-    ['Unit', 'No', 'e.g. %, hours, cases'],
-    ['Direction', 'No', `${Object.values(DIR).join(' | ')} (default: Higher is better)`],
-    ['Report monthly', 'No', 'Yes | No (default: Yes)'],
-    ['Monthly target', 'No', 'Optional target for one month.'],
-    ['Yearly total from months', 'No', `${Object.values(AGG).join(' | ')}`],
+    [], ...kpiPart,
     [], ['Import: positions in the file are added or updated; other job descriptions are kept.'],
     ['A position with no rows in the KPIs sheet keeps its current KPIs. Evaluation forms already generated keep their own copy.']];
 }
-function lists(depts, lv) {
+function lists(depts, lv, positions = null) {
+  if (positions) return [['Positions (job descriptions)'], ...positions.map(p => [p])];
   const L = [...lv.levels].sort((a, b) => a.n - b.n), n = Math.max(depts.length, L.length);
   return [['Departments', '', 'Level', 'Level name'], ...Array.from({ length: n }, (_, i) => [depts[i] || '', '', L[i]?.n ?? '', L[i]?.name || ''])];
 }
-function book(XLSX, jds, lv, depts) {
+// kpiOnly: just the KPIs sheet (Evaluation Setup); allTitles: positions listed on the Lists sheet
+function book(XLSX, jds, lv, depts, { kpiOnly = false, allTitles = null } = {}) {
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, sheet(XLSX, [JD_HEAD, ...jds.map(j => jdRow(j, lv))], JD_W), 'Job descriptions');
+  if (!kpiOnly) XLSX.utils.book_append_sheet(wb, sheet(XLSX, [JD_HEAD, ...jds.map(j => jdRow(j, lv))], JD_W), 'Job descriptions');
   XLSX.utils.book_append_sheet(wb, sheet(XLSX, [KPI_HEAD, ...jds.flatMap(j => (j.kpis || []).map(k => kpiRow(j, k)))], KPI_W), 'KPIs');
-  XLSX.utils.book_append_sheet(wb, sheet(XLSX, instructions(lv), [26, 10, 100]), 'Instructions');
-  XLSX.utils.book_append_sheet(wb, sheet(XLSX, lists(depts, lv), [30, 4, 8, 34]), 'Lists');
+  XLSX.utils.book_append_sheet(wb, sheet(XLSX, instructions(lv, kpiOnly), [26, 10, 100]), 'Instructions');
+  XLSX.utils.book_append_sheet(wb, sheet(XLSX, lists(depts, lv, kpiOnly ? (allTitles || jds.map(j => j.title)) : null), kpiOnly ? [36] : [30, 4, 8, 34]), 'Lists');
   return wb;
 }
 
-export async function jdTemplateFile(lv, depts) {
+export async function jdTemplateFile(lv, depts, opts = {}) {
   const XLSX = await loadXLSX();
   const ex = [{ title: 'Teacher', titleKm: 'គ្រូបង្រៀន', department: depts[0] || '', reportsTo: 'Head of Department',
     purpose: 'Plan and deliver lessons so that every student learns.', purposeKm: 'រៀបចំ និងបង្រៀនមេរៀន ដើម្បីឱ្យសិស្សគ្រប់រូបរៀនបាន។',
@@ -69,12 +76,13 @@ export async function jdTemplateFile(lv, depts) {
     kpis: [{ title: 'Student pass rate', titleKm: 'អត្រាជាប់របស់សិស្ស', weight: 50, target: 90, unit: '%' },
       { title: 'Lesson plans submitted on time', titleKm: 'ផែនការបង្រៀនដាក់ទាន់ពេល', weight: 30, target: 100, unit: '%' },
       { title: 'Parent complaints', titleKm: 'ពាក្យបណ្តឹងពីមាតាបិតា', weight: 20, target: 2, unit: 'cases', higherIsBetter: false }] }];
-  XLSX.writeFile(book(XLSX, ex, lv, depts), 'Job descriptions - Excel template.xlsx');
+  XLSX.writeFile(book(XLSX, ex, lv, depts, opts), opts.kpiOnly ? 'KPIs of job descriptions - Excel template.xlsx' : 'Job descriptions - Excel template.xlsx');
 }
-export async function exportJDs(jds, lv, depts) {
+export async function exportJDs(jds, lv, depts, opts = {}) {
   const XLSX = await loadXLSX();
-  XLSX.writeFile(book(XLSX, [...jds].sort((a, b) => levelOf(lv, a.title) - levelOf(lv, b.title) || a.title.localeCompare(b.title)), lv, depts),
-    `Job descriptions ${new Date().toISOString().slice(0, 10)}.xlsx`);
+  const list = [...jds].sort((a, b) => levelOf(lv, a.title) - levelOf(lv, b.title) || a.title.localeCompare(b.title));
+  XLSX.writeFile(book(XLSX, list, lv, depts, { ...opts, allTitles: list.map(j => j.title) }),
+    `${opts.kpiOnly ? 'KPIs of job descriptions' : 'Job descriptions'} ${new Date().toISOString().slice(0, 10)}.xlsx`);
 }
 
 function rowsOf(XLSX, wb, want, must) {
@@ -89,17 +97,19 @@ function rowsOf(XLSX, wb, want, must) {
 }
 
 // Returns [{ title, data, kpis|null, level|null, existing, errors[], warnings[] }]
-export function parseJDs(XLSX, wb, jds, lv, depts) {
-  const jdRows = rowsOf(XLSX, wb, 'Job descriptions', /^position\s*\*?$/i);
-  if (jdRows === null) throw new Error('The sheet "Job descriptions" was not found. Please use the Excel template from this page.');
-  const kpiRows = rowsOf(XLSX, wb, 'KPIs', /^indicator\s*\*?$/i) || [];
+export function parseJDs(XLSX, wb, jds, lv, depts, kpiOnly = false) {
+  const jdRows = kpiOnly ? [] : rowsOf(XLSX, wb, 'Job descriptions', /^position\s*\*?$/i);
+  const kpiRows = rowsOf(XLSX, wb, 'KPIs', /^indicator\s*\*?$/i);
+  if (kpiOnly && kpiRows === null) throw new Error('The sheet "KPIs" was not found. Please use the Excel template from this page.');
+  if (jdRows === null && kpiRows === null) throw new Error('The sheet "Job descriptions" was not found. Please use the Excel template from this page.');
   const out = new Map(), levels = lv.levels.map(l => l.n);
   const item = title => {
     const k = key(title);
-    if (!out.has(k)) out.set(k, { title, data: null, kpis: null, level: null, existing: jds.find(j => key(j.title) === k), errors: [], warnings: [] });
+    const ex = jds.find(j => key(j.title) === k);
+    if (!out.has(k)) out.set(k, { title: ex && kpiOnly ? ex.title : title, data: null, kpis: null, level: null, existing: jds.find(j => key(j.title) === k), errors: [], warnings: [] });
     return out.get(k);
   };
-  for (const r of jdRows) {
+  for (const r of jdRows || []) {
     const title = norm(r.get('position'));
     if (!title) { item('').errors.push(`Row ${r.line}: position is empty`); continue; }
     const it = item(title);
@@ -115,7 +125,7 @@ export function parseJDs(XLSX, wb, jds, lv, depts) {
     }
     it.data = d;
   }
-  for (const r of kpiRows) {
+  for (const r of kpiRows || []) {
     const title = norm(r.get('position')), ind = norm(r.get('indicator'));
     if (!title) { if (ind) item('').errors.push(`KPIs row ${r.line}: position is empty`); continue; }
     const it = item(title), e = m => it.errors.push(`KPIs row ${r.line}: ${m}`);
@@ -137,7 +147,7 @@ export function parseJDs(XLSX, wb, jds, lv, depts) {
   const list = [...out.values()];
   for (const it of list) {
     if (!it.title) continue;
-    if (!it.data && !it.existing) it.errors.push(`KPIs for "${it.title}", but this position has no job description (add it to the Job descriptions sheet)`);
+    if (!it.data && !it.existing) it.errors.push(kpiOnly ? `"${it.title}" has no job description – create it first on the Job descriptions page` : `KPIs for "${it.title}", but this position has no job description (add it to the Job descriptions sheet)`);
     if (it.kpis) {
       const sum = it.kpis.reduce((s, k) => s + (Number(k.weight) || 0), 0);
       if (Math.round(sum * 100) / 100 !== 100) it.errors.push(`KPI weights add up to ${sum}%, not 100%`);
@@ -153,12 +163,13 @@ export function parseJDs(XLSX, wb, jds, lv, depts) {
   return list;
 }
 
-export function importJDsDialog(jds, lv, depts, done) {
+export function importJDsDialog(jds, lv, depts, done, { kpiOnly = false } = {}) {
   let parsed = [];
-  const m = openModal('Import job descriptions', `
-    <p class="muted small">Use the Excel template from this page (⬇ Excel template or ⬇ Export). Sheet "Job descriptions": one row per position. Sheet "KPIs": the KPIs of each position (optional).</p>
+  const m = openModal(kpiOnly ? 'Import KPIs of job descriptions' : 'Import job descriptions', `
+    <p class="muted small">${kpiOnly ? 'Use the Excel template from this page (⬇ Excel template or ⬇ Export). Sheet "KPIs": one row per KPI, with the position name. The KPI list of each position in the file is replaced.'
+      : 'Use the Excel template from this page (⬇ Excel template or ⬇ Export). Sheet "Job descriptions": one row per position. Sheet "KPIs": the KPIs of each position (optional).'}</p>
     <label>Excel file<input type="file" name="file" accept=".xlsx,.xls" required></label>
-    <div class="stack">
+    <div class="stack" ${kpiOnly ? 'hidden' : ''}>
       <label class="check"><input type="radio" name="mode" value="merge" checked> Add new positions and update the positions that already have a job description</label>
       <label class="check"><input type="radio" name="mode" value="add"> Only add new positions – do not change existing job descriptions</label>
     </div>
@@ -180,7 +191,7 @@ export function importJDsDialog(jds, lv, depts, done) {
         }
         if (ok.some(it => it.level != null)) await setDoc(doc(db, 'settings', 'positionLevels'), { levels: lv.levels, positions, auto, updatedAt: serverTimestamp() });
       } catch (e) { toast((n ? `${n} job description(s) imported. ` : '') + errMsg(e), 'err'); done(); return; }
-      toast(`${n} job description(s) imported.`); done();
+      toast(kpiOnly ? `KPIs of ${n} job description(s) imported.` : `${n} job description(s) imported.`); done();
     }
   });
   const sub = $('[type=submit]', m.form); sub.disabled = true;
@@ -203,7 +214,7 @@ export function importJDsDialog(jds, lv, depts, done) {
     sub.disabled = !ok;
   };
   m.form.file.onchange = async () => {
-    try { const { XLSX, wb } = await readFile(m.form.file.files[0]); parsed = parseJDs(XLSX, wb, jds, lv, depts); }
+    try { const { XLSX, wb } = await readFile(m.form.file.files[0]); parsed = parseJDs(XLSX, wb, jds, lv, depts, kpiOnly); }
     catch (e) { parsed = [{ title: '', errors: [e.message], warnings: [] }]; }
     show();
   };

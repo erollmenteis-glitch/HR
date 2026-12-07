@@ -1,10 +1,11 @@
 // Evaluation Setup (admin): yearly cycle settings, competency list and KPI templates.
 import { db, doc, getDoc, getDocs, setDoc, addDoc, deleteDoc, collection, query, where, serverTimestamp } from '../firebase.js';
-import { state, STAFF_TYPES, MONTH_NAMES } from '../state.js';
+import { state, can, STAFF_TYPES, MONTH_NAMES } from '../state.js';
 import { AGG, defaultAgg } from '../scoring.js';
 import { $, $$, esc, toast, openModal, confirmBox, options } from '../ui.js';
 import { tl, tlh } from '../i18n.js';
 import { DEFAULT_COMPETENCIES, DEFAULT_TEMPLATES, EXTRA_COMPETENCIES } from '../defaults.js';
+import { loadJDs } from './orgchart.js';
 
 export async function seedDefaults(year) {
   const cycleRef = doc(db, 'cycles', year);
@@ -33,7 +34,8 @@ export async function loadTemplates(year) {
 
 export async function render(el) {
   const year = state.year;
-  const [cycle, templates] = await Promise.all([loadCycle(year), loadTemplates(year)]);
+  const [cycle, templates, jds] = await Promise.all([loadCycle(year), loadTemplates(year), can('manageStaff') ? loadJDs() : []]);
+  const jdOn = can('manageStaff');
 
   if (!cycle) {
     el.innerHTML = `
@@ -95,6 +97,20 @@ export async function render(el) {
           </div>`).join('') : '<p class="empty">No templates yet.</p>'}
       </div>
     </div>
+
+    ${jdOn ? `<div class="card" id="jd-kpi-card">
+      <div class="card-head"><h2>KPIs by job description</h2><a class="btn btn-sm" href="#/jobs">Job descriptions →</a></div>
+      <div class="btn-row xl-row"><button class="btn btn-sm" id="jdk-tpl" title="Empty Excel file with an example and instructions">⬇ Excel template</button>
+        <button class="btn btn-sm" id="jdk-exp">⬇ Export</button><button class="btn btn-sm" id="jdk-imp">⬆ Import</button></div>
+      <p class="muted small">The KPIs of each position, used first when forms are generated. One Excel row per KPI, with the position name. The same file can also be imported on the Job descriptions page.</p>
+      ${jds.length ? `<div class="table-wrap"><table class="table table-compact"><thead><tr><th>Position</th><th>Department</th><th class="num">KPIs</th><th class="num">Total weight</th><th></th></tr></thead><tbody>
+        ${[...jds].sort((a, b) => (b.kpis?.length ? 1 : 0) - (a.kpis?.length ? 1 : 0) || a.title.localeCompare(b.title)).map(j => {
+          const w = (j.kpis || []).reduce((s, k) => s + Number(k.weight || 0), 0);
+          return `<tr><td data-no-i18n><b>${esc(j.title)}</b>${j.titleKm ? ` <span class="muted small">${esc(j.titleKm)}</span>` : ''}</td><td data-no-i18n>${esc(j.department || '')}</td>
+            <td class="num">${j.kpis?.length || '<span class="muted">–</span>'}</td><td class="num">${j.kpis?.length ? `<span class="${w === 100 ? '' : 'err-text'}">${w}%</span>` : ''}</td>
+            <td class="nowrap"><a class="btn btn-sm" href="#/jobs/${j.id}">Edit</a></td></tr>`; }).join('')}</tbody></table></div>`
+        : '<p class="empty">No job descriptions yet.</p>'}
+    </div>` : ''}
 
     <div class="card" id="comp-card">
       <div class="card-head"><h2>Competency criteria</h2>
@@ -178,6 +194,14 @@ export async function render(el) {
 
   $('#add-tpl').onclick = () => editTemplate(null, () => render(el));
   const X = () => import('./setup-excel.js');
+  if (jdOn) {
+    const J = () => import('./jobs-excel.js'), jfail = e => toast(e.message || String(e), 'err');
+    const ctx = async () => { const [{ loadLevels }, { loadDepartments }] = await Promise.all([import('./orgchart.js'), import('./departments.js')]);
+      return [await loadLevels(), (await loadDepartments()).map(d => d.name)]; };
+    $('#jdk-tpl').onclick = () => Promise.all([J(), ctx()]).then(([m, [lv, d]]) => m.jdTemplateFile(lv, d, { kpiOnly: true })).catch(jfail);
+    $('#jdk-exp').onclick = () => Promise.all([J(), ctx()]).then(([m, [lv, d]]) => m.exportJDs(jds, lv, d, { kpiOnly: true })).catch(jfail);
+    $('#jdk-imp').onclick = () => Promise.all([J(), ctx()]).then(([m, [lv, d]]) => m.importJDsDialog(jds, lv, d, () => render(el), { kpiOnly: true })).catch(jfail);
+  }
   const fail = e => toast(e.message || String(e), 'err');
   $('#kpi-tpl').onclick = () => X().then(m => m.kpiTemplateFile()).catch(fail);
   $('#kpi-exp').onclick = () => X().then(m => m.exportKpi(templates, year)).catch(fail);

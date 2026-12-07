@@ -1302,3 +1302,13 @@ Object.assign(KM, {
   'job description(s) ready to import.': 'ការពិពណ៌នាការងារ រួចរាល់សម្រាប់នាំចូល។', 'with errors will be skipped.': 'មានកំហុស នឹងត្រូវរំលង។'
 });
 KM_PATTERNS.unshift([/^(\d+) job description\(s\) imported\.(.*)$/, (n, r) => `បាននាំចូលការពិពណ៌នាការងារ ${n}។${r}`]);
+Object.assign(KM, {
+  'KPIs by job description': 'KPI តាមការពិពណ៌នាការងារ', 'Job descriptions →': 'ការពិពណ៌នាការងារ →', 'Total weight': 'ទម្ងន់សរុប',
+  'The KPIs of each position, used first when forms are generated. One Excel row per KPI, with the position name. The same file can also be imported on the Job descriptions page.': 'KPI នៃតួនាទីនីមួយៗ ដែលប្រើមុនគេពេលបង្កើតទម្រង់។ មួយជួរ Excel ក្នុងមួយ KPI ជាមួយឈ្មោះតួនាទី។ ឯកសារដដែលនេះក៏អាចនាំចូលនៅទំព័រការពិពណ៌នាការងារបានដែរ។',
+  'Import KPIs of job descriptions': 'នាំចូល KPI នៃការពិពណ៌នាការងារ',
+  'Use the Excel template from this page (⬇ Excel template or ⬇ Export). Sheet "KPIs": one row per KPI, with the position name. The KPI list of each position in the file is replaced.': 'សូមប្រើគំរូ Excel ពីទំព័រនេះ (⬇ គំរូ Excel ឬ ⬇ នាំចេញ)។ សន្លឹក "KPIs"៖ មួយជួរក្នុងមួយ KPI ជាមួយឈ្មោះតួនាទី។ បញ្ជី KPI នៃតួនាទីនីមួយៗក្នុងឯកសារនឹងត្រូវជំនួស។'
+});
+KM_PATTERNS.unshift(
+  [/^KPIs of (\d+) job description\(s\) imported\.$/, n => `បាននាំចូល KPI នៃការពិពណ៌នាការងារ ${n}។`],
+  [/^"(.+)" has no job description – create it first on the Job descriptions page$/, t => `"${t}" មិនទាន់មានការពិពណ៌នាការងារ – សូមបង្កើតវាជាមុននៅទំព័រការពិពណ៌នាការងារ`]
+);

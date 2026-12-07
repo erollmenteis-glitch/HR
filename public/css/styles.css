@@ -627,3 +627,13 @@ body.no-scroll { overflow: hidden; }
 .sel-col input { width: 1.05rem; height: 1.05rem; cursor: pointer; }
 .jd-filter-row { align-items: flex-end; justify-content: space-between; }
 .jd-filter-row .xl-row { margin: 0; }
+/* line icons in the menu and page tabs */
+.ico { width: 18px; height: 18px; flex: none; display: block; }
+.nav-ico { display: grid; place-items: center; }
+.subtabs a .ico { width: 17px; height: 17px; opacity: .85; }
+.subtabs a.on .ico { opacity: 1; }
+@media screen {
+  .sidebar a > .nav-ico { color: #c7d2fe; }
+  .sidebar a:hover > .nav-ico { color: #fff; background: rgba(255, 255, 255, .12); }
+  .sidebar a.active > .nav-ico { color: #fff; background: rgba(255, 255, 255, .2); }
+}

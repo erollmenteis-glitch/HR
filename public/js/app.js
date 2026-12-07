@@ -9,6 +9,7 @@ import { bellButton, initBell, refreshBell } from './notifications.js';
 import { $, esc, toast, errMsg, fmtDate } from './ui.js';
 import { seedDefaults } from './views/setup.js';
 import { avatar, startPhotos } from './photos.js';
+import { icon } from './icons.js';
 
 const routes = {
   dashboard: () => import('./views/dashboard.js'),
@@ -36,11 +37,11 @@ const routes = {
 
 // Menu groups: one menu item, with tabs at the top of the page for the pages inside it.
 const GROUPS = {
-  hist: { icon: '🕘', label: 'Staff history', tabs: [['history', '🕘', 'Staff movements'], ['service', '⏳', 'Length of service']] },
-  home: { icon: '📊', label: 'Dashboard', tabs: [['dashboard', '📊', 'Overview'], ['orgchart', '🏢', 'Organisation chart']] },
-  kpi: { icon: '📝', label: 'KPI & Evaluation', tabs: [['evaluations', '📝', 'Evaluations'], ['monthly', '🗓️', 'Monthly KPI']] },
-  people: { icon: '👥', label: 'Staff', tabs: [['staff', '👥', 'Staff list'], ['probation', '🌱', 'Probation'], ['requests', '📄', 'Requests']] },
-  config: { icon: '🛠️', label: 'Settings', tabs: [['departments', '🏢', 'Departments'], ['roles', '🔐', 'System Roles'], ['settings', '🎨', 'School Settings'], ['branches', '🏫', 'Branches'], ['jobs', '📄', 'Job descriptions']] }
+  hist: { icon: 'history', label: 'Staff history', tabs: [['history', 'history', 'Staff movements'], ['service', 'hourglass', 'Length of service']] },
+  home: { icon: 'dashboard', label: 'Dashboard', tabs: [['dashboard', 'dashboard', 'Overview'], ['orgchart', 'orgchart', 'Organisation chart']] },
+  kpi: { icon: 'clipboard', label: 'KPI & Evaluation', tabs: [['evaluations', 'clipboard', 'Evaluations'], ['monthly', 'calendar', 'Monthly KPI']] },
+  people: { icon: 'users', label: 'Staff', tabs: [['staff', 'users', 'Staff list'], ['probation', 'sprout', 'Probation'], ['requests', 'file', 'Requests']] },
+  config: { icon: 'settings', label: 'Settings', tabs: [['departments', 'building', 'Departments'], ['roles', 'lock', 'System Roles'], ['settings', 'palette', 'School Settings'], ['branches', 'school', 'Branches'], ['jobs', 'briefcase', 'Job descriptions']] }
 };
 const GROUP_OF = { evaluation: 'kpi', ...Object.fromEntries(Object.entries(GROUPS).flatMap(([g, x]) => x.tabs.map(([r]) => [r, g]))) };
 function canSee(r) {
@@ -52,8 +53,8 @@ function canSee(r) {
 }
 const groupTabs = g => GROUPS[g].tabs.filter(([r]) => canSee(r));
 function navItems() {
-  const items = [['@home'], ['announcements', '📢', 'Announcements'], ['@kpi'], ['documents', '📁', 'HR Documents'], ['@people'],
-    ['setup', '⚙️', 'Evaluation Setup'], ['reports', '📈', 'Reports'], ['@hist'], ['finance', '💵', 'Finance'], ['@config'], ['profile', '👤', 'My Profile']];
+  const items = [['@home'], ['announcements', 'megaphone', 'Announcements'], ['@kpi'], ['documents', 'folder', 'HR Documents'], ['@people'],
+    ['setup', 'sliders', 'Evaluation Setup'], ['reports', 'chart', 'Reports'], ['@hist'], ['finance', 'money', 'Finance'], ['@config'], ['profile', 'user', 'My Profile']];
   return items.flatMap(([r, i, l]) => {
     if (r[0] !== '@') return canSee(r) ? [[r, i, l, '']] : [];
     const g = r.slice(1), tabs = groupTabs(g);
@@ -207,8 +208,8 @@ function renderShell() {
     </header>
     <div class="layout">
       <nav class="sidebar no-print" id="sidebar">
-        ${navItems().map(([r, i, l, g]) => `<a href="#/${r}" ${g ? `data-group="${g}"` : `data-route="${r}"`}><span>${i}</span>${l}</a>`).join('')}
-        <a href="/manual/" target="_blank" rel="noopener" class="nav-help"><span>❓</span>User Manual</a>
+        ${navItems().map(([r, i, l, g]) => `<a href="#/${r}" ${g ? `data-group="${g}"` : `data-route="${r}"`}><span class="nav-ico">${icon(i)}</span>${l}</a>`).join('')}
+        <a href="/manual/" target="_blank" rel="noopener" class="nav-help"><span class="nav-ico">${icon('help')}</span>User Manual</a>
       </nav>
       <main id="view" class="view"></main>
     </div>`;
@@ -242,7 +243,7 @@ async function route() {
   const tabs = group ? groupTabs(group) : [];
   const active = name === 'evaluation' ? 'evaluations' : name;
   view.innerHTML = tabs.length > 1
-    ? `<nav class="subtabs no-print">${tabs.map(([r, i, l]) => `<a href="#/${r}" class="${r === active ? 'on' : ''}"><span>${i}</span>${l}</a>`).join('')}</nav><div id="subview"><div class="loading">Loading…</div></div>`
+    ? `<nav class="subtabs no-print">${tabs.map(([r, i, l]) => `<a href="#/${r}" class="${r === active ? 'on' : ''}">${icon(i)}${l}</a>`).join('')}</nav><div id="subview"><div class="loading">Loading…</div></div>`
     : '<div class="loading">Loading…</div>';
   const target = $('#subview') || view;
   try {
