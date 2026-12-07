@@ -1263,3 +1263,22 @@ KM_PATTERNS.unshift(
   [/^Evaluation time: (\d+) staff have no (\d+) evaluation form yet\.$/, (n, y) => `ពេលវាយតម្លៃ៖ បុគ្គលិក ${n} នាក់ មិនទាន់មានទម្រង់វាយតម្លៃឆ្នាំ ${y}។`],
   [/^The evaluation period starts on (.+) \((\d+) days left\) – generate the evaluation forms\.$/, (d, n) => `ការវាយតម្លៃចាប់ផ្តើមនៅ ${d} (នៅសល់ ${n} ថ្ងៃ) – សូមបង្កើតទម្រង់វាយតម្លៃ។`]
 );
+Object.assign(KM, {
+  'KPIs for the yearly evaluation': 'សូចនាករ KPI សម្រាប់ការវាយតម្លៃប្រចាំឆ្នាំ', '✏️ Edit KPIs': '✏️ កែ KPI', 'KPIs': 'KPI',
+  'Evaluation forms for this position are generated with these KPIs. Without KPIs, the staff type\'s KPI template is used.': 'ទម្រង់វាយតម្លៃសម្រាប់តួនាទីនេះត្រូវបានបង្កើតជាមួយ KPI ទាំងនេះ។ បើគ្មាន KPI ទេ នឹងប្រើគំរូ KPI តាមប្រភេទបុគ្គលិក។',
+  'No KPIs yet.': 'មិនទាន់មាន KPI។', 'Saved with the job description. Forms already generated keep their own copy.': 'រក្សាទុកជាមួយការពិពណ៌នាការងារ។ ទម្រង់ដែលបានបង្កើតរួចរក្សាច្បាប់ចម្លងផ្ទាល់ខ្លួន។',
+  '💡 Suggest from responsibilities': '💡 ស្នើពីភារកិច្ច', '📋 Copy a KPI template': '📋 ចម្លងគំរូ KPI', 'Copy a KPI template': 'ចម្លងគំរូ KPI', 'Copy': 'ចម្លង',
+  'KPI template': 'គំរូ KPI', 'KPIs updated – press Save to keep them.': 'បានកែ KPI – សូមចុច រក្សាទុក ដើម្បីរក្សាវា។',
+  'Write the main responsibilities first.': 'សូមសរសេរភារកិច្ចចម្បងជាមុនសិន។', 'Only the first 10 responsibilities were used.': 'បានប្រើតែភារកិច្ច ១០ ដំបូងប៉ុណ្ណោះ។',
+  'No KPI templates for this year.': 'មិនមានគំរូ KPI សម្រាប់ឆ្នាំនេះទេ។', 'Replace the indicators in the list?': 'ជំនួសសូចនាករក្នុងបញ្ជី?',
+  'KPIs from': 'KPI ពី', 'The job description of the position – if it has no KPIs, the KPI template': 'ការពិពណ៌នាការងារនៃតួនាទី – បើគ្មាន KPI ប្រើគំរូ KPI',
+  'The KPI template of the staff type only': 'តែគំរូ KPI តាមប្រភេទបុគ្គលិកប៉ុណ្ណោះ', 'from the job description': 'ពីការពិពណ៌នាការងារ', 'from a KPI template': 'ពីគំរូ KPI',
+  'KPIs from job description': 'KPI ពីការពិពណ៌នាការងារ', '📄 Use the job description KPIs': '📄 ប្រើ KPI នៃការពិពណ៌នាការងារ',
+  'This job description has no KPIs yet.': 'ការពិពណ៌នាការងារនេះមិនទាន់មាន KPI ទេ។'
+});
+KM_PATTERNS.unshift(
+  [/^KPIs – (.+)$/, t => `KPI – ${t}`],
+  [/^No job description for "(.*)"\.$/, p => `គ្មានការពិពណ៌នាការងារសម្រាប់ "${p}"។`],
+  [/^KPIs: (\d+) from the job description · (\d+) from a KPI template$/, (a, b) => `KPI៖ ${a} ពីការពិពណ៌នាការងារ · ${b} ពីគំរូ KPI`]
+);
+Object.assign(KM, { 'Edit KPIs': 'កែ KPI', 'Suggest from responsibilities': 'ស្នើពីភារកិច្ច', 'Use the job description KPIs': 'ប្រើ KPI នៃការពិពណ៌នាការងារ', 'target': 'គោលដៅ' });

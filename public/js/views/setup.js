@@ -75,7 +75,7 @@ export async function render(el) {
         <div class="card-head"><h2>KPI templates</h2><button class="btn btn-sm btn-primary" id="add-tpl">+ New template</button></div>
         <div class="btn-row xl-row"><button class="btn btn-sm" id="kpi-tpl" title="Empty Excel file with an example and instructions">⬇ Excel template</button>
           <button class="btn btn-sm" id="kpi-exp">⬇ Export</button><button class="btn btn-sm" id="kpi-imp">⬆ Import</button></div>
-        <p class="muted small">When forms are generated, each staff member gets the template matching their staff type (or an "All staff" template).</p>
+        <p class="muted small">When forms are generated, each staff member gets the KPIs of their position's <a href="#/jobs">job description</a>. If the job description has no KPIs, they get the template matching their staff type (or an "All staff" template).</p>
         ${templates.length ? templates.map(t => `
           <div class="tpl">
             <div class="tpl-head">
@@ -193,7 +193,7 @@ export async function render(el) {
   });
 }
 
-function indicatorRow(k = {}) {
+export function indicatorRow(k = {}) {
   return `<tr data-id="${esc(k.id || '')}">
     <td class="bi-cell"><input name="title" value="${esc(k.title)}" required placeholder="Indicator (English)">
       <input name="titleKm" value="${esc(k.titleKm ?? '')}" placeholder="ឈ្មោះសូចនាករ (ខ្មែរ)" class="km-input" data-no-i18n></td>
@@ -211,8 +211,13 @@ function indicatorRow(k = {}) {
 
 // Indicator table editor, used for KPI templates and for one staff member's own KPI list.
 // opts: { title, indicators, head (extra HTML above the table), note, onSave(indicators, formData) }
-export function openIndicatorEditor({ title, indicators, head = '', note = '', onSave }) {
+// Split 100% over n indicators in whole numbers (the first ones get the remainder).
+export const equalWeights = n => Array.from({ length: n }, (_, i) => Math.floor(100 / n) + (i < 100 % n ? 1 : 0));
+
+// loaders: [{ label, get: async () => indicators | null }] — buttons that replace the whole list.
+export function openIndicatorEditor({ title, indicators, head = '', note = '', loaders = [], onSave }) {
   const m = openModal(title, `${head}
+    ${loaders.length ? `<div class="btn-row ind-loaders">${loaders.map((l, i) => `<button type="button" class="btn btn-sm" data-load="${i}">${l.label}</button>`).join('')}</div>` : ''}
     <div class="table-wrap"><table class="table table-edit ind-table">
       <thead><tr><th>Indicator</th><th>Weight %</th><th>Yearly target</th><th>Unit</th><th>Direction</th>
         <th title="Staff report this indicator in the monthly KPI form">Report monthly</th><th>Monthly target</th><th>Yearly total from months</th><th></th></tr></thead>
@@ -252,6 +257,12 @@ export function openIndicatorEditor({ title, indicators, head = '', note = '', o
   rows.addEventListener('input', sum);
   rows.addEventListener('click', e => { if (e.target.closest('[data-rm]')) { e.target.closest('tr').remove(); sum(); } });
   $('#add-row', m.form).onclick = () => { rows.insertAdjacentHTML('beforeend', indicatorRow()); sum(); };
+  $$('[data-load]', m.form).forEach(b => b.onclick = async () => {
+    const list = await loaders[b.dataset.load].get();
+    if (!list?.length) return;
+    if ($$('[name=title]', rows).some(i => i.value.trim()) && !await confirmBox('Replace the indicators in the list?')) return;
+    rows.innerHTML = list.map(indicatorRow).join(''); sum();
+  });
   sum();
   return m;
 }

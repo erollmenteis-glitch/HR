@@ -1,14 +1,40 @@
 // Settings → Job descriptions (people who manage staff). One job description per position title.
 import { db, doc, addDoc, setDoc, deleteDoc, collection, serverTimestamp } from '../firebase.js';
-import { can } from '../state.js';
-import { $, $$, esc, toast, confirmBox, errMsg } from '../ui.js';
+import { state, can } from '../state.js';
+import { $, $$, esc, toast, confirmBox, errMsg, openModal } from '../ui.js';
 import { tl } from '../i18n.js';
 import { POSITIONS } from '../defaults.js';
 import { loadJDs, loadSnapshot, jdHtml, printJD, printJDs, loadLevels, levelOf, guessLevel, fillSuggestedLevels } from './orgchart.js';
 import { deptSelect } from './lookups.js';
 import { loadDepartments } from './departments.js';
+import { openIndicatorEditor, equalWeights, loadTemplates } from './setup.js';
 
 const key = s => (s || '').trim().toLowerCase();
+const lines = s => (s || '').split('\n').map(x => x.replace(/^[\s•\-*\d.)]+/, '').trim()).filter(Boolean);
+
+// One KPI per responsibility line, weights split equally (Khmer titles from the Khmer lines, same order).
+function kpisFromResponsibilities(d) {
+  const en = lines(d.responsibilities), km = lines(d.responsibilitiesKm), n = Math.max(en.length, km.length);
+  if (!n) { toast('Write the main responsibilities first.', 'err'); return null; }
+  const list = Array.from({ length: Math.min(n, 10) }, (_, i) => ({ title: en[i] || km[i], ...(km[i] ? { titleKm: km[i] } : {}), target: '100', unit: '%', higherIsBetter: true, monthly: true, agg: 'avg' }));
+  const w = equalWeights(list.length);
+  if (n > 10) toast('Only the first 10 responsibilities were used.');
+  return list.map((k, i) => ({ ...k, weight: w[i] }));
+}
+
+async function pickTemplateKpis() {
+  const tpls = await loadTemplates(state.year || String(new Date().getFullYear()));
+  if (!tpls.length) { toast('No KPI templates for this year.', 'err'); return null; }
+  return new Promise(res => {
+    let picked = null;
+    const m = openModal('Copy a KPI template', `<label>KPI template<select name="t">${tpls.map(t => `<option value="${t.id}">${esc(tl({ title: t.name, titleKm: t.nameKm }))} (${t.indicators?.length || 0})</option>`).join('')}</select></label>`, {
+      submitLabel: 'Copy',
+      onSubmit: f => { picked = tpls.find(t => t.id === f.get('t'))?.indicators || null; }
+    });
+    const obs = new MutationObserver(() => { if (!m.el.isConnected) { obs.disconnect(); res(picked); } });
+    obs.observe(document.body, { childList: true });
+  });
+}
 
 export async function render(el, id, prefill) {
   if (!can('manageStaff')) { el.innerHTML = '<div class="card empty">Only HR can edit job descriptions.</div>'; return; }
@@ -39,9 +65,9 @@ export async function render(el, id, prefill) {
       return `<div class="card jd-dept"><div class="card-head"><h2>🏢 ${d ? `<span data-no-i18n>${esc(d)}</span>` : '<span>No department</span>'} <span class="muted small">(${list.length})</span></h2>
           ${list.length ? `<button class="btn btn-sm" data-print-dept="${esc(d)}">🖨 Print department</button>` : ''}</div>
         ${miss.length ? `<p class="small"><b>Positions without a job description</b>: ${miss.map(p => `<a class="chip" href="#/jobs/new/${encodeURIComponent(p)}" data-no-i18n>+ ${esc(p)} <span class="muted">(${count(p)})</span></a>`).join(' ')}</p>` : ''}
-        ${list.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Position</th><th>Level</th><th>Reports to</th><th class="num">Staff</th><th></th></tr></thead><tbody>
+        ${list.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Position</th><th>Level</th><th>Reports to</th><th class="num">KPIs</th><th class="num">Staff</th><th></th></tr></thead><tbody>
           ${list.map(j => `<tr><td data-no-i18n><b>${esc(j.title)}</b>${j.titleKm ? `<div class="muted small">${esc(j.titleKm)}</div>` : ''}</td>
-            <td class="nowrap"><span class="lvl-n">${levelOf(lv, j.title)}</span></td><td data-no-i18n>${esc(j.reportsTo || '-')}</td><td class="num">${count(j.title)}</td>
+            <td class="nowrap"><span class="lvl-n">${levelOf(lv, j.title)}</span></td><td data-no-i18n>${esc(j.reportsTo || '-')}</td><td class="num">${j.kpis?.length || '<span class="muted">–</span>'}</td><td class="num">${count(j.title)}</td>
             <td class="nowrap"><a class="btn btn-sm" href="#/jobs/${j.id}">Edit</a> <button class="btn btn-sm" data-print="${j.id}">🖨</button>
               <button class="btn btn-sm btn-danger-ghost" data-del="${j.id}">Delete</button></td></tr>`).join('')}</tbody></table></div>` : ''}
       </div>`; }).join('') || '<div class="card empty">No job descriptions yet.</div>'}`;
@@ -77,12 +103,30 @@ function editor(el, j, jds, s, prefill, lv, depts = []) {
       ${pair('purpose', 'Purpose of the job', 3)}
       ${pair('responsibilities', 'Main responsibilities', 8, ', one per line')}
       ${pair('qualifications', 'Qualifications and skills', 5, ', one per line')}
+      <div class="jd-kpis"><div class="card-head"><h3>KPIs for the yearly evaluation</h3><button type="button" class="btn btn-sm" id="jd-kpi-edit">✏️ Edit KPIs</button></div>
+        <p class="muted small">Evaluation forms for this position are generated with these KPIs. Without KPIs, the staff type's KPI template is used.</p>
+        <div id="jd-kpi-list"></div></div>
       <div class="btn-row"><button type="button" class="btn" id="jd-preview">Preview</button><button class="btn btn-primary">Save</button></div>
     </form><div class="card" id="jd-pv" hidden></div>`;
   const f = $('#jd-form');
   const read = () => Object.fromEntries(['title', 'titleKm', 'department', 'reportsTo', 'purpose', 'purposeKm', 'responsibilities', 'responsibilitiesKm', 'qualifications', 'qualificationsKm']
     .map(n => [n, f[n].value.trim()]));
   $('#jd-preview').onclick = () => { $('#jd-pv').hidden = false; $('#jd-pv').innerHTML = jdHtml(read()); };
+  let kpis = [...(j?.kpis || [])];
+  const showKpis = () => { $('#jd-kpi-list').innerHTML = kpis.length
+    ? `<ol class="jd-kpi-ol">${kpis.map(k => `<li><span data-no-i18n>${esc(tl(k))}</span> <span class="muted small">· ${k.weight}%${k.target ? ` · <span>target</span> ${esc(k.target)}${k.unit ? ' ' + esc(k.unit) : ''}` : ''}</span></li>`).join('')}</ol>`
+    : '<p class="muted small">No KPIs yet.</p>'; };
+  showKpis();
+  $('#jd-kpi-edit').onclick = () => openIndicatorEditor({
+    title: `KPIs – ${read().title || 'job description'}`,
+    indicators: kpis,
+    note: 'Saved with the job description. Forms already generated keep their own copy.',
+    loaders: [
+      { label: '💡 Suggest from responsibilities', get: () => kpisFromResponsibilities(read()) },
+      { label: '📋 Copy a KPI template', get: pickTemplateKpis }
+    ],
+    onSave: list => { kpis = list; showKpis(); toast('KPIs updated – press Save to keep them.'); }
+  });
   f.onsubmit = async e => {
     e.preventDefault();
     const d = read();
@@ -94,8 +138,8 @@ function editor(el, j, jds, s, prefill, lv, depts = []) {
       positions[key(d.title)] = lvl;
       const auto = { ...(lv.auto || {}) }; delete auto[key(d.title)];
       await setDoc(doc(db, 'settings', 'positionLevels'), { levels: lv.levels, positions, auto, updatedAt: serverTimestamp() });
-      if (j) await setDoc(doc(db, 'jobDescriptions', j.id), { ...d, updatedAt: serverTimestamp() });
-      else await addDoc(collection(db, 'jobDescriptions'), { ...d, updatedAt: serverTimestamp() });
+      if (j) await setDoc(doc(db, 'jobDescriptions', j.id), { ...d, kpis, updatedAt: serverTimestamp() });
+      else await addDoc(collection(db, 'jobDescriptions'), { ...d, kpis, updatedAt: serverTimestamp() });
     } catch (err) { return toast(errMsg(err), 'err'); }
     toast('Job description saved.'); location.hash = '#/jobs';
   };

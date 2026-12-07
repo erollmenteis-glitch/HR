@@ -9,6 +9,7 @@ import { loadMonthsFor } from './monthly.js';
 import { statusBadge } from './evaluations.js';
 import { loadUsers } from './staff.js';
 import { openIndicatorEditor } from './setup.js';
+import { loadJDs, jdFor } from './orgchart.js';
 import { notifyTelegram } from '../telegram.js';
 
 const scoreSelect = (part, group, key, value, enabled) => `
@@ -256,6 +257,12 @@ export async function render(el, id) {
   $('#edit-kpis')?.addEventListener('click', () => openIndicatorEditor({
     title: `KPIs for ${ev.staffName} – ${ev.year}`,
     indicators: ev.kpis,
+    loaders: [{ label: '📄 Use the job description KPIs', get: async () => {
+      const jd = jdFor(await loadJDs(), ev.position);
+      if (!jd) { toast(`No job description for "${ev.position || '–'}".`, 'err'); return null; }
+      if (!jd.kpis?.length) { toast('This job description has no KPIs yet.', 'err'); return null; }
+      return jd.kpis;
+    } }],
     note: 'Changes apply only to this staff member\'s form. Monthly reports already submitted keep their values; months not yet reported use the new list.',
     onSave: async kpis => {
       const name = ev.kpiTemplateName.replace(/ \(adjusted\)$/, '') + ' (adjusted)';

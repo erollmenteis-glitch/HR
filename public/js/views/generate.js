@@ -10,6 +10,7 @@ import { loadBranches } from './branches.js';
 import { competenciesFor } from '../defaults.js';
 import { notifyTelegram } from '../telegram.js';
 import { allBranches } from '../scope.js';
+import { loadJDs, jdFor } from './orgchart.js';
 
 export const evalId = (year, uid) => `${year}_${uid}`;
 const same = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
@@ -23,7 +24,7 @@ export async function generatableDepartments() {
 }
 
 export async function openGenerateDialog(year, cycle, existing, done) {
-  const [{ all, depts }, users, templates, branches] = await Promise.all([generatableDepartments(), loadUsers(), loadTemplates(year), loadBranches()]);
+  const [{ all, depts }, users, templates, branches, jds] = await Promise.all([generatableDepartments(), loadUsers(), loadTemplates(year), loadBranches(), loadJDs()]);
   const branchNames = !allBranches() ? [] : [...new Set([...branches.map(b => b.name), ...users.map(u => u.branch).filter(Boolean)])].sort();
   if (!all && !depts.length) return toast('You are not set as head of any department. Ask HR to set you as head in Departments.', 'err');
   const have = new Set(existing.map(e => e.uid));
@@ -42,12 +43,16 @@ export async function openGenerateDialog(year, cycle, existing, done) {
       <option value="keep">Each person's own evaluator – if none, the head of department</option>
       <option value="head">The head of department evaluates everyone in the department</option>
     </select></label>
+    <label>KPIs from<select name="kpiFrom">
+      <option value="jd">The job description of the position – if it has no KPIs, the KPI template</option>
+      <option value="tpl">The KPI template of the staff type only</option>
+    </select></label>
     <div id="gen-preview" class="note"></div>`, {
     submitLabel: 'Generate forms',
     onSubmit: async f => {
       const list = targets(f);
       if (!list.length) { toast('Nobody to generate for – everyone selected already has a form.', 'err'); return false; }
-      await create(list, f.get('evalMode'));
+      await create(list, f.get('evalMode'), f.get('kpiFrom'));
       done();
     }
   });
@@ -59,19 +64,25 @@ export async function openGenerateDialog(year, cycle, existing, done) {
       && (!type || u.staffType === type) && (!branch || same(u.branch, branch)));
   }
   const preview = () => {
-    const list = targets(new FormData(m.form));
-    const noTpl = list.filter(u => !pickTemplate(u)).length;
+    const fd = new FormData(m.form), list = targets(fd), from = fd.get('kpiFrom');
+    const src = list.map(u => pickTemplate(u, from)), noTpl = src.filter(t => !t).length, fromJd = src.filter(t => t?.source === 'jd').length;
     $('#gen-preview', m.form).innerHTML = `<b>${list.length}</b> <span>staff without a form will get one.</span>` +
+      (list.length ? `<br><span class="muted small">KPIs: ${fromJd} <span>from the job description</span> · ${list.length - fromJd - noTpl} <span>from a KPI template</span></span>` : '') +
       (noTpl ? `<br><span class="err-text">${noTpl} <span>have no matching KPI template and will be skipped.</span></span>` : '') +
       (list.length ? `<div class="muted small gen-names">${list.slice(0, 12).map(u => esc(u.name)).join(', ')}${list.length > 12 ? ' …' : ''}</div>` : '');
   };
-  const pickTemplate = u => templates.find(t => t.staffType === u.staffType) || templates.find(t => t.staffType === 'all');
+  const pickTemplate = (u, from = 'jd') => {
+    const jd = from === 'jd' ? jdFor(jds, u.position) : null;
+    if (jd?.kpis?.length) return { name: jd.title, nameKm: jd.titleKm || '', indicators: jd.kpis, source: 'jd' };
+    const t = templates.find(t => t.staffType === u.staffType) || templates.find(t => t.staffType === 'all');
+    return t && { ...t, source: 'template' };
+  };
   m.form.addEventListener('input', preview); preview();
 
-  async function create(list, evalMode) {
+  async function create(list, evalMode, kpiFrom) {
     let created = 0; const skipped = [], failed = [];
     for (const u of list) {
-      const tpl = pickTemplate(u);
+      const tpl = pickTemplate(u, kpiFrom);
       if (!tpl) { skipped.push(u.name); continue; }
       const d = deptOf(u);
       const head = d?.headUid ? users.find(x => x.id === d.headUid) : null;
@@ -84,7 +95,7 @@ export async function openGenerateDialog(year, cycle, existing, done) {
           year, uid: u.id, staffName: u.name, employeeId: u.employeeId || '', position: u.position || '',
           department: u.department || '', branch: u.branch || '', departmentId: d?.id || '', deptHeadUid: d?.headUid || '', staffType: u.staffType || '',
           evaluatorUid: evaluator?.id || '', evaluatorName: evaluator?.name || '',
-          kpiTemplateName: tpl.name, kpiTemplateNameKm: tpl.nameKm || '', kpis: tpl.indicators, competencies: competenciesFor(cycle.competencies, u.staffType),
+          kpiTemplateName: tpl.name, kpiTemplateNameKm: tpl.nameKm || '', kpiSource: tpl.source, kpis: tpl.indicators, competencies: competenciesFor(cycle.competencies, u.staffType),
           kpiWeight: cycle.kpiWeight, competencyWeight: cycle.competencyWeight,
           status: 'draft', self: {}, review: {}, scores: null,
           createdBy: state.profile.id, createdAt: serverTimestamp(), updatedAt: serverTimestamp()
@@ -96,7 +107,7 @@ export async function openGenerateDialog(year, cycle, existing, done) {
       const dn = new FormData(m.form).get('dept'); notifyTelegram('evaluation', 'evalGenerated', { count: created, year,
         scope: dn === '*' ? 'Whole school' : (depts.find(x => x.id === dn)?.name || '') }, '#/evaluations');
     }
-    toast(`${created} form(s) created.` + (skipped.length ? ` No matching KPI template for: ${skipped.join(', ')}.` : '')
+    toast(`${created} form(s) created.` + (skipped.length ? ` No KPIs (job description or template) for: ${skipped.join(', ')}.` : '')
       + (failed.length ? ` Not created: ${failed.join(', ')}` : ''), skipped.length || failed.length ? 'err' : 'ok');
   }
 }
