@@ -8,16 +8,16 @@ import { $, esc, toast, openModal, errMsg } from '../ui.js';
 import { loadXLSX } from './staff-import.js';
 
 const APPLIES = { all: 'All staff', ...STAFF_TYPES };
-const DIR = { up: 'Higher is better', down: 'Lower is better' };
-const norm = v => String(v ?? '').trim();
-const low = v => norm(v).toLowerCase();
-const fromLabel = (map, v, aliases = {}) => {
+export const DIR = { up: 'Higher is better', down: 'Lower is better' };
+export const norm = v => String(v ?? '').trim();
+export const low = v => norm(v).toLowerCase();
+export const fromLabel = (map, v, aliases = {}) => {
   const x = low(v); if (!x) return '';
   if (aliases[x]) return aliases[x];
   return Object.entries(map).find(([k, l]) => k.toLowerCase() === x || l.toLowerCase() === x)?.[0] ?? null;
 };
-const yes = v => { const x = low(v); return x === '' ? null : ['yes', 'y', 'true', '1', 'x', '✓', 'បាទ', 'ចាស', 'មាន'].includes(x) ? true : ['no', 'n', 'false', '0', '-', 'ទេ', 'គ្មាន'].includes(x) ? false : undefined; };
-function sheet(XLSX, aoa, widths) { const s = XLSX.utils.aoa_to_sheet(aoa); s['!cols'] = widths.map(w => ({ wch: w })); return s; }
+export const yes = v => { const x = low(v); return x === '' ? null : ['yes', 'y', 'true', '1', 'x', '✓', 'បាទ', 'ចាស', 'មាន'].includes(x) ? true : ['no', 'n', 'false', '0', '-', 'ទេ', 'គ្មាន'].includes(x) ? false : undefined; };
+export function sheet(XLSX, aoa, widths) { const s = XLSX.utils.aoa_to_sheet(aoa); s['!cols'] = widths.map(w => ({ wch: w })); return s; }
 function readRows(XLSX, wb, want) {
   const name = wb.SheetNames.find(n => n.toLowerCase() === want.toLowerCase()) || wb.SheetNames[0];
   const aoa = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: '' });
@@ -27,7 +27,7 @@ function readRows(XLSX, wb, want) {
   return aoa.slice(hi + 1).map((r, i) => ({ line: hi + i + 2, get: col => { const x = head.indexOf(col), j = x >= 0 ? x : head.findIndex(h => h.startsWith(col)); return j < 0 ? '' : r[j]; }, empty: r.every(c => norm(c) === '') }))
     .filter(r => !r.empty);
 }
-const readFile = async file => { const XLSX = await loadXLSX(); return { XLSX, wb: XLSX.read(await file.arrayBuffer(), { type: 'array' }) }; };
+export const readFile = async file => { const XLSX = await loadXLSX(); return { XLSX, wb: XLSX.read(await file.arrayBuffer(), { type: 'array' }) }; };
 
 // ================================================================ KPI templates
 const KPI_HEAD = ['Template name *', 'Template name (Khmer)', 'Applies to *', 'Indicator *', 'Indicator (Khmer)', 'Weight % *', 'Yearly target *', 'Unit',

@@ -59,7 +59,9 @@ export async function render(el, id, prefill) {
   el.innerHTML = `
     <div class="page-head"><h1>Job descriptions</h1><div class="btn-row"><a class="btn" href="#/orgchart">🏢 Organisation chart</a><a class="btn" href="#/jobs/levels">📶 Position levels</a><a class="btn btn-primary" href="#/jobs/new">+ New job description</a></div></div>
     <p class="muted">Write one job description per position. Staff see it on the organisation chart and on their profile, in English or Khmer.</p>
-    <div class="card no-print"><div class="row"><label>Department<select id="jd-dep"><option value="">All departments</option>${depts.map(d => `<option value="${esc(d)}" ${d === fdep ? 'selected' : ''}>${d ? esc(d) : '— No department —'}</option>`).join('')}</select></label></div></div>
+    <div class="card no-print"><div class="row jd-filter-row"><label>Department<select id="jd-dep"><option value="">All departments</option>${depts.map(d => `<option value="${esc(d)}" ${d === fdep ? 'selected' : ''}>${d ? esc(d) : '— No department —'}</option>`).join('')}</select></label>
+      <div class="btn-row xl-row"><button class="btn btn-sm" id="jd-xl-tpl" title="Empty Excel file with an example and instructions">⬇ Excel template</button>
+        <button class="btn btn-sm" id="jd-xl-exp">⬇ Export</button><button class="btn btn-sm" id="jd-xl-imp">⬆ Import</button></div></div></div>
     ${shown.map(d => { const list = jds.filter(j => deptOfPos(j.title) === d).sort((a, b) => levelOf(lv, a.title) - levelOf(lv, b.title) || a.title.localeCompare(b.title));
       const miss = missing.filter(p => deptOfPos(p) === d);
       return `<div class="card jd-dept"><div class="card-head"><h2>🏢 ${d ? `<span data-no-i18n>${esc(d)}</span>` : '<span>No department</span>'} <span class="muted small">(${list.length})</span></h2>
@@ -71,6 +73,11 @@ export async function render(el, id, prefill) {
             <td class="nowrap"><a class="btn btn-sm" href="#/jobs/${j.id}">Edit</a> <button class="btn btn-sm" data-print="${j.id}">🖨</button>
               <button class="btn btn-sm btn-danger-ghost" data-del="${j.id}">Delete</button></td></tr>`).join('')}</tbody></table></div>` : ''}
       </div>`; }).join('') || '<div class="card empty">No job descriptions yet.</div>'}`;
+  const X = () => import('./jobs-excel.js'), fail = e => toast(errMsg(e), 'err');
+  const deptNames = async () => (await loadDepartments()).map(d => d.name);
+  $('#jd-xl-tpl').onclick = async () => X().then(async m => m.jdTemplateFile(lv, await deptNames())).catch(fail);
+  $('#jd-xl-exp').onclick = async () => X().then(async m => m.exportJDs(jds, lv, await deptNames())).catch(fail);
+  $('#jd-xl-imp').onclick = async () => X().then(async m => m.importJDsDialog(jds, lv, await deptNames(), () => render(el))).catch(fail);
   $('#jd-dep').onchange = e => { try { localStorage.setItem('hr.jddept', e.target.value); } catch { /* ignore */ } render(el); };
   $$('[data-print-dept]', el).forEach(b => b.onclick = () => printJDs(jds.filter(j => deptOfPos(j.title) === b.dataset.printDept)
     .sort((a, c) => levelOf(lv, a.title) - levelOf(lv, c.title) || a.title.localeCompare(c.title)), b.dataset.printDept));

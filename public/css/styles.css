@@ -625,3 +625,5 @@ body.no-scroll { overflow: hidden; }
 .bulk-bar { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin: .25rem 0 .5rem; }
 .sel-col { width: 2.2rem; text-align: center; }
 .sel-col input { width: 1.05rem; height: 1.05rem; cursor: pointer; }
+.jd-filter-row { align-items: flex-end; justify-content: space-between; }
+.jd-filter-row .xl-row { margin: 0; }

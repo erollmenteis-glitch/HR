@@ -1293,3 +1293,12 @@ KM_PATTERNS.unshift(
   [/^Delete (\d+) evaluation form\(s\) permanently\?(?: (\d+) of them already have a self-assessment or a result, which will be lost\.)? Monthly KPI reports are kept and come back if a form is generated again\.$/,
     (n, d) => `លុបទម្រង់វាយតម្លៃ ${n} ជាអចិន្ត្រៃយ៍?${d ? ` ក្នុងនោះ ${d} មានការវាយតម្លៃខ្លួនឯង ឬលទ្ធផលរួចហើយ ដែលនឹងបាត់បង់។` : ''} របាយការណ៍ KPI ប្រចាំខែនៅរក្សាទុក ហើយនឹងត្រឡប់មកវិញ បើបង្កើតទម្រង់ម្តងទៀត។`]
 );
+Object.assign(KM, {
+  'Import job descriptions': 'នាំចូលការពិពណ៌នាការងារ',
+  'Use the Excel template from this page (⬇ Excel template or ⬇ Export). Sheet "Job descriptions": one row per position. Sheet "KPIs": the KPIs of each position (optional).': 'សូមប្រើគំរូ Excel ពីទំព័រនេះ (⬇ គំរូ Excel ឬ ⬇ នាំចេញ)។ សន្លឹក "Job descriptions"៖ មួយជួរក្នុងមួយតួនាទី។ សន្លឹក "KPIs"៖ KPI នៃតួនាទីនីមួយៗ (មិនចាំបាច់)។',
+  'Add new positions and update the positions that already have a job description': 'បន្ថែមតួនាទីថ្មី និងកែសម្រួលតួនាទីដែលមានការពិពណ៌នាការងាររួចហើយ',
+  'Only add new positions – do not change existing job descriptions': 'បន្ថែមតែតួនាទីថ្មី – មិនកែការពិពណ៌នាការងារដែលមានស្រាប់',
+  'Responsibilities': 'ភារកិច្ច', 'Update': 'កែសម្រួល', 'Skip': 'រំលង', 'Keeps the current KPIs': 'រក្សា KPI បច្ចុប្បន្ន',
+  'job description(s) ready to import.': 'ការពិពណ៌នាការងារ រួចរាល់សម្រាប់នាំចូល។', 'with errors will be skipped.': 'មានកំហុស នឹងត្រូវរំលង។'
+});
+KM_PATTERNS.unshift([/^(\d+) job description\(s\) imported\.(.*)$/, (n, r) => `បាននាំចូលការពិពណ៌នាការងារ ${n}។${r}`]);
