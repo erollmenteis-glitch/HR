@@ -72,10 +72,12 @@ export function draftCareerLetter(lang, u, c) {
 // HR dialog: history + new change. u = users/{uid} row (with id).
 export async function careerDialog(u, depts = [], done = () => {}) {
   const [cur, list] = await Promise.all([loadSalary(u.id), loadCareer(u.id)]);
-  let score = '';
+  let score = '', grade = '';
+  const { loadRanges, rangeFor, rangeStatus, statusBadge, suggestSalary } = await import('./salary-ranges.js');
+  const cfg = await loadRanges();
   try {
     const y = state.year, e = (await getDoc(doc(db, 'evaluations', `${y}_${u.id}`))).data() || (await getDoc(doc(db, 'evaluations', `${y - 1}_${u.id}`))).data();
-    if (e?.scores?.total != null) score = `${e.year}: ${e.scores.total}% · ${e.scores.grade || ''}`;
+    if (e?.scores?.total != null) { score = `${e.year}: ${e.scores.total}% · ${e.scores.grade || ''}`; grade = e.scores.grade || ''; }
   } catch { /* no access */ }
   const deptNames = [...new Set([...depts.map(d => d.name), u.department].filter(Boolean))].sort();
   const jds = await import('./orgchart.js').then(o => o.loadJDs()).catch(() => []);
@@ -103,6 +105,7 @@ export async function careerDialog(u, depts = [], done = () => {}) {
       <label>Currency<select name="currency"><option ${cur?.currency === 'KHR' ? '' : 'selected'}>USD</option><option ${cur?.currency === 'KHR' ? 'selected' : ''}>KHR</option></select></label>
       <label>Change <small class="muted">(auto)</small><input id="pct" readonly class="w-num"></label>
     </div>
+    <div id="sal-sug" class="sal-sug"></div>
     <label>Note <small class="muted">(optional)</small><input name="note" data-no-i18n></label>
     <label class="check"><input type="checkbox" name="mkLetter" checked> Issue a letter (promotion / salary adjustment) with a reference number</label>
     <div id="letter-box"><label>Letter language<select name="letterLang"><option value="en">English</option><option value="km">ខ្មែរ</option><option value="both">English + ខ្មែរ</option></select></label>
@@ -151,6 +154,7 @@ export async function careerDialog(u, depts = [], done = () => {}) {
   const refresh = () => {
     const f = new FormData(m.form), c = read(f);
     const ns = Number(c.newSalary), os = Number(cur?.salary);
+    sugBox(c);
     $('#pct', m.form).value = c.newSalary && os && (cur?.currency || 'USD') === c.currency ? `${ns >= os ? '+' : ''}${((ns - os) / os * 100).toFixed(1)}%` : '';
     $('#letter-box', m.form).hidden = f.get('mkLetter') !== 'on';
     const langs = f.get('letterLang') === 'both' ? ['en', 'km'] : [f.get('letterLang')];
@@ -160,6 +164,21 @@ export async function careerDialog(u, depts = [], done = () => {}) {
     const keep = Object.fromEntries($$('[data-lt]', box).map(t => [t.dataset.lt, t.value]));
     box.innerHTML = langs.map(l => `<label>${l === 'km' ? 'Letter text (Khmer)' : 'Letter text (English)'}<textarea data-lt="${l}" rows="8" data-no-i18n class="${l === 'km' ? 'km-input' : ''}"></textarea></label>`).join('');
     $$('[data-lt]', box).forEach(t => { t.value = edited[t.dataset.lt] ? keep[t.dataset.lt] ?? '' : draftCareerLetter(t.dataset.lt, u, rec); t.oninput = () => { edited[t.dataset.lt] = true; }; });
+  };
+  // salary range of the (new) position + suggested salary
+  const sugBox = c => {
+    const pos = c.toPosition || u.position || '', promotion = !!c.toPosition && c.toPosition !== (u.position || '');
+    const range = rangeFor(cfg, pos), sg = suggestSalary(cfg, { current: Number(cur?.salary) || 0, currency: c.currency, range, grade, promotion });
+    const st = c.newSalary !== '' && rangeStatus(Number(c.newSalary), c.currency, range);
+    const box = $('#sal-sug', m.form);
+    box.innerHTML = `${range ? `<div><span>Salary range for</span> <b data-no-i18n>${esc(pos)}</b>: <b data-no-i18n>${money(range.min, range.currency)} – ${money(range.max, range.currency)}</b>
+        <span class="muted small">(<span>midpoint</span> <span data-no-i18n>${money(range.mid, range.currency)}</span>)</span>${range.currency !== c.currency ? ' <span class="muted small">Range is in another currency.</span>' : ''}</div>`
+      : `<div class="muted small"><span>No salary range set for</span> <span data-no-i18n>${esc(pos || '-')}</span>. ${can('manageSalary') ? '<a href="#/finance/ranges">Set salary ranges</a>' : ''}</div>`}
+      ${sg ? `<div><span>Suggested salary</span>: <b data-no-i18n>${money(sg.amount, sg.currency)}</b> <span class="muted small" data-no-i18n>(${esc(sg.why)})</span>
+        <button type="button" class="btn btn-sm" id="sal-use">Use</button></div>` : ''}
+      ${st ? `<div><span>New salary</span>: ${statusBadge(st)}</div>` : ''}`;
+    box.hidden = !range && !sg;
+    const b = $('#sal-use', box); if (b) b.onclick = () => { m.form.newSalary.value = sg.amount; m.form.currency.value = sg.currency; refresh(); };
   };
   m.form.addEventListener('change', e => { if (!e.target.matches('[data-lt]')) refresh(); });
   m.form.addEventListener('input', e => { if (e.target.matches('[name=newSalary],[name=toPosition]')) refresh(); });

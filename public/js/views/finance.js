@@ -6,6 +6,8 @@ import { $, $$, esc, fmtDate } from '../ui.js';
 import { money, bindLetters } from './career.js';
 import { loadXLSX } from './staff-import.js';
 import { brWhere, allBranches } from '../scope.js';
+import { loadRanges, rangeFor, rangeStatus, statusBadge, rangesTab } from './salary-ranges.js';
+import { loadLevels, levelOf, levelName, loadJDs } from './orgchart.js';
 
 const ms = t => t?.toMillis?.() ?? (t ? new Date(t).getTime() : 0);
 const rows = s => s.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -37,7 +39,7 @@ export async function financeAlerts() {
 
 export async function render(el, tab = 'changes') {
   if (!canFinance()) { el.innerHTML = '<div class="card empty">You do not have access to Finance.</div>'; return; }
-  const { users, pay, changes, reqs } = await loadAll();
+  const [{ users, pay, changes, reqs }, cfg] = await Promise.all([loadAll(), loadRanges()]);
   const seen = ms(state.profile.finSeenAt), byId = Object.fromEntries(users.map(u => [u.id, u]));
   const payBy = Object.fromEntries(pay.map(p => [p.uid || p.id, p]));
   const isNew = t => can('viewSalary') && !can('manageSalary') && ms(t) > seen;
@@ -53,14 +55,17 @@ export async function render(el, tab = 'changes') {
       <a href="#/finance/changes" class="tab ${tab === 'changes' ? 'on' : ''}">💼 <span>Promotions &amp; salary changes</span>${nNew ? ` <span class="badge b-blue">${nNew} <span>new</span></span>` : ''}</a>
       <a href="#/finance/requests" class="tab ${tab === 'requests' ? 'on' : ''}">💵 <span>Salary certificate requests</span>${rNew ? ` <span class="badge b-blue">${rNew} <span>new</span></span>` : ''}</a>
       <a href="#/finance/salaries" class="tab ${tab === 'salaries' ? 'on' : ''}">📋 <span>Current salaries</span></a>
+      <a href="#/finance/ranges" class="tab ${tab === 'ranges' ? 'on' : ''}">📊 <span>Salary ranges</span></a>
     </div>
     <div class="card" id="fin-body">
-    ${tab === 'salaries' ? `
+    ${tab === 'ranges' ? '<div id="sr-root"></div>' : tab === 'salaries' ? `
       <div class="stats">${Object.entries(totals).map(([c, t]) => `<div class="stat"><div class="stat-label">Monthly total (${c})</div><div class="stat-value" data-no-i18n>${money(t, c)}</div></div>`).join('')}
         <div class="stat"><div class="stat-label">Staff with a recorded salary</div><div class="stat-value">${current.filter(u => payBy[u.id]).length}<small>/${current.length}</small></div></div></div>
-      <div class="table-wrap"><table class="table"><thead><tr><th>Name</th><th>Employee ID</th><th>Department</th><th>Position</th><th class="num">Monthly salary</th><th>Since</th></tr></thead><tbody>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Name</th><th>Employee ID</th><th>Department</th><th>Position</th><th class="num">Monthly salary</th><th>Since</th><th>Salary range</th><th>In range</th></tr></thead><tbody>
         ${current.map(u => { const p = payBy[u.id]; return `<tr><td data-no-i18n><b>${esc(u.name)}</b></td><td>${esc(u.employeeId || '-')}</td><td data-no-i18n>${esc(u.department || '-')}</td>
-          <td data-no-i18n>${esc(u.position || '-')}</td><td class="num" data-no-i18n>${p ? money(p.salary, p.currency) : '<span class="muted">–</span>'}</td><td>${p ? fmtDate(p.effectiveDate) : ''}</td></tr>`; }).join('')}
+          <td data-no-i18n>${esc(u.position || '-')}</td><td class="num" data-no-i18n>${p ? money(p.salary, p.currency) : '<span class="muted">–</span>'}</td><td>${p ? fmtDate(p.effectiveDate) : ''}</td>
+          <td class="nowrap" data-no-i18n>${(r => r ? `${money(r.min, r.currency)} – ${money(r.max, r.currency)}` : '<span class="muted">–</span>')(rangeFor(cfg, u.position))}</td>
+          <td class="nowrap">${statusBadge(p && rangeStatus(p.salary, p.currency, rangeFor(cfg, u.position)))}</td></tr>`; }).join('')}
       </tbody></table></div>`
     : tab === 'requests' ? (reqs.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Requested</th><th>Staff</th><th>Purpose</th><th>Status</th><th>Reference no.</th><th></th></tr></thead><tbody>
         ${reqs.map(r => `<tr class="${isNew(r.createdAt) || isNew(r.decidedAt) ? 'row-new' : ''}"><td class="nowrap">${fmtDate(r.createdAt?.toDate?.())}</td>
@@ -79,12 +84,22 @@ export async function render(el, tab = 'changes') {
       </tbody></table></div>` : '<p class="empty">No promotions or salary changes recorded yet.</p>')}
     </div>`;
   bindLetters($('#fin-body'), changes);
+  if (tab === 'ranges') {
+    const [lv, jds] = await Promise.all([loadLevels(), loadJDs()]);
+    const k = s => (s || '').trim().toLowerCase(), seenPos = new Set(), positions = [];
+    for (const t of [...jds.map(j => j.title), ...current.map(u => u.position)]) if (t && !seenPos.has(k(t))) { seenPos.add(k(t)); positions.push(t.trim()); }
+    const people = current.map(u => ({ position: u.position, salary: payBy[u.id]?.salary, currency: payBy[u.id]?.currency }));
+    rangesTab($('#sr-root'), { cfg, positions, people, lv, levelOf, levelName, done: () => render(el, 'ranges') });
+  }
   $$('[data-req]', el).forEach(b => b.onclick = async () => { const { printLetter } = await import('./requests.js'); printLetter(reqs.find(r => r.id === b.dataset.req)); });
   $('#xl').onclick = async () => {
     const XLSX = await loadXLSX(), wb = XLSX.utils.book_new();
     const add = (name, aoa) => { const s = XLSX.utils.aoa_to_sheet(aoa); autoWidth(s); XLSX.utils.book_append_sheet(wb, s, name); };
-    add('Salaries', [['Name', 'Employee ID', 'Department', 'Position', 'Monthly salary', 'Currency', 'Since'],
-      ...current.map(u => { const p = payBy[u.id]; return [u.name, u.employeeId || '', u.department || '', u.position || '', p ? Number(p.salary) : '', p?.currency || '', p?.effectiveDate || '']; })]);
+    add('Salaries', [['Name', 'Employee ID', 'Department', 'Position', 'Monthly salary', 'Currency', 'Since', 'Range minimum', 'Range maximum', 'In range', 'Salary ÷ midpoint'],
+      ...current.map(u => { const p = payBy[u.id], r = rangeFor(cfg, u.position), st = p && rangeStatus(p.salary, p.currency, r);
+        return [u.name, u.employeeId || '', u.department || '', u.position || '', p ? Number(p.salary) : '', p?.currency || '', p?.effectiveDate || '', r?.min ?? '', r?.max ?? '', st?.label || '', st ? st.compa / 100 : '']; })]);
+    add('Salary ranges', [['Position', 'Minimum', 'Midpoint', 'Maximum', 'Currency'],
+      ...Object.values(cfg.positions).map(x => rangeFor(cfg, x.title)).filter(Boolean).sort((a, b) => a.title.localeCompare(b.title)).map(r => [r.title, r.min, r.mid, r.max, r.currency])]);
     add('Changes', [['Effective', 'Staff', 'Reason', 'From position', 'To position', 'Old salary', 'New salary', 'Currency', 'Letter'],
       ...changes.map(c => [c.effectiveDate || '', c.staffName || '', c.reason || '', c.fromPosition || '', c.toPosition || '', c.oldSalary ?? '', c.newSalary ?? '', c.currency || '', c.letter?.refNo || ''])]);
     add('Salary requests', [['Requested', 'Staff', 'Department', 'Purpose', 'Status', 'Reference no.'],

@@ -1359,3 +1359,19 @@ Object.assign(KM, {
 });
 KM_PATTERNS.unshift([/^Delete the template "(.+)"\?$/, n => `លុបគំរូ "${n}"?`]);
 Object.assign(KM, { 'Search name, Khmer name, position…': 'ស្វែងរកឈ្មោះ ឈ្មោះខ្មែរ មុខតំណែង…' });
+Object.assign(KM, {
+  'Salary ranges': 'កម្រិតប្រាក់បៀវត្ស', 'Salary range': 'កម្រិតប្រាក់បៀវត្ស', 'In range': 'ក្នុងកម្រិត',
+  'Within range': 'ក្នុងកម្រិត', 'Below range': 'ទាបជាងកម្រិត', 'Above range': 'លើសកម្រិត',
+  'Positions with a range': 'មុខតំណែងមានកម្រិតប្រាក់', 'Minimum': 'អប្បបរមា', 'Midpoint': 'ចំណុចកណ្តាល', 'midpoint': 'ចំណុចកណ្តាល', 'Maximum': 'អតិបរមា',
+  'Suggested range': 'កម្រិតដែលបានណែនាំ', 'Salaries paid now': 'ប្រាក់បៀវត្សបច្ចុប្បន្ន', 'Range width (%)': 'ទំហំកម្រិត (%)',
+  'Promotion increase (%)': 'ការដំឡើងពេលដំឡើងតួនាទី (%)', 'Increase for grade': 'ការដំឡើងសម្រាប់និទ្ទេស',
+  'Use suggestions for empty ranges': 'ប្រើការណែនាំសម្រាប់កម្រិតទទេ', 'Use all suggestions': 'ប្រើការណែនាំទាំងអស់', 'Save salary ranges': 'រក្សាទុកកម្រិតប្រាក់បៀវត្ស',
+  'Salary ranges saved.': 'បានរក្សាទុកកម្រិតប្រាក់បៀវត្ស។', 'No salary data': 'គ្មានទិន្នន័យប្រាក់បៀវត្ស', 'outside': 'ក្រៅកម្រិត', 'Staff outside the range': 'បុគ្គលិកក្រៅកម្រិត',
+  'from salaries': 'ពីប្រាក់បៀវត្សបច្ចុប្បន្ន', 'from level': 'ពីកម្រិតមុខតំណែង', 'from nearby level': 'ពីកម្រិតមុខតំណែងជិតគ្នា',
+  'Salary range for': 'កម្រិតប្រាក់បៀវត្សសម្រាប់', 'No salary range set for': 'មិនទាន់កំណត់កម្រិតប្រាក់បៀវត្សសម្រាប់', 'Set salary ranges': 'កំណត់កម្រិតប្រាក់បៀវត្ស',
+  'Suggested salary': 'ប្រាក់បៀវត្សដែលបានណែនាំ', 'New salary': 'ប្រាក់បៀវត្សថ្មី', 'Range is in another currency.': 'កម្រិតប្រាក់ជារូបិយប័ណ្ណផ្សេង។',
+  'Annual increase by evaluation grade': 'ការដំឡើងប្រចាំឆ្នាំតាមនិទ្ទេសវាយតម្លៃ', 'Salary ÷ midpoint of the range': 'ប្រាក់បៀវត្ស ÷ ចំណុចកណ្តាលនៃកម្រិត',
+  'The suggested range is worked out from the salaries paid today: the midpoint is the median salary of the position (or of its position level), and the range is the midpoint ± half the range width. Check it before you use it.':
+    'កម្រិតដែលបានណែនាំគណនាពីប្រាក់បៀវត្សដែលកំពុងបើក៖ ចំណុចកណ្តាលគឺប្រាក់បៀវត្សមធ្យម (median) នៃមុខតំណែង (ឬនៃកម្រិតមុខតំណែង) ហើយកម្រិតគឺចំណុចកណ្តាល ± ពាក់កណ្តាលទំហំកម្រិត។ សូមពិនិត្យមុនប្រើ។'
+});
+KM_PATTERNS.unshift([/^(\d+) range\(s\) filled in\. Check them, then save\.$/, m => `បានបំពេញ ${m[1]} កម្រិត។ សូមពិនិត្យ រួចរក្សាទុក។`]);

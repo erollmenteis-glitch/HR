@@ -187,6 +187,11 @@ service cloud.firestore {
       allow read: if isActive() && (request.auth.uid == uid || ((can('manageSalary') || can('viewSalary')) && userInBr(uid)));
       allow write: if can('manageSalary') && request.auth.uid != uid && userInBr(uid);
     }
+    // Salary ranges per position (private): HR and Finance read, HR for the whole school edits
+    match /salaryRanges/{id} {
+      allow read: if can('manageSalary') || can('viewSalary');
+      allow write: if can('manageSalary') && allBr();
+    }
     // Promotions / salary changes history (private, same as above)
     match /careerChanges/{id} {
       allow read: if isActive() && (resource.data.uid == request.auth.uid || ((can('manageSalary') || can('viewSalary')) && sameBr(resource.data)));

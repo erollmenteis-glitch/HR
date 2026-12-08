@@ -678,3 +678,9 @@ body.no-scroll { overflow: hidden; }
 .idc-num label { min-width: 90px; flex: 1; }
 .idc-num input[type=color], .idc-side-panel input[type=color] { height: 38px; padding: 3px 6px; }
 .table td.km-cell { white-space: nowrap; }
+.sal-sug { background: #f0f7ff; border: 1px solid #cfe0f5; border-radius: 10px; padding: 10px 12px; margin: 4px 0 12px; display: grid; gap: 6px; }
+.sal-sug[hidden] { display: none; }
+.row.sr-settings { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px 14px; align-items: end; }
+.sr-settings label { margin: 0; }
+#sr-tbl input.w-num { width: 90px; }
+#sr-tbl td.num { white-space: nowrap; }
