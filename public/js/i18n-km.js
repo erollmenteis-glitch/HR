@@ -1408,3 +1408,23 @@ Object.assign(KM, {
   'Click the title, the text or the signature to change them. Changes are printed straight away; "Save changes" keeps them in the letter.': 'ចុចលើចំណងជើង អត្ថបទ ឬហត្ថលេខា ដើម្បីកែ។ ការកែប្រែត្រូវបានបោះពុម្ពភ្លាមៗ ហើយ "រក្សាទុកការកែប្រែ" នឹងរក្សាវាក្នុងលិខិត។',
   'Open / print letter': 'បើក / បោះពុម្ពលិខិត'
 });
+
+// Salary update list + probation salary
+Object.assign(KM, {
+  'Salary update list': 'បញ្ជីកែប្រែប្រាក់បៀវត្ស', 'Probation': 'សាកល្បង', 'Probation salary': 'ប្រាក់បៀវត្សពេលសាកល្បង',
+  'Probation salary (% of minimum)': 'ប្រាក់បៀវត្សពេលសាកល្បង (% នៃអប្បបរមា)', 'of the minimum': 'នៃអប្បបរមា',
+  'Probation passed': 'ជាប់ការសាកល្បង', 'No salary yet': 'មិនទាន់មានប្រាក់បៀវត្ស', 'Annual increase': 'ដំឡើងប្រចាំឆ្នាំ', 'End of probation': 'បញ្ចប់ការសាកល្បង',
+  'Effective date': 'ថ្ងៃចូលជាធរមាន', 'Type': 'ប្រភេទ', 'All': 'ទាំងអស់', 'Current salary': 'ប្រាក់បៀវត្សបច្ចុប្បន្ន', 'New salary': 'ប្រាក់បៀវត្សថ្មី', 'Change': 'ការប្រែប្រួល',
+  'Apply new salaries': 'អនុវត្តប្រាក់បៀវត្សថ្មី', 'Select all': 'ជ្រើសទាំងអស់', 'Grade': 'និទ្ទេស', 'until': 'រហូតដល់', 'since': 'ចាប់ពី',
+  'Empty: worked out from the minimum': 'ទទេ៖ គណនាពីអប្បបរមា', 'You cannot change your own salary': 'អ្នកមិនអាចកែប្រាក់បៀវត្សខ្លួនឯងបានទេ',
+  'Choose the effective date.': 'សូមជ្រើសថ្ងៃចូលជាធរមាន។',
+  'No salary changes are due. Set the salary ranges first if the list should not be empty.': 'មិនមានការកែប្រែប្រាក់បៀវត្សត្រូវធ្វើទេ។ សូមកំណត់កម្រិតប្រាក់បៀវត្សជាមុនសិន ប្រសិនបើបញ្ជីមិនគួរទទេ។',
+  'Staff who are due a salary change, with a suggested new salary from the salary ranges: on probation without a salary → the probation salary of the position; probation passed or below the range → the minimum of the range; otherwise the yearly increase for the last evaluation grade (once a year).':
+    'បុគ្គលិកដែលត្រូវកែប្រែប្រាក់បៀវត្ស ជាមួយប្រាក់បៀវត្សថ្មីដែលបានណែនាំពីកម្រិតប្រាក់បៀវត្ស៖ កំពុងសាកល្បង និងមិនទាន់មានប្រាក់បៀវត្ស → ប្រាក់បៀវត្សពេលសាកល្បងនៃតួនាទី; ជាប់ការសាកល្បង ឬទាបជាងកម្រិត → អប្បបរមានៃកម្រិត; ក្រៅពីនេះ ដំឡើងប្រចាំឆ្នាំតាមនិទ្ទេសវាយតម្លៃចុងក្រោយ (ម្តងក្នុងមួយឆ្នាំ)។',
+  'Change any amount, tick the people and apply.': 'អាចកែចំនួនទឹកប្រាក់ បន្ទាប់មកធីកឈ្មោះ ហើយចុចអនុវត្ត។'
+});
+KM_PATTERNS.unshift(
+  [/^(\d+) selected$/, m => `បានជ្រើស ${m[1]}`],
+  [/^(\d+) salaries updated\.$/, m => `បានកែប្រាក់បៀវត្ស ${m[1]} នាក់។`],
+  [/^Apply the new salary to (\d+) staff, effective (.+)\?$/, m => `អនុវត្តប្រាក់បៀវត្សថ្មីសម្រាប់បុគ្គលិក ${m[1]} នាក់ ចូលជាធរមានពី ${m[2]}?`]
+);

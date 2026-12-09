@@ -10,7 +10,7 @@ import { notifyTelegram } from '../telegram.js';
 import { brWhereFor } from '../scope.js';
 import { positionSelect, positionHint, deptSelect, linkPositionToDept } from './lookups.js';
 
-export const CHANGE_REASONS = ['Promotion', 'Annual salary increase', 'Performance-based increase', 'Transfer / change of duties', 'Salary adjustment', 'Starting salary', 'Other'];
+export const CHANGE_REASONS = ['Promotion', 'Annual salary increase', 'Performance-based increase', 'Transfer / change of duties', 'Salary adjustment', 'Starting salary', 'End of probation', 'Other'];
 const KM_MONTHS = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'];
 const kmNum = v => String(v).replace(/\d/g, x => '០១២៣៤៥៦៧៨៩'[x]);
 const dEn = v => { const d = v ? new Date(v) : null; return d && !isNaN(d) ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '…'; };
@@ -170,8 +170,8 @@ export async function careerDialog(u, depts = [], done = () => {}) {
   // salary range of the (new) position + suggested salary
   const sugBox = c => {
     const pos = c.toPosition || u.position || '', promotion = !!c.toPosition && c.toPosition !== (u.position || '');
-    const range = rangeFor(cfg, pos), sg = suggestSalary(cfg, { current: Number(cur?.salary) || 0, currency: c.currency, range, grade, promotion });
-    const st = c.newSalary !== '' && rangeStatus(Number(c.newSalary), c.currency, range);
+    const range = rangeFor(cfg, pos), sg = suggestSalary(cfg, { current: Number(cur?.salary) || 0, currency: c.currency, range, grade, promotion, probation: u.employmentStatus === 'probation', passed: !!u.confirmedDate });
+    const st = c.newSalary !== '' && rangeStatus(Number(c.newSalary), c.currency, range, u.employmentStatus === 'probation' && !promotion);
     const box = $('#sal-sug', m.form);
     box.innerHTML = `${range ? `<div><span>Salary range for</span> <b data-no-i18n>${esc(pos)}</b>: <b data-no-i18n>${money(range.min, range.currency)} – ${money(range.max, range.currency)}</b>
         <span class="muted small">(<span>midpoint</span> <span data-no-i18n>${money(range.mid, range.currency)}</span>)</span>${range.currency !== c.currency ? ' <span class="muted small">Range is in another currency.</span>' : ''}</div>`

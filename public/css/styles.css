@@ -721,3 +721,6 @@ html.lt-open { overflow: hidden; }
 .lt-imgs { display: flex; gap: 8px; align-items: center; min-height: 44px; margin: 4px 0; }
 .lt-imgs img { max-height: 60px; max-width: 140px; background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 12px 12px; border: 1px solid #ddd; }
 @media (max-width: 900px) { .lt-set-grid { grid-template-columns: 1fr; } }
+/* Finance › Salary update list */
+#su-tbl .su-new { white-space: nowrap; }
+#su-tbl .su-why { white-space: normal; max-width: 220px; margin-left: auto; }
