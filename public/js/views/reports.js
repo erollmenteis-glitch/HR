@@ -5,27 +5,37 @@ import { state, STATUS, STAFF_TYPES } from '../state.js';
 import { $, $$, esc, downloadText, fmtDate, toast } from '../ui.js';
 import { GRADES } from '../scoring.js';
 import { loadAllEvaluations, statusBadge } from './evaluations.js';
-import { printHeader, printFooter } from './settings.js';
+import { printHeader, printFooter, signatureBlock } from './settings.js';
 import { loadXLSX, autoWidth } from './staff-import.js';
 import { brWhere } from '../scope.js';
 
-const COLUMNS = [
+export const COLUMNS = [
   ['employeeId', 'Employee ID'], ['staffName', 'Name'], ['branch', 'Branch'], ['department', 'Department'], ['position', 'Position'],
   ['staffType', 'Staff type'], ['evaluatorName', 'Evaluator'], ['status', 'Status'], ['kpi', 'KPI %'], ['competency', 'Competency %'],
   ['total', 'Total'], ['grade', 'Grade'], ['monthly', 'Monthly reports approved'], ['strengths', 'Strengths'],
   ['improvements', 'Areas for improvement'], ['goals', 'Development plan & goals'], ['comment', 'Overall comment'], ['ack', 'Acknowledged on']
 ];
-const DEFAULT = { title: '', cols: ['staffName', 'department', 'position', 'status', 'kpi', 'competency', 'total', 'grade'],
+// default layout = School Settings › Evaluation report (settings/report); with "lock" everyone uses it
+let DEFAULT = { title: '', cols: ['staffName', 'department', 'position', 'status', 'kpi', 'competency', 'total', 'grade'],
   branch: '', department: '', staffType: '', status: '', grade: '', group: 'department', sort: 'name', charts: true };
+let RS = { lock: false, signatures: false };
+const LAYOUT = ['title', 'cols', 'group', 'sort', 'charts'];
 const NUM = new Set(['kpi', 'competency', 'total', 'monthly']);
-const GROUPS = { '': 'No grouping', branch: 'Branch', department: 'Department', staffType: 'Staff type', grade: 'Grade' };
-const SORTS = { name: 'Name (A–Z)', total: 'Total score (high → low)', department: 'Department', branch: 'Branch' };
+export const GROUPS = { '': 'No grouping', branch: 'Branch', department: 'Department', staffType: 'Staff type', grade: 'Grade' };
+export const SORTS = { name: 'Name (A–Z)', total: 'Total score (high → low)', department: 'Department', branch: 'Branch' };
 
-function loadPrefs() { try { return { ...DEFAULT, ...JSON.parse(localStorage.getItem('hr.report') || '{}') }; } catch { return { ...DEFAULT }; } }
+function loadPrefs() {
+  let mine = {}; try { mine = JSON.parse(localStorage.getItem('hr.report') || '{}'); } catch { /* ignore */ }
+  if (RS.lock) LAYOUT.forEach(k => delete mine[k]);
+  return { ...DEFAULT, ...mine };
+}
 function savePrefs(p) { try { localStorage.setItem('hr.report', JSON.stringify(p)); } catch { /* ignore */ } }
 
 export async function render(el) {
   const year = state.year;
+  const { loadReportSettings } = await import('./config-settings.js');
+  RS = await loadReportSettings();
+  DEFAULT = { ...DEFAULT, ...Object.fromEntries(LAYOUT.map(k => [k, RS[k]])) };
   const [evals, users, months] = await Promise.all([
     loadAllEvaluations(year),
     import('./staff.js').then(m => m.loadUsers()).catch(() => []),
@@ -51,7 +61,8 @@ export async function render(el) {
     <details class="card no-print" id="cust" ${hasPrefs ? '' : 'open'}>
       <summary><b>⚙️ Customise report</b> <span class="muted small">columns, filters, grouping, title</span></summary>
       <form id="rf" class="stack cust-form">
-        <label>Report title<input name="title" value="${esc(p.title)}" placeholder="Evaluation results – ${esc(year)}"></label>
+        ${RS.lock ? '<p class="muted small">The columns, grouping and title are set by HR in School Settings.</p>' : ''}
+        <label ${RS.lock ? 'hidden' : ''}>Report title<input name="title" value="${esc(p.title)}" placeholder="Evaluation results – ${esc(year)}"></label>
         <div class="filters">
           ${sel('branch', 'Branch', asMap(opts('branch')), p.branch)}
           ${sel('department', 'Department', asMap(opts('department')), p.department)}
@@ -59,16 +70,16 @@ export async function render(el) {
           ${sel('status', 'Status', Object.fromEntries(Object.entries(STATUS).map(([k, v]) => [k, v.label])), p.status)}
           ${sel('grade', 'Grade', Object.fromEntries(GRADES.map(g => [g.grade, `${g.grade} – ${g.label}`])), p.grade)}
         </div>
-        <div class="filters">
+        <div class="filters" ${RS.lock ? 'hidden' : ''}>
           <label>Group summary by<select name="group">${Object.entries(GROUPS).map(([k, v]) => `<option value="${k}" ${k === p.group ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
           <label>Sort by<select name="sort">${Object.entries(SORTS).map(([k, v]) => `<option value="${k}" ${k === p.sort ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
           <label class="check"><input type="checkbox" name="charts" ${p.charts ? 'checked' : ''}> Show summary (grades & groups)</label>
         </div>
-        <fieldset class="cols"><legend>Columns</legend>
+        <fieldset class="cols" ${RS.lock ? 'hidden' : ''}><legend>Columns</legend>
           ${COLUMNS.map(([k, l]) => `<label class="check"><input type="checkbox" name="col" value="${k}" ${p.cols.includes(k) ? 'checked' : ''}> ${esc(l)}</label>`).join('')}
         </fieldset>
         <div class="btn-row"><button type="button" class="btn btn-sm" id="reset">Reset to default</button>
-          <span class="muted small">Your choices are remembered on this computer.</span></div>
+          <span class="muted small">Your choices are remembered on this computer. "Reset" goes back to the school's default layout.</span></div>
       </form>
     </details>
     <div id="out"></div>`;
@@ -127,6 +138,7 @@ export async function render(el) {
           <tbody>${list.map((r, i) => `<tr><td>${i + 1}</td>${cols.map(([k]) => `<td class="${NUM.has(k) ? 'num' : ''}">${['status', 'grade', 'staffName'].includes(k) ? value(r, k, true) : esc(value(r, k, true))}</td>`).join('')}</tr>`).join('')
             || `<tr><td colspan="${cols.length + 1}" class="empty">No staff match these filters.</td></tr>`}</tbody>
         </table></div>
+        ${RS.signatures ? signatureBlock() : ''}
         ${printFooter(c.branch || undefined)}
       </article>`;
     return { c, list, cols, title };

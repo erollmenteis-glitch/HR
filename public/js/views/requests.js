@@ -7,6 +7,7 @@ import { $, $$, esc, toast, openModal, confirmBox, fmtDate, errMsg } from '../ui
 import { notifyTelegram } from '../telegram.js';
 import { brWhere } from '../scope.js';
 import { placeOf } from './settings.js';
+import { loadRequestSettings, isOverdue, canEditRequestSettings, renderRequestSettings } from './config-settings.js';
 
 export const REQ_TYPES = {
   recommendation: { label: 'Recommendation letter', icon: '✉️', km: 'លិខិតណែនាំ' },
@@ -19,7 +20,6 @@ export const REQ_STATUS = {
   rejected: { label: 'Rejected', cls: 'b-red' },
   cancelled: { label: 'Cancelled', cls: 'b-gray' }
 };
-const PURPOSES = ['Bank loan', 'Visa application', 'New job application', 'Further study', 'Rental / housing', 'Government document', 'Other'];
 const badge = s => `<span class="badge ${REQ_STATUS[s]?.cls || 'b-gray'}">${esc(REQ_STATUS[s]?.label || s)}</span>`;
 const rows = s => s.docs.map(d => ({ id: d.id, ...d.data() }));
 const ms = t => t?.toMillis?.() ?? 0;
@@ -56,8 +56,9 @@ export async function loadRequests() {
 export async function requestAlerts() {
   if (!can('manageRequests')) return [];
   try {
-    const n = (await getDocs(query(collection(db, 'requests'), where('status', '==', 'pending'), ...brWhere()))).size;
-    return n ? [{ level: 'soon', text: `${n} letter request(s) are waiting for HR.`, link: '#/requests' }] : [];
+    const [s, cfg] = await Promise.all([getDocs(query(collection(db, 'requests'), where('status', '==', 'pending'), ...brWhere())), loadRequestSettings()]);
+    const n = s.size, late = s.docs.filter(d => isOverdue(d.data(), cfg)).length;
+    return n ? [{ level: late ? 'late' : 'soon', text: late ? `${n} letter request(s) are waiting for HR – ${late} overdue.` : `${n} letter request(s) are waiting for HR.`, link: '#/requests' }] : [];
   } catch { return []; }
 }
 async function notify(uid, title, body, link) {
@@ -69,7 +70,8 @@ async function notify(uid, title, body, link) {
 export async function render(el, id) {
   if (id) return renderOne(el, id);
   const hr = can('manageRequests'), seeAll = hr || can('viewRequests'), me = state.profile.id;
-  const list = await loadRequests();
+  const [list, cfg] = await Promise.all([loadRequests(), loadRequestSettings()]);
+  const enabled = Object.entries(REQ_TYPES).filter(([k]) => cfg.types[k] !== false);
   const mine = list.filter(r => r.uid === me), pending = seeAll ? list.filter(r => r.status === 'pending') : [];
   const table = (rs, all) => rs.length ? `<div class="table-wrap"><table class="table">
     <thead><tr><th>Letter</th>${all ? '<th>Staff</th>' : ''}<th>Purpose</th><th>Requested</th><th>Needed by</th><th>Status</th><th></th></tr></thead>
@@ -77,13 +79,16 @@ export async function render(el, id) {
       <td>${REQ_TYPES[r.type]?.icon || ''} ${esc(REQ_TYPES[r.type]?.label || r.type)}${r.letter?.refNo ? `<div class="muted small" data-no-i18n>${esc(r.letter.refNo)}</div>` : ''}</td>
       ${all ? `<td data-no-i18n><b>${esc(r.staffName)}</b><div class="muted small">${esc(r.department || '')}</div></td>` : ''}
       <td data-no-i18n>${esc(r.purpose || '-')}</td><td class="nowrap">${fmtDate(r.createdAt?.toDate?.())}</td>
-      <td class="nowrap">${r.neededBy ? fmtDate(r.neededBy) : '-'}</td><td>${badge(r.status)}</td>
+      <td class="nowrap">${r.neededBy ? fmtDate(r.neededBy) : '-'}</td><td>${badge(r.status)}${all && isOverdue(r, cfg) ? ' <span class="badge b-red">Overdue</span>' : ''}</td>
       <td><a class="btn btn-sm ${hr && r.status === 'pending' ? 'btn-primary' : ''}" href="#/requests/${r.id}">${hr && r.status === 'pending' ? 'Review' : r.status === 'issued' ? 'View letter' : 'Open'}</a></td></tr>`).join('')}</tbody></table></div>`
     : '<p class="empty">Nothing here.</p>';
   el.innerHTML = `
-    <div class="page-head"><h1>Requests</h1><div class="btn-row"><button class="btn btn-primary" id="new-req">+ New request</button></div></div>
-    <p class="muted">Ask HR for an official letter. You will be notified when it is ready, and you can print it here.</p>
-    <div class="req-types">${Object.entries(REQ_TYPES).map(([k, t]) => `<button class="req-type card" data-new="${k}"><span class="req-icon">${t.icon}</span><b>${esc(t.label)}</b></button>`).join('')}</div>
+    <div class="page-head"><h1>Requests</h1><div class="btn-row">${canEditRequestSettings() ? '<button class="btn" id="req-set">⚙ Request settings</button>' : ''}
+      ${enabled.length ? '<button class="btn btn-primary" id="new-req">+ New request</button>' : ''}</div></div>
+    <p class="muted">${enabled.length ? 'Ask HR for an official letter. You will be notified when it is ready, and you can print it here.' : 'Letter requests are turned off at the moment.'}</p>
+    <div id="rq-inline" hidden></div>
+    ${cfg.note ? `<div class="note" data-no-i18n>${esc(cfg.note)}</div>` : ''}
+    <div class="req-types">${enabled.map(([k, t]) => `<button class="req-type card" data-new="${k}"><span class="req-icon">${t.icon}</span><b>${esc(t.label)}</b></button>`).join('')}</div>
     ${seeAll ? `<div class="card"><div class="card-head"><h2>Waiting for HR</h2>${pending.length ? `<span class="badge b-amber">${pending.length}</span>` : ''}</div>${table(pending, true)}</div>` : ''}
     <div class="card"><h2>My requests</h2>${table(mine, false)}</div>
     ${seeAll ? `<div class="card"><div class="card-head"><h2>All requests</h2><div class="btn-row"><input type="search" id="q" placeholder="Search…">
@@ -93,15 +98,19 @@ export async function render(el, id) {
   const f = () => { const q = ($('#q')?.value || '').toLowerCase(), t = $('#ft')?.value, s = $('#fs')?.value;
     $$('#all-req tbody tr').forEach(tr => tr.hidden = !tr.dataset.search.includes(q) || (t && tr.dataset.type !== t) || (s && tr.dataset.status !== s)); };
   ['#q', '#ft', '#fs'].forEach(s => $(s)?.addEventListener('input', f));
-  $('#new-req').onclick = () => newRequest('', () => render(el));
-  $$('[data-new]', el).forEach(b => b.onclick = () => newRequest(b.dataset.new, () => render(el)));
+  const again = () => render(el);
+  if ($('#new-req')) $('#new-req').onclick = () => newRequest('', again, cfg);
+  $$('[data-new]', el).forEach(b => b.onclick = () => newRequest(b.dataset.new, again, cfg));
+  // HR: the request settings open above the lists (same as School Settings › Letter requests)
+  if ($('#req-set')) $('#req-set').onclick = () => { const box = $('#rq-inline', el); box.hidden = !box.hidden; if (!box.hidden && !box.childElementCount) renderRequestSettings(box, again); };
 }
 
-function newRequest(type, done) {
+function newRequest(type, done, cfg) {
+  const enabled = Object.entries(REQ_TYPES).filter(([k]) => cfg.types[k] !== false);
   const m = openModal('New request', `
-    <label>Letter<select name="type" required>${Object.entries(REQ_TYPES).map(([k, t]) => `<option value="${k}" ${k === type ? 'selected' : ''}>${esc(t.label)}</option>`).join('')}</select></label>
-    <label>Purpose<input name="purpose" list="dl-purpose" required placeholder="e.g. Bank loan" data-no-i18n>
-      <datalist id="dl-purpose">${PURPOSES.map(p => `<option value="${esc(p)}">`).join('')}</datalist></label>
+    <label>Letter<select name="type" required>${enabled.map(([k, t]) => `<option value="${k}" ${k === type ? 'selected' : ''}>${esc(t.label)}</option>`).join('')}</select></label>
+    <label>Purpose${cfg.purposeRequired ? '' : ' <small class="muted">(optional)</small>'}<input name="purpose" list="dl-purpose" ${cfg.purposeRequired ? 'required' : ''} placeholder="e.g. ${esc(cfg.purposes[0] || 'Bank loan')}" data-no-i18n>
+      <datalist id="dl-purpose">${cfg.purposes.map(p => `<option value="${esc(p)}">`).join('')}</datalist></label>
     <label id="to-wrap">Addressed to <small class="muted">(optional – organisation or person)</small><input name="addressedTo" data-no-i18n></label>
     <div class="row">
       <label>Letter language<select name="lang"><option value="en">English</option><option value="km">ខ្មែរ (Khmer)</option><option value="both">English + ខ្មែរ</option></select></label>
@@ -114,7 +123,7 @@ function newRequest(type, done) {
       const data = { uid: p.id, staffName: p.name, employeeId: p.employeeId || '', department: p.department || '', branch: p.branch || '', position: p.position || '',
         type: f.get('type'), purpose: f.get('purpose').trim(), addressedTo: f.get('addressedTo').trim(), lang: f.get('lang'),
         neededBy: f.get('neededBy') || '', note: f.get('note').trim(), status: 'pending', createdAt: serverTimestamp() };
-      if (!data.purpose) { toast('Please write the purpose.', 'err'); return false; }
+      if (!data.purpose && cfg.purposeRequired) { toast('Please write the purpose.', 'err'); return false; }
       try {
         const ref = await addDoc(collection(db, 'requests'), data);
         notifyTelegram('request', 'requestNew', { name: p.name, letter: REQ_TYPES[data.type].label, purpose: data.purpose }, `#/requests/${ref.id}`);
@@ -122,7 +131,7 @@ function newRequest(type, done) {
       toast('Request sent to HR.'); done();
     }
   });
-  const sync = () => { $('#to-wrap', m.form).hidden = m.form.type.value !== 'recommendation'; };
+  const sync = () => { $('#to-wrap', m.form).hidden = m.form.type.value !== 'recommendation' || !cfg.allowAddressedTo; };
   m.form.type.onchange = sync; sync();
 }
 

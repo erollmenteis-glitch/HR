@@ -1378,3 +1378,20 @@ KM_PATTERNS.unshift([/^(\d+) range\(s\) filled in\. Check them, then save\.$/, m
 Object.assign(KM, { 'Search name, ID, position…': 'ស្វែងរកឈ្មោះ លេខបុគ្គលិក មុខតំណែង…', 'All positions': 'មុខតំណែងទាំងអស់', 'All range statuses': 'ស្ថានភាពកម្រិតទាំងអស់',
   'No range set': 'មិនទាន់កំណត់កម្រិត', 'No salary recorded': 'មិនទាន់កត់ត្រាប្រាក់បៀវត្ស', 'All reasons': 'មូលហេតុទាំងអស់', 'All statuses': 'ស្ថានភាពទាំងអស់', 'Clear': 'សម្អាត' });
 KM_PATTERNS.unshift([/^(\d+) \/ (\d+) shown$/, m => `បង្ហាញ ${m[1]} / ${m[2]}`]);
+Object.assign(KM, {
+  'Letter requests': 'សំណើលិខិត', 'What staff can ask HR for': 'អ្វីដែលបុគ្គលិកអាចស្នើពី HR', 'Letters staff can request': 'លិខិតដែលបុគ្គលិកអាចស្នើ',
+  'HR answers within (days)': 'HR ឆ្លើយតបក្នុងរយៈពេល (ថ្ងៃ)', 'Requests waiting longer are marked "Overdue". 0 = no limit.': 'សំណើដែលរង់ចាំយូរជាងនេះ នឹងត្រូវសម្គាល់ថា "ហួសកំណត់"។ 0 = គ្មានកំណត់។',
+  'Staff must write the purpose': 'បុគ្គលិកត្រូវសរសេរគោលបំណង', 'Ask who a recommendation letter is addressed to': 'សួរថាលិខិតណែនាំផ្ញើជូនអ្នកណា',
+  'Purposes to choose from': 'គោលបំណងសម្រាប់ជ្រើសរើស', '(one per line – staff can still type another)': '(មួយបន្ទាត់មួយ – បុគ្គលិកនៅតែអាចវាយផ្សេងបាន)',
+  'Message to staff on the Requests page': 'សារជូនបុគ្គលិកនៅទំព័រសំណើ', 'Save request settings': 'រក្សាទុកការកំណត់សំណើ', 'Request settings saved.': 'បានរក្សាទុកការកំណត់សំណើ។',
+  'Request settings': 'ការកំណត់សំណើ', 'Overdue': 'ហួសកំណត់', 'Letter requests are turned off at the moment.': 'ការស្នើសុំលិខិតត្រូវបានបិទជាបណ្ដោះអាសន្ន។', '(optional)': '(មិនចាំបាច់)',
+  'Evaluation report': 'របាយការណ៍វាយតម្លៃ', 'The default layout of Reports and the printed report': 'ទម្រង់លំនាំដើមនៃរបាយការណ៍ និងរបាយការណ៍បោះពុម្ព',
+  'Report title': 'ចំណងជើងរបាយការណ៍', '(empty = "Evaluation results – year")': '(ទទេ = "លទ្ធផលវាយតម្លៃ – ឆ្នាំ")',
+  'Show the summary (grade distribution and groups)': 'បង្ហាញសេចក្តីសង្ខេប (ការបែងចែកនិទ្ទេស និងក្រុម)',
+  'Print signature lines at the end of the report': 'បោះពុម្ពកន្លែងចុះហត្ថលេខានៅចុងរបាយការណ៍', '(the signature titles above)': '(ចំណងជើងហត្ថលេខាខាងលើ)',
+  'Everyone uses this layout': 'គ្រប់គ្នាប្រើទម្រង់នេះ', '(people can still filter, but cannot change the columns, grouping or title)': '(អាចតម្រងបាន ប៉ុន្តែមិនអាចប្តូរជួរឈរ ការដាក់ជាក្រុម ឬចំណងជើងបានទេ)',
+  'Save report settings': 'រក្សាទុកការកំណត់របាយការណ៍', 'Report settings saved.': 'បានរក្សាទុកការកំណត់របាយការណ៍។', 'Choose at least one column.': 'សូមជ្រើសយ៉ាងហោចណាស់ជួរឈរមួយ។',
+  'The columns, grouping and title are set by HR in School Settings.': 'ជួរឈរ ការដាក់ជាក្រុម និងចំណងជើង ត្រូវបានកំណត់ដោយ HR ក្នុងការកំណត់សាលា។',
+  'Your choices are remembered on this computer. "Reset" goes back to the school\'s default layout.': 'ជម្រើសរបស់អ្នកត្រូវបានចងចាំលើកុំព្យូទ័រនេះ។ "កំណត់ឡើងវិញ" ត្រឡប់ទៅទម្រង់លំនាំដើមរបស់សាលា។'
+});
+KM_PATTERNS.unshift([/^(\d+) letter request\(s\) are waiting for HR – (\d+) overdue\.$/, m => `សំណើលិខិត ${m[1]} កំពុងរង់ចាំ HR – ហួសកំណត់ ${m[2]}។`]);

@@ -113,9 +113,12 @@ export async function render(el) {
     </form>
     <div class="card" id="pv" hidden></div>
     <div id="terms-card" class="tg-card"></div>
-    <div id="tg-card" class="tg-card"></div>`;
+    <div id="tg-card" class="tg-card"></div>
+    <div id="req-set-card" class="tg-card"></div>
+    <div id="rep-set-card" class="tg-card"></div>`;
   import('../terms.js').then(m => m.renderTermsSettings($('#terms-card')));
   import('../telegram.js').then(m => m.renderTelegramSettings($('#tg-card')));
+  import('./config-settings.js').then(m => { m.renderRequestSettings($('#req-set-card')); m.renderReportSettings($('#rep-set-card')); });
 
   const showLogo = () => { $('#logo-box').innerHTML = logo ? `<img src="${esc(logo)}" alt="Logo">` : '<span class="muted">No logo – 🏫 is shown</span>'; $('#logo-rm').hidden = !logo; };
   showLogo();
