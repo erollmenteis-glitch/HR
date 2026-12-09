@@ -1395,3 +1395,16 @@ Object.assign(KM, {
   'Your choices are remembered on this computer. "Reset" goes back to the school\'s default layout.': 'ជម្រើសរបស់អ្នកត្រូវបានចងចាំលើកុំព្យូទ័រនេះ។ "កំណត់ឡើងវិញ" ត្រឡប់ទៅទម្រង់លំនាំដើមរបស់សាលា។'
 });
 KM_PATTERNS.unshift([/^(\d+) letter request\(s\) are waiting for HR – (\d+) overdue\.$/, m => `សំណើលិខិត ${m[1]} កំពុងរង់ចាំ HR – ហួសកំណត់ ${m[2]}។`]);
+Object.assign(KM, {
+  'Letters': 'លិខិត', 'Layout of recommendation letters, certificates, promotion and salary letters': 'ទម្រង់លិខិតណែនាំ លិខិតបញ្ជាក់ លិខិតដំឡើងតួនាទី និងប្រាក់បៀវត្ស',
+  'Paper': 'ក្រដាស', 'Accent colour': 'ពណ៌សំខាន់', 'Top / bottom margin (mm)': 'រឹមលើ / ក្រោម (mm)', 'Side margins (mm)': 'រឹមសងខាង (mm)',
+  'English font': 'ពុម្ពអក្សរអង់គ្លេស', 'Khmer font': 'ពុម្ពអក្សរខ្មែរ', 'Text size (pt)': 'ទំហំអក្សរ (pt)', 'Line spacing': 'គម្លាតបន្ទាត់',
+  'Letterhead': 'ក្បាលលិខិត', 'Logo on the left': 'ឡូហ្គោនៅខាងឆ្វេង', 'Centred': 'នៅកណ្តាល', 'Signature position': 'ទីតាំងហត្ថលេខា', 'Right': 'ស្តាំ', 'Centre': 'កណ្តាល', 'Left': 'ឆ្វេង',
+  'Show the logo': 'បង្ហាញឡូហ្គោ', 'Show the address and contact details': 'បង្ហាញអាសយដ្ឋាន និងព័ត៌មានទំនាក់ទំនង', 'Show the reference number and date': 'បង្ហាញលេខយោង និងកាលបរិច្ឆេទ',
+  'Underline the title': 'គូសបន្ទាត់ក្រោមចំណងជើង', 'Signature picture': 'រូបហត្ថលេខា', '(PNG with a transparent background)': '(PNG ផ្ទៃថ្លា)', 'Stamp / seal': 'ត្រា', 'None': 'គ្មាន',
+  'Footer': 'បាតកថា', '(empty = the report footer above)': '(ទទេ = បាតកថារបាយការណ៍ខាងលើ)', 'Save letter layout': 'រក្សាទុកទម្រង់លិខិត', 'Letter layout saved.': 'បានរក្សាទុកទម្រង់លិខិត។',
+  'Preview (English and Khmer)': 'មើលជាមុន (អង់គ្លេស និងខ្មែរ)', 'Edit text': 'កែអត្ថបទ', 'Done editing': 'កែរួច', 'Save changes': 'រក្សាទុកការកែប្រែ', 'Letter layout': 'ទម្រង់លិខិត',
+  'Print': 'បោះពុម្ព', 'Letter saved.': 'បានរក្សាទុកលិខិត។', 'Close without saving the changes?': 'បិទដោយមិនរក្សាទុកការកែប្រែ?',
+  'Click the title, the text or the signature to change them. Changes are printed straight away; "Save changes" keeps them in the letter.': 'ចុចលើចំណងជើង អត្ថបទ ឬហត្ថលេខា ដើម្បីកែ។ ការកែប្រែត្រូវបានបោះពុម្ពភ្លាមៗ ហើយ "រក្សាទុកការកែប្រែ" នឹងរក្សាវាក្នុងលិខិត។',
+  'Open / print letter': 'បើក / បោះពុម្ពលិខិត'
+});

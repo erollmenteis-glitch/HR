@@ -179,7 +179,10 @@ async function renderOne(el, id) {
         <button class="btn btn-primary">Issue letter</button></div>
     </form>` : ''}`;
 
-  $('#print-letter')?.addEventListener('click', () => printLetter(r));
+  // HR can correct an issued letter in the preview (not their own request)
+  $('#print-letter')?.addEventListener('click', () => printLetter(r, hr && !mine ? { onSave: async patch => {
+    await updateDoc(doc(db, 'requests', id), { letter: { ...r.letter, ...patch }, letterEditedBy: state.profile.name, updatedAt: serverTimestamp() }); r.letter = { ...r.letter, ...patch };
+  } } : {}));
   $('#cancel-req')?.addEventListener('click', async () => {
     if (!await confirmBox('Cancel this request?')) return;
     await updateDoc(doc(db, 'requests', id), { status: 'cancelled', updatedAt: serverTimestamp() }); toast('Request cancelled.'); renderOne(el, id);
@@ -193,9 +196,14 @@ async function renderOne(el, id) {
     if (ta.value === drafted[l]) { ta.value = drafted[l] = draftLetter(r.type, l, u, r, { salary: form.salary.value, currency: form.currency.value }); }
   }));
   form.currency?.addEventListener('change', () => form.salary.dispatchEvent(new Event('input')));
+  let titles = {}; // titles changed in the preview
   const collect = () => ({ issueDate: form.issueDate.value, signerName: form.signerName.value.trim(), signerTitle: form.signerTitle.value.trim(),
-    bodies: Object.fromEntries(langs.map(l => [l, form['body_' + l].value.trim()])) });
-  $('#preview').onclick = () => printLetter({ ...r, letter: { ...collect(), refNo: '(preview)' } });
+    bodies: Object.fromEntries(langs.map(l => [l, form['body_' + l].value.trim()])), ...(Object.keys(titles).length ? { titles } : {}) });
+  // preview before issuing: what is changed in the preview goes back into this form
+  $('#preview').onclick = () => printLetter({ ...r, letter: { ...collect(), refNo: '(preview)' } }, { onSave: async patch => {
+    langs.forEach(l => { if (patch.bodies[l] != null) form['body_' + l].value = patch.bodies[l]; });
+    form.signerName.value = patch.signerName; form.signerTitle.value = patch.signerTitle; titles = patch.titles || {};
+  } });
   $('#reject').onclick = () => openModal('Reject request', '<label>Reason (the staff member will see it)<textarea name="reason" rows="3" required data-no-i18n></textarea></label>', {
     submitLabel: 'Reject',
     onSubmit: async f => {
@@ -227,32 +235,8 @@ async function renderOne(el, id) {
   };
 }
 
-// Printable letter on the school letterhead (one page per language).
-export function printLetter(r) {
-  const s = school(r.branch), L = r.letter || {}, T = r.letterTitle || REQ_TYPES[r.type] || { label: r.type, km: '' };
-  const w = window.open('', '_blank');
-  if (!w) return toast('Please allow pop-ups to print the letter.', 'err');
-  const page = (l, body) => `<section class="page">
-    <div class="h">${s.logo ? `<img src="${esc(s.logo)}">` : ''}<div><div class="n">${esc(s.name)}</div>
-      <div class="c">${esc([s.address, s.phone, s.email, s.website].filter(Boolean).join(' · '))}</div></div></div>
-    <div class="meta"><span>${l === 'km' ? 'លេខ' : 'Ref. No.'}: ${esc(L.refNo || '')}</span><span>${l === 'km' ? `${placeOf(s, true) ? esc(placeOf(s, true)) + ' ' : ''}ថ្ងៃទី ${dKm(L.issueDate)}` : `${placeOf(s) ? esc(placeOf(s)) + ', ' : 'Date: '}${dEn(L.issueDate)}`}</span></div>
-    <h2>${esc(l === 'km' ? T.km : T.label.toUpperCase())}</h2>
-    <div class="body">${esc(body)}</div>
-    <div class="sig"><div class="sp"></div><div class="sl">${esc(L.signerName || '')}</div><div>${esc(L.signerTitle || '')}</div></div>
-    ${s.reportFooter ? `<div class="f">${esc(s.reportFooter)}</div>` : ''}</section>`;
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(T.label)} – ${esc(r.staffName)}</title>
-    <style>@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;700&display=swap');
-    body{font-family:"Times New Roman","Noto Sans Khmer",serif;color:#111;margin:0;background:#eee}
-    .page{background:#fff;max-width:740px;margin:20px auto;padding:48px 56px;min-height:960px;box-sizing:border-box;position:relative;page-break-after:always}
-    .h{display:flex;gap:14px;align-items:center;border-bottom:2px solid #1f5fbf;padding-bottom:12px}.h img{height:64px}
-    .n{font-weight:700;color:#1f5fbf;font-size:1.3rem;font-family:system-ui,"Noto Sans Khmer",sans-serif}.c{font-size:.8rem;color:#555}
-    .meta{display:flex;justify-content:space-between;margin:22px 0 10px;font-size:.95rem}
-    h2{text-align:center;font-size:1.25rem;letter-spacing:.04em;margin:26px 0 22px;text-decoration:underline}
-    .body{white-space:pre-wrap;line-height:1.85;font-size:1.05rem;text-align:justify}
-    .sig{margin:56px 0 0 auto;width:260px;text-align:center}.sp{height:70px}.sl{border-top:1px solid #000;padding-top:6px;font-weight:700}
-    .f{position:absolute;bottom:28px;left:56px;right:56px;text-align:center;font-size:.78rem;color:#777}
-    @media print{body{background:#fff}.page{margin:0;box-shadow:none}}</style></head><body>
-    ${Object.entries(L.bodies || {}).map(([l, b]) => page(l, b)).join('')}
-    <script>onload=()=>setTimeout(()=>print(),400)<\/script></body></html>`);
-  w.document.close();
+// Letter on the school letterhead (one page per language): print preview, HR can edit and save (opts.onSave).
+export async function printLetter(r, opts = {}) {
+  const { openLetterPreview } = await import('./letter-print.js');
+  openLetterPreview(r, r.letterTitle || REQ_TYPES[r.type] || { label: r.type, km: '' }, opts);
 }

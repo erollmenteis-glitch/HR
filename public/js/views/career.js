@@ -46,7 +46,8 @@ export function bindLetters(root, list) {
   $$('[data-letter]', root).forEach(b => b.onclick = async () => {
     const c = list.find(x => x.id === b.dataset.letter);
     const { printLetter } = await import('./requests.js');
-    printLetter({ staffName: c.staffName, branch: c.branch, letter: c.letter, letterTitle: letterTitle(c) });
+    printLetter({ staffName: c.staffName, branch: c.branch, letter: c.letter, letterTitle: letterTitle(c) }, can('manageSalary') ? { onSave: async patch => {
+      c.letter = { ...c.letter, ...patch }; await updateDoc(doc(db, 'careerChanges', c.id), { letter: c.letter }); } } : {});
   });
 }
 const isPromo = c => c.toPosition && c.toPosition !== c.fromPosition;
@@ -141,7 +142,8 @@ export async function careerDialog(u, depts = [], done = () => {}) {
             link: '#/profile', read: false, fromUid: state.profile.id, fromName: state.profile.name, createdAt: serverTimestamp() }).catch(e => console.warn(e));
         }
         if (f.get('tg') === 'on' && posChange) notifyTelegram('promotion', 'promotion', { name: u.name, from: rec.fromPosition, to: rec.toPosition, department: rec.toDepartment || u.department || '', date: rec.effectiveDate }, '');
-        if (rec.letter) { const { printLetter } = await import('./requests.js'); printLetter({ staffName: u.name, branch: u.branch || '', letter: rec.letter, letterTitle: letterTitle(rec) }); }
+        if (rec.letter) { const { printLetter } = await import('./requests.js'); printLetter({ staffName: u.name, branch: u.branch || '', letter: rec.letter, letterTitle: letterTitle(rec) },
+          { onSave: async patch => { rec.letter = { ...rec.letter, ...patch }; await updateDoc(doc(db, 'careerChanges', ref.id), { letter: rec.letter }); } }); }
         toast(posChange ? `${u.name} is now ${rec.toPosition}.` : 'Salary updated.'); done(ref.id);
       } catch (e) { toast(errMsg(e), 'err'); return false; }
     }
