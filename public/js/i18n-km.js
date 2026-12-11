@@ -1428,34 +1428,3 @@ KM_PATTERNS.unshift(
   [/^(\d+) salaries updated\.$/, m => `បានកែប្រាក់បៀវត្ស ${m[1]} នាក់។`],
   [/^Apply the new salary to (\d+) staff, effective (.+)\?$/, m => `អនុវត្តប្រាក់បៀវត្សថ្មីសម្រាប់បុគ្គលិក ${m[1]} នាក់ ចូលជាធរមានពី ${m[2]}?`]
 );
-
-// Attendance (ZKBio CVSecurity)
-Object.assign(KM, {
-  'Attendance': 'វត្តមាន', 'Daily': 'ប្រចាំថ្ងៃ', 'Monthly report': 'របាយការណ៍ប្រចាំខែ', 'ZKBio connection': 'ការភ្ជាប់ ZKBio',
-  'Check-in and check-out from the ZKBio CVSecurity scanners.': 'ការស្កេនចូល និងចេញពីម៉ាស៊ីនស្កេន ZKBio CVSecurity។',
-  'Work time': 'ម៉ោងធ្វើការ', 'late after': 'យឺតក្រោយ', 'Present': 'មានវត្តមាន', 'Late': 'មកយឺត', 'Early leave': 'ចេញមុនម៉ោង',
-  'Not scanned in yet': 'មិនទាន់ស្កេនចូល', 'Absent / no scan': 'អវត្តមាន / គ្មានការស្កេន', 'Check-in': 'ស្កេនចូល', 'Check-out': 'ស្កេនចេញ',
-  'All scans': 'ការស្កេនទាំងអស់', 'No check-in': 'គ្មានស្កេនចូល', 'No check-out': 'គ្មានស្កេនចេញ', 'Day off': 'ថ្ងៃឈប់',
-  'Day off (not a work day)': 'ថ្ងៃឈប់ (មិនមែនថ្ងៃធ្វើការ)', 'Missing check-in or check-out': 'ខ្វះស្កេនចូល ឬស្កេនចេញ', 'Time': 'ម៉ោង',
-  'Add a time the person forgot to scan': 'បន្ថែមម៉ោងដែលបុគ្គលិកភ្លេចស្កេន', 'For a day the person forgot to scan. It is saved with your name.': 'សម្រាប់ថ្ងៃដែលបុគ្គលិកភ្លេចស្កេន។ វានឹងរក្សាទុកជាមួយឈ្មោះរបស់អ្នក។',
-  'Time saved.': 'បានរក្សាទុកម៉ោង។', 'Month': 'ខែ', 'Work days': 'ថ្ងៃធ្វើការ', 'Absent': 'អវត្តមាន', 'Minutes late': 'នាទីយឺត', 'Missing scan': 'ខ្វះការស្កេន',
-  'Late at least once': 'យឺតយ៉ាងហោចណាស់ម្តង', 'Absent at least once': 'អវត្តមានយ៉ាងហោចណាស់ម្តង', 'Click a name to see each day.': 'ចុចលើឈ្មោះ ដើម្បីមើលថ្ងៃនីមួយៗ។',
-  'My attendance': 'វត្តមានរបស់ខ្ញុំ', 'present': 'មានវត្តមាន', 'absent': 'អវត្តមាន', 'late': 'យឺត', 'early leave': 'ចេញមុនម៉ោង',
-  'Sync status': 'ស្ថានភាពធ្វើសមកាលកម្ម', 'Last sync': 'ធ្វើសមកាលកម្មចុងក្រោយ', 'Not running': 'មិនដំណើរការ', 'Error': 'កំហុស', 'ZKBio server': 'ម៉ាស៊ីនមេ ZKBio',
-  'Last scan received': 'ការស្កេនចុងក្រោយដែលបានទទួល', 'Last run': 'ដំណើរការចុងក្រោយ', 'scans read': 'ការស្កេនបានអាន', 'saved': 'បានរក្សាទុក', 'every': 'រៀងរាល់', 'min': 'នាទី',
-  'Not found in the HR system': 'រកមិនឃើញក្នុងប្រព័ន្ធធនធានមនុស្ស', 'Link to staff': 'ភ្ជាប់ទៅបុគ្គលិក', 'Linked by HR': 'បានភ្ជាប់ដោយ HR', 'Everyone is matched.': 'ផ្គូផ្គងបានទាំងអស់។',
-  'Start': 'ចាប់ផ្តើម', 'End': 'បញ្ចប់', 'Late after (minutes)': 'យឺតក្រោយ (នាទី)', 'Alerts': 'ការជូនដំណឹង', 'From (time of day)': 'ចាប់ពីម៉ោង',
-  'Show late / not scanned staff in the 🔔 bell (HR)': 'បង្ហាញបុគ្គលិកមកយឺត / មិនទាន់ស្កេន ក្នុងកណ្តឹង 🔔 (HR)', 'Send a daily summary to the Telegram group': 'ផ្ញើសេចក្តីសង្ខេបប្រចាំថ្ងៃទៅក្រុម Telegram',
-  'Connect ZKBio CVSecurity': 'ភ្ជាប់ ZKBio CVSecurity', 'Create sync account': 'បង្កើតគណនីធ្វើសមកាលកម្ម', 'Sync account': 'គណនីធ្វើសមកាលកម្ម',
-  'Download the settings file': 'ទាញយកឯកសារកំណត់', 'ZKBio address': 'អាសយដ្ឋាន ZKBio', 'API token': 'API token', 'Read': 'អាន',
-  'Attendance punches': 'ការស្កេនវត្តមាន', 'Door access events': 'ព្រឹត្តិការណ៍ចូលទ្វារ', 'Both': 'ទាំងពីរ', 'Import a ZKBio export': 'នាំចូលឯកសារពី ZKBio',
-  'Sync account created. Now download the settings file.': 'បានបង្កើតគណនី។ ឥឡូវទាញយកឯកសារកំណត់។', 'Linked. The scans are saved from the next sync.': 'បានភ្ជាប់។ ការស្កេននឹងរក្សាទុកចាប់ពីការធ្វើសមកាលកម្មបន្ទាប់។',
-  'The end of the work day must be after the start.': 'ម៉ោងចេញត្រូវតែក្រោយម៉ោងចូល។', 'Absent / no scan ': 'អវត្តមាន',
-  'Attendance (check-in / check-out)': 'វត្តមាន (ស្កេនចូល / ចេញ)', 'Attendance: see check-in / check-out of all staff': 'វត្តមាន៖ មើលការស្កេនចូល/ចេញរបស់បុគ្គលិកទាំងអស់',
-  'Attendance: ZKBio connection, work time, add forgotten scans, import': 'វត្តមាន៖ ការភ្ជាប់ ZKBio ម៉ោងធ្វើការ បន្ថែមការស្កេនដែលភ្លេច និងនាំចូល',
-  'Attendance: daily summary of late and not scanned staff (ZKBio)': 'វត្តមាន៖ សេចក្តីសង្ខេបប្រចាំថ្ងៃ បុគ្គលិកមកយឺត និងមិនទាន់ស្កេន (ZKBio)'
-});
-KM_PATTERNS.unshift(
-  [/^Today: (\d+) late, (\d+) not scanned in yet \((\d+)\/(\d+) present\)\.$/, m => `ថ្ងៃនេះ៖ យឺត ${m[1]} នាក់ មិនទាន់ស្កេនចូល ${m[2]} នាក់ (មានវត្តមាន ${m[3]}/${m[4]})។`],
-  [/^(\d+) scans saved\.(.*)$/, m => `បានរក្សាទុកការស្កេន ${m[1]}។${m[2]}`]
-);

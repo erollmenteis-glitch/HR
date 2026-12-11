@@ -30,7 +30,6 @@ const routes = {
   requests: () => import('./views/requests.js'),
   history: () => import('./views/history.js'),
   finance: () => import('./views/finance.js'),
-  attendance: () => import('./views/attendance.js'),
   orgchart: () => import('./views/orgchart.js'),
   jobs: () => import('./views/jobs.js'),
   service: () => import('./views/service.js'),
@@ -50,14 +49,13 @@ function canSee(r) {
   return ({
     staff: can('viewStaff'), departments: can('manageDepartments'), roles: can('manageRoles'), settings: can('manageSettings'), branches: can('manageSettings'),
     probation: can('manageProbation') || can('viewProbation') || can('manageDeptEvaluations') || can('reviewAssigned') || state.profile?.employmentStatus === 'probation',
-    setup: can('evaluationSetup'), jobs: can('manageStaff'), idcards: can('manageStaff'), service: can('viewStaff'), reports: can('viewReports'), history: can('viewStaff'), finance: can('viewSalary') || can('manageSalary'),
-    attendance: can('viewAttendance') || can('manageAttendance')
+    setup: can('evaluationSetup'), jobs: can('manageStaff'), idcards: can('manageStaff'), service: can('viewStaff'), reports: can('viewReports'), history: can('viewStaff'), finance: can('viewSalary') || can('manageSalary')
   })[r] ?? true;
 }
 const groupTabs = g => GROUPS[g].tabs.filter(([r]) => canSee(r));
 function navItems() {
   const items = [['@home'], ['announcements', 'megaphone', 'Announcements'], ['@kpi'], ['documents', 'folder', 'HR Documents'], ['@people'],
-    ['setup', 'sliders', 'Evaluation Setup'], ['reports', 'chart', 'Reports'], ['@hist'], ['attendance', 'clock', 'Attendance'], ['finance', 'money', 'Finance'], ['@config'], ['profile', 'user', 'My Profile']];
+    ['setup', 'sliders', 'Evaluation Setup'], ['reports', 'chart', 'Reports'], ['@hist'], ['finance', 'money', 'Finance'], ['@config'], ['profile', 'user', 'My Profile']];
   return items.flatMap(([r, i, l]) => {
     if (r[0] !== '@') return canSee(r) ? [[r, i, l, '']] : [];
     const g = r.slice(1), tabs = groupTabs(g);

@@ -30,8 +30,7 @@ export async function suspensionAlerts() {
 export async function loadUsers() {
   // staff of the signed-in person's branch only, unless they see all branches (HR Admin)
   const s = await getDocs(query(collection(db, 'users'), ...brWhere()));
-  // system logins (e.g. the ZKBio sync program) are not staff
-  return s.docs.map(d => ({ id: d.id, ...d.data() })).filter(u => !u.system).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+  return s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
 }
 
 export async function render(el) {
