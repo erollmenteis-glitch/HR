@@ -287,8 +287,8 @@ async function zkbioTab(root, staff, cfg, done) {
                 <label>Read<select id="zk-src"><option value="att">Attendance punches</option><option value="acc">Door access events</option><option value="both">Both</option></select></label></div>
               <button type="button" class="btn" id="dl-cfg" ${account ? '' : 'disabled'}>⬇ zkbio-sync-config.json</button></li>
             <li>On a school computer that can open ZKBio: install <b>Node.js (LTS)</b> from nodejs.org, then put these files in one folder:
-              <div class="btn-row"><a class="btn btn-sm" href="/tools/zkbio-sync/zkbio-sync.js" download>⬇ zkbio-sync.js</a><a class="btn btn-sm" href="/tools/zkbio-sync/start-sync.bat" download>⬇ start-sync.bat</a>
-                <a class="btn btn-sm" href="/tools/zkbio-sync/test-connection.bat" download>⬇ test-connection.bat</a><a class="btn btn-sm" href="/tools/zkbio-sync/README.txt" download>⬇ README.txt</a></div></li>
+              <div class="btn-row"><a class="btn btn-sm" href="/tools/zkbio-sync/zkbio-sync.js" download>⬇ zkbio-sync.js</a><button type="button" class="btn btn-sm" data-bat="start-sync.bat">⬇ start-sync.bat</button>
+                <button type="button" class="btn btn-sm" data-bat="test-connection.bat">⬇ test-connection.bat</button><a class="btn btn-sm" href="/tools/zkbio-sync/README.txt" download>⬇ README.txt</a></div></li>
             <li>Double-click <b>test-connection.bat</b>, then <b>start-sync.bat</b> (keep the window open, or add it to Windows Task Scheduler "when the computer starts").</li>
           </ol>
           <p class="muted small">The ZKBio person ID must be the same as the Staff ID (e.g. EIS545 or 545).</p></div>
@@ -333,6 +333,13 @@ async function zkbioTab(root, staff, cfg, done) {
       intervalMinutes: 5, backfillDays: 31 };
     downloadText('zkbio-sync-config.json', JSON.stringify(conf, null, 2), 'application/json');
   };
+  // Windows start files (made here: Firebase Hosting on the free plan does not serve .bat files)
+  const BAT = {
+    'start-sync.bat': '@echo off\r\ncd /d "%~dp0"\r\ntitle ZKBio attendance sync - keep this window open\r\nwhere node >nul 2>nul || (echo Node.js is not installed. Download the LTS version from https://nodejs.org and run this file again. & pause & exit /b 1)\r\nnode zkbio-sync.js\r\npause\r\n',
+    'test-connection.bat': '@echo off\r\ncd /d "%~dp0"\r\nnode zkbio-sync.js --test\r\npause\r\n'
+  };
+  $$('[data-bat]', root).forEach(b => b.onclick = () => { const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([BAT[b.dataset.bat]], { type: 'application/octet-stream' })); a.download = b.dataset.bat; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
   $('#att-file', root).onchange = e => e.target.files[0] && importFile(e.target.files[0], staff, cfg, $('#att-imp-msg', root));
 }
 
