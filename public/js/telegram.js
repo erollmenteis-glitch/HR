@@ -14,7 +14,8 @@ export const TG_EVENTS = {
   evaluation: 'Evaluation (forms generated, self-assessment, completed, acknowledged)',
   announcement: 'Announcements (when HR ticks "post to Telegram")',
   request: 'Letter requests (new request, letter issued – the salary is never sent)',
-  promotion: 'Promotions (when HR ticks "announce" – the salary is never sent)'
+  promotion: 'Promotions (when HR ticks "announce" – the salary is never sent)',
+  attendance: 'Attendance: daily summary of late and not scanned staff (ZKBio)'
 };
 const SENDER_PERMS = ['manageSettings', 'manageStaff', 'manageProbation', 'manageEvaluations', 'manageDeptEvaluations', 'reviewAssigned'];
 export const canSendTg = () => SENDER_PERMS.some(p => can(p));
@@ -99,6 +100,12 @@ const T = {
     return { en: [`📢 <b>${h(x.title || x.titleKm)}</b>`, h(cut(x.body || x.bodyKm)), x.audience ? `For: <b>${h(x.audience)}</b>` : ''],
       km: [`📢 <b>${h(x.titleKm || x.title)}</b>`, h(cut(x.bodyKm || x.body)), x.audience ? `សម្រាប់: <b>${h(x.audience)}</b>` : ''] };
   },
+  attendanceDaily: x => ({
+    en: [`🕘 <b>Attendance ${d(x.date)}</b>`, `Present: <b>${x.present}/${x.staff}</b> · Late: <b>${x.lateCount}</b> · Not scanned in: <b>${x.absentCount}</b>`,
+      x.late?.length ? `Late: ${h(x.late.join(', '))}${x.lateCount > x.late.length ? ' …' : ''}` : '', x.absent?.length ? `Not scanned in: ${h(x.absent.join(', '))}${x.absentCount > x.absent.length ? ' …' : ''}` : ''],
+    km: [`🕘 <b>វត្តមាន ${d(x.date)}</b>`, `មានវត្តមាន: <b>${km(x.present)}/${km(x.staff)}</b> · មកយឺត: <b>${km(x.lateCount)}</b> · មិនទាន់ស្កេនចូល: <b>${km(x.absentCount)}</b>`,
+      x.late?.length ? `មកយឺត: ${h(x.late.join(', '))}${x.lateCount > x.late.length ? ' …' : ''}` : '', x.absent?.length ? `មិនទាន់ស្កេនចូល: ${h(x.absent.join(', '))}${x.absentCount > x.absent.length ? ' …' : ''}` : '']
+  }),
   promotion: x => ({
     en: ['🎉 <b>Congratulations!</b>', `<b>${h(x.name)}</b> has been promoted${x.from ? ` from ${h(x.from)}` : ''} to <b>${h(x.to)}</b>${x.department ? ` (${h(x.department)})` : ''}.`, line('Effective', d(x.date))],
     km: ['🎉 <b>សូមអបអរសាទរ!</b>', `<b>${h(x.name)}</b> ត្រូវបានដំឡើងតួនាទី${x.from ? `ពី ${h(x.from)}` : ''} ទៅជា <b>${h(x.to)}</b>${x.department ? ` (${h(x.department)})` : ''}។`, line('ចាប់ពី', d(x.date))]

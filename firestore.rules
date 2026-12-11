@@ -104,12 +104,13 @@ service cloud.firestore {
 
     // School settings (name, logo, report layout). Readable before sign-in so the login page shows the logo.
     match /settings/{id} {
-      allow get: if id == 'school' || (id in ['probation', 'terms', 'orgchart', 'positionLevels', 'idcard', 'requests', 'report', 'letter'] && isActive()) || (id == 'telegram' && tgSender());
+      allow get: if id == 'school' || (id in ['probation', 'terms', 'orgchart', 'positionLevels', 'idcard', 'requests', 'report', 'letter', 'attendance'] && isActive()) || (id == 'telegram' && tgSender());
       allow write: if (id == 'school' && can('manageSettings'))
         || (id == 'probation' && can('manageProbation'))
         || (id in ['telegram', 'terms'] && can('manageSettings'))
         || (id == 'orgchart' && can('manageStaff') && allBr())
         || (id in ['positionLevels', 'idcard'] && can('manageStaff'))
+        || (id == 'attendance' && can('manageAttendance'))
         || (id in ['requests', 'letter'] && (can('manageSettings') || can('manageRequests')))
         || (id == 'report' && can('manageSettings'));
     }
@@ -151,7 +152,7 @@ service cloud.firestore {
     match /telegramOutbox/{id} {
       allow create: if isActive() && request.resource.data.fromUid == request.auth.uid
         && request.resource.data.keys().hasOnly(['event', 'type', 'data', 'link', 'fromUid', 'createdAt'])
-        && request.resource.data.type in ['evalSelf', 'evalAck', 'evalCompleted', 'probationRequested', 'newStaff', 'newStaffBatch', 'resigned', 'probationStarted', 'probationDecision', 'evalGenerated', 'announcement', 'requestNew', 'requestIssued', 'promotion'];
+        && request.resource.data.type in ['evalSelf', 'evalAck', 'evalCompleted', 'probationRequested', 'newStaff', 'newStaffBatch', 'resigned', 'probationStarted', 'probationDecision', 'evalGenerated', 'announcement', 'requestNew', 'requestIssued', 'promotion', 'attendanceDaily'];
       allow read, delete: if tgSender();
       allow update: if tgSender() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claimedBy', 'claimedAt']);
     }
@@ -200,6 +201,21 @@ service cloud.firestore {
       allow create: if can('manageSalary') && request.resource.data.uid != request.auth.uid
         && sameBr(request.resource.data) && userInBr(request.resource.data.uid);
       allow update, delete: if can('manageSalary') && resource.data.uid != request.auth.uid && sameBr(resource.data);
+    }
+
+    // Attendance from the ZKBio CVSecurity scanners: one document per person per month ({YYYY-MM}_{uid}).
+    // Written by the ZKBio sync program (its login has syncAttendance) or by HR (Excel import, forgotten scans).
+    match /attendance/{id} {
+      allow read: if isActive() && (resource.data.uid == request.auth.uid
+        || ((can('viewAttendance') || can('manageAttendance') || can('syncAttendance')) && sameBr(resource.data)));
+      allow create, update: if (can('syncAttendance') || (can('manageAttendance') && sameBr(request.resource.data) && userInBr(request.resource.data.uid)))
+        && id == request.resource.data.month + '_' + request.resource.data.uid;
+      allow delete: if can('manageAttendance') && sameBr(resource.data);
+    }
+    // status / unmatched IDs (written by the sync program); account = login of the sync program (HR only)
+    match /attendanceSync/{id} {
+      allow read: if (id != 'account' && (can('viewAttendance') || can('manageAttendance') || can('syncAttendance'))) || (id == 'account' && can('manageAttendance'));
+      allow write: if (id != 'account' && can('syncAttendance')) || can('manageAttendance');
     }
 
     // Announcements to staff (English / Khmer)

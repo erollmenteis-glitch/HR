@@ -22,7 +22,7 @@ export async function render(el) {
       staffOk ? getDocs(query(collection(db, 'users'), ...brWhere())) : none, reports ? loadAllEvaluations(year) : [],
       docsOk ? (allBranches() ? getDocs(collection(db, 'documents')) : getDocs(query(collection(db, 'documents'), ...brWhere()))) : none
     ]);
-    const active = users.docs.filter(d => d.data().active).length;
+    const active = users.docs.filter(d => d.data().active && !d.data().system).length;
     const counts = Object.fromEntries(Object.keys(STATUS).map(k => [k, evals.filter(e => e.status === k).length]));
     const done = counts.evaluated + counts.acknowledged;
     const scored = evals.filter(e => e.scores?.total != null && ['evaluated', 'acknowledged'].includes(e.status));

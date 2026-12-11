@@ -7,7 +7,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {
   getFirestore, connectFirestoreEmulator, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
-  addDoc, collection, query, where, writeBatch, serverTimestamp, Bytes, orderBy, runTransaction
+  addDoc, collection, query, where, writeBatch, serverTimestamp, Bytes, orderBy, runTransaction, arrayUnion
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 export const useEmulators = firebaseConfig.projectId.startsWith('demo-');
@@ -54,5 +54,5 @@ export {
   onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword,
   sendPasswordResetEmail, updatePassword,
   doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc, collection, query, where,
-  writeBatch, serverTimestamp, Bytes, orderBy, runTransaction
+  writeBatch, serverTimestamp, Bytes, orderBy, runTransaction, arrayUnion
 };

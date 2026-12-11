@@ -64,6 +64,8 @@ export const PERMISSIONS = [
   { key: 'manageSalary', group: 'Staff', label: 'Promotions and salary: change positions, see and update salaries', needs: ['viewStaff', 'viewSalary'] },
   { key: 'viewSalary', group: 'Staff', label: 'Finance: see salaries, promotions and salary certificate requests (read only)', needs: ['viewStaff'] },
   { key: 'manageProbation', group: 'Staff', label: 'Probation: start probation and approve pass / extend / not pass', needs: ['viewStaff', 'viewProbation'] },
+  { key: 'viewAttendance', group: 'Staff', label: 'Attendance: see check-in / check-out of all staff', needs: ['viewStaff'] },
+  { key: 'manageAttendance', group: 'Staff', label: 'Attendance: ZKBio connection, work time, add forgotten scans, import', needs: ['viewStaff', 'viewAttendance'] },
   { key: 'manageAnnouncements', group: 'School', label: 'Post, edit and delete announcements' },
   { key: 'manageSettings', group: 'School', label: 'School settings: name, logo, report layout, branches' },
   { key: 'allBranches', group: 'School', label: 'All branches: see staff and records of every branch (otherwise only their own branch)' }
@@ -76,6 +78,7 @@ export const MODULES = [
   { group: 'Staff', label: 'Probation', view: 'viewProbation', edit: 'manageProbation', hint: 'Edit: start probation, review rules, approve pass / extend / not pass' },
   { group: 'Staff', label: 'Letter requests', view: 'viewRequests', edit: 'manageRequests', hint: 'Edit: issue or reject recommendation letters, employment and salary certificates' },
   { group: 'Staff', label: 'Salaries & promotions', view: 'viewSalary', edit: 'manageSalary', hint: 'View: the Finance page (read only). Edit: record promotions and salary changes' },
+  { group: 'Staff', label: 'Attendance (check-in / check-out)', view: 'viewAttendance', edit: 'manageAttendance', hint: 'Everyone always sees their own scans in My Profile. Edit: ZKBio connection, work time, add forgotten scans, import' },
   { group: 'Staff', label: 'HR documents of all staff', view: 'viewAllDocuments', edit: 'manageDocuments', hint: 'Everyone always sees their own documents and school-wide documents' },
   { group: 'Staff', label: 'Departments', view: null, edit: 'manageDepartments' },
   { group: 'Evaluation', label: 'Evaluations, monthly KPI & reports (whole school)', view: 'viewReports', edit: 'manageEvaluations', hint: 'Edit: generate, reopen and delete forms, review all forms' },
@@ -109,7 +112,7 @@ export const isAdmin = () => state.profile?.role === 'admin';
 
 // { id: name } of all roles, HR Admin first, then built-ins, then custom roles A–Z.
 export function rolesMap() {
-  const ids = Object.keys(state.roles).filter(id => !BUILTIN_ROLES[id])
+  const ids = Object.keys(state.roles).filter(id => !BUILTIN_ROLES[id] && !state.roles[id]?.system)
     .sort((a, b) => roleName(a).localeCompare(roleName(b)));
   return Object.fromEntries(['admin', 'head', 'evaluator', 'finance', 'staff', ...ids].map(id => [id, roleName(id)]));
 }

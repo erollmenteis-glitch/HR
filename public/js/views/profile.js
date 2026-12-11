@@ -12,12 +12,14 @@ export async function render(el) {
   const svcLen = p.startDate ? fmtLen(serviceLength(new Date(p.startDate + 'T00:00:00'), new Date())) : '';
   const career = await import('./career.js');
   const careerHtml = await career.profileCareerCard(p.id);
+  const att = await import('./attendance.js'), attHtml = await att.myAttendanceCard(p).catch(() => '');
   el.innerHTML = `
     <div class="profile-hero card"><button type="button" class="av-btn" id="my-photo" title="Change photo">${avatar(p.id, p.name, 'avatar-xl')}<span class="av-edit">📷</span></button>
       <div><h2 data-no-i18n>${esc(p.name)}</h2><div class="muted" data-no-i18n>${esc([p.position, p.department, p.branch].filter(Boolean).join(' · '))}</div>
         <button type="button" class="link small" id="my-photo2">📷 <span>Change photo</span></button></div></div>
     <div class="page-head"><h1>My Profile</h1><div class="btn-row"><button class="btn" id="my-jd">📄 My job description</button><a class="btn" href="#/history/${p.id}">🕘 My history</a></div></div>
     <div id="personal-wrap"></div>
+    ${attHtml}
     <div class="grid-2">
       <div class="card"><dl class="info-grid one-col">
         <div><dt>Name</dt><dd>${esc(p.name)}</dd></div>
@@ -52,6 +54,7 @@ export async function render(el) {
       </div>
     </div>`;
   $('#view-terms')?.addEventListener('click', showTerms);
+  att.bindMyAttendance(el, p);
   $('#my-photo').onclick = $('#my-photo2').onclick = () => photoDialog(p);
   import('./personal.js').then(m => m.profileCard($('#personal-wrap'))).catch(e => console.warn(e));
   $('#my-jd').onclick = async () => { const o = await import('./orgchart.js'); o.showJD(p.position || '', await o.loadJDs(), await o.loadSnapshot()); };

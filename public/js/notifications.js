@@ -90,6 +90,7 @@ export async function computeAlerts() {
   try { const { suspensionAlerts } = await import('./views/staff.js'); alerts.push(...await suspensionAlerts()); } catch (e) { console.warn(e); }
   try { const { personalAlerts } = await import('./views/personal.js'); alerts.push(...await personalAlerts()); } catch (e) { console.warn(e); }
   try { const { financeAlerts } = await import('./views/finance.js'); alerts.push(...await financeAlerts()); } catch (e) { console.warn(e); }
+  try { const { attendanceAlerts } = await import('./views/attendance.js'); alerts.push(...await attendanceAlerts()); } catch (e) { console.warn(e); }
   try { const { announcementAlerts } = await import('./views/announcements.js'); alerts.unshift(...await announcementAlerts()); } catch (e) { console.warn(e); }
   return alerts;
 }

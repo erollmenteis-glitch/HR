@@ -106,7 +106,7 @@ export async function showTerms() {
 export async function renderTermsSettings(el) {
   const [t, files] = await Promise.all([loadTerms(), orientationFiles()]);
   let users = [];
-  try { users = (await getDocs(query(collection(db, 'users'), ...brWhere()))).docs.map(d => ({ id: d.id, ...d.data() })).filter(u => u.active); } catch { /* no viewStaff */ }
+  try { users = (await getDocs(query(collection(db, 'users'), ...brWhere()))).docs.map(d => ({ id: d.id, ...d.data() })).filter(u => u.active && !u.system); } catch { /* no viewStaff */ }
   const v = Number(t.version || 1);
   const accepted = users.filter(u => Number(u.termsAcceptedVersion || 0) >= v), pending = users.filter(u => Number(u.termsAcceptedVersion || 0) < v);
   el.innerHTML = `
